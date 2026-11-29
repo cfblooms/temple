@@ -180,8 +180,8 @@ export function tossJiao({ tip = '在心裡稟報想問的事', faces = null, ke
         [[a, faces[0], 'jt-a'], [b, faces[1], 'jt-b']].forEach(([n, f, c]) => { n.src = img(f); n.className = `${c} ${f}`; });
       }, reduce ? 150 : 900);
       Promise.all([anA.finished, anB.finished]).then(() => {
-        sfx.knock(); sfx.knock(0.09); sfx.buzz([10, 40, 10]);
-        if (key) { res.textContent = NAME[key]; res.className = 'jt-result on ' + key; if (key === 'sheng') sfx.chime(); }
+        sfx.land(); sfx.buzz([12, 50, 10]);
+        if (key) { res.textContent = NAME[key]; res.className = 'jt-result on ' + key; if (key === 'sheng') { sfx.chime(); setTimeout(() => sfx.buzz([20, 60, 30]), 350); } }
         setTimeout(() => { anA.cancel(); anB.cancel(); el.hidden = true; ok(); }, reduce ? 500 : 1100);
       });
     });

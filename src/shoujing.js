@@ -16,7 +16,10 @@ const TIP = { up: [-52, -230], chest: [-62, -176], bow: [-52, -191] };
 import cupUrl from './assets/sj/cup.webp';
 // 蓋印、符水的道具：有圖（assets/sj/<名>.webp）就用圖，沒有先用向量畫的
 const PROP_ART = import.meta.glob('./assets/sj/{seal,pad,fu,bowl,lamp,towel}.webp', { eager: true, import: 'default' });
-const prop = (k, w, h, fallback) => { const u = PROP_ART[`./assets/sj/${k}.webp`]; return u ? `<image href="${u}" x="${-w / 2}" y="${-h}" width="${w}" height="${h}"/>` : fallback; };
+const prop = (k, w, h, fallback) => { const u = PROP_ART[`./assets/sj/${k}.webp`]; return u ? `<image href="${u}" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>` : fallback; };
+const HAS_BOWL = !!PROP_ART['./assets/sj/bowl.webp'];
+// 油燈圖的燈芯頭在碗口右邊一點；水碗圖本身就畫了水，水面只在符灰化開時才染黃
+const WICK = PROP_ART['./assets/sj/lamp.webp'] ? [10, -3] : [0, 0];
 import shirtUrl from './assets/sj/shirt.webp';
 import { reduce, sleep, tween, pick, daily, yesterdayKey, onSwipe, svgPt } from './stall.js';
 
@@ -45,8 +48,8 @@ const AV = { x: 180, base: 604, w: 150, h: 162 }; // 跪著的你
 const SHIRT_REST = [302, 610], SHIRT_AT = [104, 352];
 // 桌上的道具（底部中心）：印泥＋廟印、水碗、油燈、符、毛巾
 const PAD = [252, 378], BOWL = [180, 378], LAMP = [234, 372], FU_REST = [288, 382], TOWEL_REST = [240, 386];
-const FLAME = [LAMP[0], LAMP[1] - 24], WATER = [BOWL[0], BOWL[1] - 15];
-const FU_H = 46;
+const FLAME = [LAMP[0] + WICK[0], LAMP[1] - 24 + WICK[1]], WATER = [BOWL[0], BOWL[1] - (HAS_BOWL ? 20 : 15)];
+const FU_H = PROP_ART['./assets/sj/fu.webp'] ? 54 : 46; // 符的圖比較細長，拉高一點才不會太瘦
 const CUP = [180, 364];
 // 阿嬤：平常站在櫃台後面（下半身被櫃台擋住），收驚時走出來站到你右手邊
 const GW = 92, GH = 221;
@@ -93,24 +96,24 @@ const svgOf = () => `
   <!-- 印泥、水碗、油燈 -->
   <g id="sjPad" transform="translate(${PAD[0]} ${PAD[1]})" style="display:none" pointer-events="none">
     <ellipse cx="0" cy="1" rx="18" ry="4" fill="url(#sjShadow)"/>
-    ${prop('pad', 36, 16, '<path d="M-15 -2v-6h30v6a15 4 0 0 1 -30 0z" fill="#B8893F"/><ellipse cx="0" cy="-8" rx="15" ry="4.2" fill="#D4A95A"/><ellipse cx="0" cy="-8.4" rx="11.5" ry="3" fill="#C0282A"/>')}
+    ${prop('pad', 38, 18.6, '<path d="M-15 -2v-6h30v6a15 4 0 0 1 -30 0z" fill="#B8893F"/><ellipse cx="0" cy="-8" rx="15" ry="4.2" fill="#D4A95A"/><ellipse cx="0" cy="-8.4" rx="11.5" ry="3" fill="#C0282A"/>')}
   </g>
   <g id="sjBowl" transform="translate(${BOWL[0]} ${BOWL[1]})" style="display:none" pointer-events="none">
     <ellipse cx="0" cy="1" rx="26" ry="5" fill="url(#sjShadow)"/>
-    ${prop('bowl', 52, 26, '<path d="M-24 -17h48q-3 17 -24 17q-21 0 -24 -17z" fill="#FBF7EE" stroke="#CDBFA6" stroke-width="1"/><path d="M-21 -10q21 6 42 0" stroke="#4F7FB8" stroke-width="1.4" fill="none" opacity=".7"/><rect x="-8" y="-2" width="16" height="3" rx="1" fill="#E8DFCC"/>')}
-    <ellipse id="sjWater" cx="0" cy="-15" rx="21" ry="4.2" fill="#BFE0F2" opacity=".92"/>
-    <ellipse id="sjSwirl" cx="0" cy="-15" rx="6" ry="1.4" fill="none" stroke="#FFF4C8" stroke-width="1.2" opacity="0"/>
+    ${prop('bowl', 54, 30.4, '<path d="M-24 -17h48q-3 17 -24 17q-21 0 -24 -17z" fill="#FBF7EE" stroke="#CDBFA6" stroke-width="1"/><path d="M-21 -10q21 6 42 0" stroke="#4F7FB8" stroke-width="1.4" fill="none" opacity=".7"/><rect x="-8" y="-2" width="16" height="3" rx="1" fill="#E8DFCC"/>')}
+    <ellipse id="sjWater" cx="0" cy="${HAS_BOWL ? -20 : -15}" rx="${HAS_BOWL ? 19 : 21}" ry="${HAS_BOWL ? 5.5 : 4.2}" fill="#BFE0F2" opacity="${HAS_BOWL ? 0 : .92}"/>
+    <ellipse id="sjSwirl" cx="0" cy="${HAS_BOWL ? -20 : -15}" rx="6" ry="1.4" fill="none" stroke="#FFF4C8" stroke-width="1.2" opacity="0"/>
   </g>
   <g id="sjLamp" transform="translate(${LAMP[0]} ${LAMP[1]})" style="display:none" pointer-events="none">
     <ellipse cx="0" cy="1" rx="14" ry="3.4" fill="url(#sjShadow)"/>
-    ${prop('lamp', 30, 34, '<path d="M-6 0h12l-2 -8h-8z" fill="#B8893F"/><path d="M-13 -12q13 8 26 0z" fill="#D4A95A" stroke="#9C6F2E" stroke-width=".8"/><ellipse cx="0" cy="-12" rx="13" ry="2.6" fill="#E9C26E"/><path d="M0 -12v-5" stroke="#5A3A20" stroke-width="1.4"/>')}
-    <g class="sj-flame"><path d="M0 -36q7 9 0 18q-7 -9 0 -18z" fill="#FFB347"/><path d="M0 -29q3 5 0 10q-3 -5 0 -10z" fill="#FFF3B0"/></g>
+    ${prop('lamp', 32, 30.3, '<path d="M-6 0h12l-2 -8h-8z" fill="#B8893F"/><path d="M-13 -12q13 8 26 0z" fill="#D4A95A" stroke="#9C6F2E" stroke-width=".8"/><ellipse cx="0" cy="-12" rx="13" ry="2.6" fill="#E9C26E"/><path d="M0 -12v-5" stroke="#5A3A20" stroke-width="1.4"/>')}
+    <g transform="translate(${WICK[0]} ${WICK[1]})"><g class="sj-flame"><path d="M0 -36q7 9 0 18q-7 -9 0 -18z" fill="#FFB347"/><path d="M0 -29q3 5 0 10q-3 -5 0 -10z" fill="#FFF3B0"/></g></g>
   </g>
   <circle id="sjSpot" class="sj-spot" r="11" fill="#FFE08A" fill-opacity=".18" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
   <text id="sjSpotTag" class="sj-spot-tag" text-anchor="middle" opacity="0" pointer-events="none"></text>
   <!-- 廟印 -->
   <g id="sjSeal" class="stall-prop" data-sj="seal" role="button" tabindex="0" aria-label="廟印，拿起來蓋在衣服上" transform="translate(${PAD[0]} ${PAD[1] - 8})" style="display:none">
-    <g id="sjSealBody">${prop('seal', 26, 44, '<rect x="-12" y="-13" width="24" height="13" rx="2" fill="#A8743F" stroke="#7A4E25" stroke-width=".8"/><rect x="-12" y="-2.4" width="24" height="2.4" fill="#C0282A"/><path d="M-5 -13l-2 -20h14l-2 20z" fill="#8A5A2B"/><circle cx="0" cy="-36" r="7" fill="#8A5A2B"/><circle cx="-2" cy="-38" r="2" fill="#B98A57"/><text x="0" y="-4" text-anchor="middle" font-size="8" font-weight="900" fill="#FFE9B8">印</text>')}</g>
+    <g id="sjSealBody">${prop('seal', 27, 44, '<rect x="-12" y="-13" width="24" height="13" rx="2" fill="#A8743F" stroke="#7A4E25" stroke-width=".8"/><rect x="-12" y="-2.4" width="24" height="2.4" fill="#C0282A"/><path d="M-5 -13l-2 -20h14l-2 20z" fill="#8A5A2B"/><circle cx="0" cy="-36" r="7" fill="#8A5A2B"/><circle cx="-2" cy="-38" r="2" fill="#B98A57"/><text x="0" y="-4" text-anchor="middle" font-size="8" font-weight="900" fill="#FFE9B8">印</text>')}</g>
   </g>
   <!-- 符 -->
   <g id="sjFu" class="stall-prop" data-sj="fu" role="button" tabindex="0" aria-label="收驚符，拿到油燈上點著" transform="translate(${FU_REST[0]} ${FU_REST[1]})" style="display:none">
@@ -125,7 +128,7 @@ const svgOf = () => `
   <!-- 毛巾 -->
   <g id="sjTowel" class="stall-prop" data-sj="towel" role="button" tabindex="0" aria-label="毛巾，沾符水擦身體" transform="translate(${TOWEL_REST[0]} ${TOWEL_REST[1]})" style="display:none">
     <ellipse cx="0" cy="1" rx="17" ry="3.6" fill="url(#sjShadow)"/>
-    <g id="sjTowelBody">${prop('towel', 34, 18, '<rect x="-16" y="-15" width="32" height="15" rx="4" fill="#FFFDF6" stroke="#D8CFC0" stroke-width="1"/><path d="M-16 -8h32" stroke="#E7DDCB" stroke-width="1"/><path d="M-12 -15v15M12 -15v15" stroke="#9FC6E4" stroke-width="1.6" opacity=".8"/>')}</g>
+    <g id="sjTowelBody">${prop('towel', 36, 21, '<rect x="-16" y="-15" width="32" height="15" rx="4" fill="#FFFDF6" stroke="#D8CFC0" stroke-width="1"/><path d="M-16 -8h32" stroke="#E7DDCB" stroke-width="1"/><path d="M-12 -15v15M12 -15v15" stroke="#9FC6E4" stroke-width="1.6" opacity=".8"/>')}</g>
     <ellipse id="sjTowelWet" cx="0" cy="-8" rx="13" ry="6" fill="#E9D79A" opacity="0"/>
   </g>
   <!-- 呼吸光圈 -->
@@ -434,6 +437,7 @@ export function initShoujing(api) {
       sfx.bowl();
       await tween(reduce ? 120 : 1400, (k) => {
         S('sjWater').setAttribute('fill', mix('#BFE0F2', '#EBD58E', k));
+        if (HAS_BOWL) S('sjWater').setAttribute('opacity', (k * .75).toFixed(2));
         S('sjSwirl').setAttribute('opacity', String(Math.sin(k * Math.PI) * .9));
         S('sjSwirl').setAttribute('rx', (6 + k * 12).toFixed(1));
       });
@@ -449,7 +453,7 @@ export function initShoujing(api) {
     phase = 'fuLight'; spots = []; showSpot();
     S('sjSeal').style.display = 'none'; S('sjPad').style.display = 'none';
     S('sjBowl').style.display = ''; S('sjLamp').style.display = ''; S('sjFu').style.display = ''; fu.home();
-    S('sjWater').setAttribute('fill', '#BFE0F2'); S('sjSwirl').setAttribute('opacity', '0');
+    S('sjWater').setAttribute('fill', '#BFE0F2'); if (HAS_BOWL) S('sjWater').setAttribute('opacity', '0'); S('sjSwirl').setAttribute('opacity', '0');
     cam?.zoom(208, 380, 200);
     say('阿嬤端來一碗清水，點起小油燈，把一張<b>收驚符</b>放在桌上：「符燒進水裡，變成符水。」<br>按住符拿起來，拿到<b>油燈的火</b>上點著。');
   }

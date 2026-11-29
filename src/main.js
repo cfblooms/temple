@@ -93,6 +93,7 @@ import flowersUrl from './assets/offer/flowers.webp';
 import fruitUrl from './assets/offer/fruit.webp';
 import cakesUrl from './assets/offer/cakes.webp';
 import teaUrl from './assets/offer/tea.webp';
+import { initTransition, go } from './transition.js'; // 進殿、換殿的過場
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -102,7 +103,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 /* ---------- 存檔（只存在這支手機的瀏覽器） ---------- */
 const REAL_KEY = 'cyber-temple.v1', KEY = testSaveKey(REAL_KEY); // 試玩模式用另一份存檔
 const state = {
-  name: '香客', char: DEFAULT_CHAR, muted: false,
+  name: '香客', char: DEFAULT_CHAR, muted: false, amb: true, haptic: true,
   fish: 0, streak: 0, lastCheckin: '', affection: 0,
   fortune: null, // { no, cat, wish, date }
 };
@@ -626,7 +627,7 @@ async function throwJiao(tip, cancel = true) {
         b.sh.setAttribute('opacity', (k < .15 ? k / .15 * .25 : .55 - .4 * lift).toFixed(2));
       });
       if (k >= 1 && h >= 1 && !landed) {
-        landed = true; sfx.knock(0.09); sfx.buzz([10, 40, 10]);
+        landed = true; sfx.knock(0.09, 0.8); sfx.knock(0.24, 0.35); sfx.buzz([12, 50, 10]);
         daily?.hit('jiao'); // 擲一次就算，結果如何都算完成
         setTimeout(() => resolve(key), 350); // 停穩了才說結果
         zoomOut(2100);
@@ -650,7 +651,7 @@ async function freeJiao() {
     catHappy();
     return;
   }
-  if (key === 'sheng') sfx.chime();
+  if (key === 'sheng') { sfx.chime(); setTimeout(() => sfx.buzz([20, 60, 30]), 350); }
   say(JIAO[key].text, 'god');
   session.shengRun = key === 'sheng' ? session.shengRun + 1 : 0;
   if (key === 'sheng' && daily) {
@@ -687,6 +688,8 @@ function openSheet(title, html, onClose) {
   $('#sheet').hidden = false; $('#sheetBack').hidden = false;
   onSheetClose = onClose || null;
   $('#sheetBody').scrollTop = 0;
+  const slip = $('#sheetBody .slip'); // 籤詩：像捲軸攤開，配紙張聲
+  if (slip) { slip.classList.add('unroll'); sfx.paper(); }
   return $('#sheetBody');
 }
 function closeSheet() {
@@ -737,7 +740,7 @@ function openDraw() {
 const STICK_ART = Object.values(import.meta.glob('./assets/act/qian-stick.webp', { eager: true, import: 'default' }))[0];
 // 籤枝畫在籤筒「後面」：從筒口慢慢冒出來，冒出來以後籤號印在籤枝上
 const TUBE = `<svg viewBox="0 -78 140 248" aria-hidden="true"><g class="tube" id="bigTube">
-  <g id="outStick" style="display:none"><g class="stick-rise">${STICK_ART ? `<image href="${STICK_ART}" x="60" y="-6" width="19" height="124" preserveAspectRatio="none"/>` : `<rect x="62" y="-4" width="15" height="120" rx="5" fill="#E8C77A" stroke="#B88A3A" stroke-width="1"/><rect x="62" y="-4" width="15" height="14" rx="5" fill="#C8352B"/>`}<text id="stickTxt" x="69.5" y="24" text-anchor="middle" font-size="11" font-weight="900" fill="#8A2A1E" font-family="serif"></text></g></g>
+  <g id="outStick" style="display:none"><g class="stick-rise">${STICK_ART ? `<image href="${STICK_ART}" x="60" y="-6" width="19" height="124" preserveAspectRatio="none"/>` : `<rect x="62" y="-4" width="15" height="120" rx="5" fill="#E8C77A" stroke="#B88A3A" stroke-width="1"/><rect x="62" y="-4" width="15" height="14" rx="5" fill="#C8352B"/>`}<text id="stickTxt" x="69.5" y="${STICK_ART ? 30 : 24}" text-anchor="middle" font-size="11" font-weight="900" fill="#8A2A1E" font-family="serif"></text></g></g>
   <image href="${tubeUrl}" x="38" y="6" width="63" height="160"/></g></svg>`;
 
 async function shake() {
@@ -1267,9 +1270,35 @@ $('.fish').setAttribute('role', 'button'); $('.fish').tabIndex = 0;
 $('.fish').addEventListener('click', openTiger);
 $('.fish').addEventListener('keydown', (e) => { if (e.key === 'Enter') openTiger(); });
 const mute = $('#btnMute');
-const paintMute = () => { sfx.setMuted(state.muted); mute.setAttribute('aria-pressed', String(state.muted)); mute.setAttribute('aria-label', state.muted ? '開啟聲音' : '關閉聲音'); };
-mute.addEventListener('click', () => { state.muted = !state.muted; save(); paintMute(); });
+const paintMute = () => {
+  sfx.setMuted(state.muted); sfx.setAmbOn(state.amb !== false); sfx.setHaptic(state.haptic !== false);
+  mute.textContent = state.muted ? '靜' : '聲'; mute.classList.toggle('off', state.muted);
+  mute.setAttribute('aria-label', `聲音與震動設定（音效${state.muted ? '關' : '開'}）`);
+};
+// 聲音與震動：三個開關，各自存檔
+function openSound() {
+  const rows = [
+    ['muted', '音效', '點燭、擲筊、木魚、籤筒這些動作的聲音', true],
+    ['amb', '背景聲', '很小聲的廟裡環境音：風鈴、遠處木魚、香爐細響；廟埕有鳥叫', false],
+    ['haptic', '手機震動', '擲筊落地、聖筊、點燭時輕震一下。iPhone 要 iOS 18 以上才有輕觸回饋', false],
+  ];
+  const on = (k, inv) => (inv ? !state[k] : state[k] !== false);
+  const body = openSheet('聲音與震動', `<div class="set-list">${rows.map(([k, t, d, inv]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small></div>
+    <button type="button" class="toggle" role="switch" data-k="${k}" aria-checked="${on(k, inv)}" aria-label="${t}"${k === 'amb' && state.muted ? ' disabled' : ''}></button></div>`).join('')}</div>
+    <p class="hint">手機開了靜音模式時，iPhone 不會出聲。</p>`);
+  body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const k = b.dataset.k, inv = k === 'muted';
+    state[k] = inv ? on(k, inv) : !on(k, inv); save(); paintMute();
+    body.querySelectorAll('[data-k]').forEach((x) => { const xk = x.dataset.k; x.setAttribute('aria-checked', String(on(xk, xk === 'muted'))); if (xk === 'amb') x.disabled = state.muted; });
+    if (k === 'muted' && !state.muted) sfx.chime();
+    if (k === 'haptic' && state.haptic) sfx.buzz([15, 40, 15]);
+  });
+}
+mute.addEventListener('click', openSound);
 paintMute();
+initTransition(sfx);
+sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && session.incenseUntil > Date.now() });
 
 // 一進來的招呼
 if (state.fortune && state.fortune.date !== dayKey()) state.fortune = null;
@@ -1317,6 +1346,11 @@ function buildMap() {
   wrap.addEventListener('click', (e) => {
     const b = e.target.closest('[data-area]'); if (!b) return;
     const a = AREAS.find((x) => x.id === b.dataset.area);
+    const NOGATE = ['jinting', 'wings', 'shop', 'donate']; // 這些是打開面板，不用開廟門
+    if (a && !NOGATE.includes(a.id) ) { go('door', () => onArea(a)); return; }
+    onArea(a);
+  });
+  function onArea(a) {
     if (a.id === 'hall') { showHall(); return; }
     if (a.id === 'caishen') { showCai(); return; }
     if (a.id === 'yuelao') { showYue(); return; }
@@ -1339,7 +1373,7 @@ function buildMap() {
     if (a.id === 'donate') { openDonate({ openSheet, sfx }); return; }
     sfx.knock();
     say(`${a.info}這一區還在興建中。想拜拜可以點<b>兩廂專科殿堂</b>，十四位神明的殿都開了；廟埕的流水席辦桌、青衣阿嬤收驚、鵝頸橋打小人，還有後院的靜心閣、許願放生池、山門外的廟口夜市也開張了。`);
-  });
+  }
 }
 
 // 兩廂專科殿堂：一次列出所有殿，點了就進去
@@ -1351,7 +1385,7 @@ function pickHall() {
     + '</div>');
   body.querySelector('.hall-pick').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pick]'); if (!b) return;
-    closeSheet(); SHOW[b.dataset.pick]();
+    closeSheet(); const id = b.dataset.pick; go(hall === id || $('#mapView').hidden ? 'smoke' : 'door', () => SHOW[id]());
   });
 }
 
@@ -1395,7 +1429,7 @@ function openStep(id) {
 function showMap() {
   if (tool.kind) unequip(); endOffer(0); camera(FULL, 0); markScene(); SUB[hall]?.leave?.();
   $('#sceneWrap').hidden = true; $('#bar').hidden = true; $('#caiBar').hidden = true; $('#yueBar').hidden = true; $('#tudiBar').hidden = true; $('#wenBar').hidden = true; $('#jiBar').hidden = true; $('#sanBar').hidden = true; $('#gyBar').hidden = true; $('#ggBar').hidden = true; $('#zsBar').hidden = true; $('#tsBar').hidden = true; $('#muBar').hidden = true; $('#mlBar').hidden = true; leaveStall(); $('#jgHost').hidden = true; jg.reset(); $('#tgBar').hidden = true; $('#mapView').hidden = false;
-  $('#btnMap').hidden = true; $('#routeBar').hidden = !routeDay(); paintRoute();
+  $('#btnMap').hidden = true; $('#routeBar').hidden = !routeDay(); paintRoute(); sfx.setAmbience('yard');
   const r = route(), next = ROUTE.find((x) => !r.done.includes(x.id));
   const fn = fahuiNews(state, dayKey()); document.querySelector('.area[data-area="fahui"]')?.classList.toggle('due', fn.due);
   if (!routeDay()) { say(fn.line || '點<b>紅色標籤</b>就能進去逛。初一、十五和節日有<b>全廟巡禮</b>。'); return; }
@@ -1428,7 +1462,7 @@ function switchHall(h) {
   for (const k of ['cai', 'yue', 'tudi', 'wen', 'ji', 'san', 'gy', 'gg', 'zs', 'ts', 'mu', 'ml', 'tg']) { $(`#${k}Host`).hidden = k !== h; $(`#${k}Bar`).hidden = k !== h; }
   leaveStall(); $('#sceneHost').hidden = false; $('#jgHost').hidden = h !== 'ts'; jg.reset();
   $('#sceneWrap').classList.add('wide'); fitHallSvgs();
-  sfx.bowl();
+  sfx.bowl(); sfx.setAmbience('hall');
   state.home = h; save(); paintGods();
   markNext();
   npc?.paint(h);
@@ -1464,7 +1498,7 @@ $('#godBar').addEventListener('click', (e) => {
   const st = e.target.closest('[data-stall]'); if (st) { showStall(st.dataset.stall); return; }
   const b = e.target.closest('[data-god]'); if (!b) return;
   if (b.dataset.god === hall && !stall) return;
-  SHOW[b.dataset.god]();
+  const id = b.dataset.god; go('smoke', () => SHOW[id]());
 });
 // 電腦上用滑鼠滾輪也能左右捲
 $('#godBar').addEventListener('wheel', (e) => {
@@ -1486,7 +1520,7 @@ function showMu() { switchHall('mu'); mu.enter(); }
 function showMl() { switchHall('ml'); ml.enter(); }
 function showTg() { switchHall('tg'); tg.enter(); }
 const SHOW = { main: showHall, cai: showCai, yue: showYue, tudi: showTudi, wen: showWen, ji: showJi, san: showSan, gy: showGy, gg: showGg, zs: showZs, ts: showTs, mu: showMu, ml: showMl, tg: showTg };
-$('#btnMap').addEventListener('click', showMap);
+$('#btnMap').addEventListener('click', () => go('fade', showMap));
 $('#routeBar').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) openStep(b.dataset.step); });
 const cai = initCaishen({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, lunar: () => L });
 const yue = initYuelao({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, chars: CHARS, me: () => charById(state.char) });
@@ -1554,13 +1588,13 @@ function showStall(k) {
   $('#sceneHost').hidden = true; $('#basketBtn').hidden = true;
   $('#sceneWrap').classList.remove('wide');
   $('#mapView').hidden = true; $('#sceneWrap').hidden = false; $('#btnMap').hidden = false; $('#routeBar').hidden = true;
-  sfx.bowl(); paintGods();
+  sfx.bowl(); sfx.setAmbience('yard'); paintGods();
   STALLS[k].mod.enter();
   paintRite(); // 攤位裡不顯示參拜進度
   daily?.hit('stall', k);
   stats.scene(k);
 }
-document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', showMap)); // 攤位從地圖進來，也回地圖
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => go('fade', showMap))); // 攤位從地圖進來，也回地圖
 const shop = initShop({ state, save, openSheet, closeSheet, say, sfx, esc, hall: () => hall, godName: (h) => HALLS[h]?.god, onChange: () => { paintBasket(); if (offerUI) renderTray(); } });
 paintBasket();
 $('#btnFu').addEventListener('click', () => { if (offerUI) endOffer(0); shop.openShop(); });
