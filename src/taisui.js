@@ -279,7 +279,8 @@ export function initTaisui(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日平安小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，平安是自己一天一天顧出來的。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，平安是自己一天一天顧出來的。</p>
+      <button class="btn gold" data-share="qian" data-hall="ts" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const ACTS = { an: () => (draft ? carrier.auto() : openAn()), oil: () => (lit() ? oilPot.auto() : openAn()), who: openWho, qian: openQian };

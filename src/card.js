@@ -1,6 +1,7 @@
 // 拍立得祈福卡：畫到 canvas，輸出 PNG。
 import { cn } from './fortunes.js';
 import hallBg from './assets/hall-bg.webp';
+import { siteHost } from './share.js';
 
 const SERIF = '"Noto Serif TC", "Songti TC", serif';
 const UI = '"Huninn", "PingFang TC", "Microsoft JhengHei", sans-serif';
@@ -12,7 +13,7 @@ function loadImg(src) {
 function wrap(g, text, maxW) {
   const lines = []; let cur = '';
   for (const ch of text) {
-    if (g.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch;
+    if (g.measureText(cur + ch).width > maxW && cur && !'，。、！？；：」）'.includes(ch)) { lines.push(cur); cur = ch; } else cur += ch;
   }
   if (cur) lines.push(cur);
   return lines;
@@ -81,7 +82,9 @@ export async function renderCard({ avatar, name, dateLine, fortune, category, wi
   }
 
   g.textAlign = 'left'; g.font = `28px ${UI}`; g.fillStyle = '#3B1F17';
-  g.fillText(`${name} 敬上`, 60, 1018);
+  g.fillText(`${name} 敬上`, 60, 1004);
+  g.font = `22px ${UI}`; g.fillStyle = '#7A5A4C';
+  g.fillText(`心靈大廟・${siteHost()}`, 60, 1044);
 
   // 燙金印章
   g.save(); g.translate(600, 990); g.rotate(-0.12);
@@ -91,5 +94,5 @@ export async function renderCard({ avatar, name, dateLine, fortune, category, wi
   g.fillText('心', 0, -4); g.fillText('安', 0, 32);
   g.restore();
 
-  return c.toDataURL('image/png');
+  return c;
 }

@@ -1063,3 +1063,4 @@ input, textarea, select { font-size: max(16px, 1em) !important; }
 /* 試玩模式的小牌子：變成貼在左上角人偶頭像下緣的小標籤，不要蓋住下面的按鈕字 */
 .test-chip { top: calc(max(6px, env(safe-area-inset-top, 0px)) + 24px); bottom: auto; left: max(2px, env(safe-area-inset-left, 0px)); padding: 0 4px; border-width: 1.5px; font-size: 9.5px; line-height: 1.35; z-index: 46; }
 @media (max-width: 600px), (pointer: coarse) { .app { gap: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom, 0px)); } .bar { padding-bottom: 0; } }
+.share-img { width: auto; max-width: 100%; max-height: 58vh; }

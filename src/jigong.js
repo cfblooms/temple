@@ -308,7 +308,8 @@ export function initJigong(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日放鬆小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，濟公說：認真過日子，但別太認真看待煩惱。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，濟公說：認真過日子，但別太認真看待煩惱。</p>
+      <button class="btn gold" data-share="qian" data-hall="ji" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const openGourd = () => {

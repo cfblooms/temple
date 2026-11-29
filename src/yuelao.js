@@ -337,7 +337,8 @@ export function initYuelao(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日戀愛小練習</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，感情的事還是要靠兩個人好好溝通。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，感情的事還是要靠兩個人好好溝通。</p>
+      <button class="btn gold" data-share="qian" data-hall="yue" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const ACTS = { thread: () => (!yue.thread || yue.tieDay === dayKey() ? openAsk() : hintTie()), ask: openAsk, tie: hintTie, plaque: openPlaque, candy: offerCandy, qian: openQian, match: openMatch };

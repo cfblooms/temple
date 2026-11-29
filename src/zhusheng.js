@@ -219,7 +219,8 @@ export function initZhusheng(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日溫柔小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，身體的事請找專業醫師。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，身體的事請找專業醫師。</p>
+      <button class="btn gold" data-share="qian" data-hall="zs" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const ACTS = { plant: () => (draft ? carrier.auto() : openPlant()), water: () => (zs.flower ? can.auto() : openPlant()), shoes: offerShoes, qian: openQian };

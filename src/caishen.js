@@ -358,7 +358,8 @@ export function initCaishen(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日開運小事</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，理財投資請量力而為。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，理財投資請量力而為。</p>
+      <button class="btn gold" data-share="qian" data-hall="cai" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   /* ----- 補財庫（src/caiku.js） ----- */
