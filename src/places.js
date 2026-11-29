@@ -665,14 +665,15 @@ export function initWash(api) {
   const { $, state, save, say, sfx, burst, emit, openSheet, dayKey, cam, me } = api;
   const wa = state.wash || (state.wash = { last: '', streak: 0, total: 0 });
   const TROUGH = A('wa-bg') ? [122, 497] : [180, 548], REST = [306, 560];
-  const WO = A('wa-bg') ? [40, -22] : [0, 0]; // 有背景圖時人往右上移，不要跪在石槽上
-  const SP = SPOTS.map(([x, y]) => [x + WO[0], y + WO[1]]);
+  // 有背景圖時：人縮小一點、往右下移，膝蓋跪在石槽右邊的石板地上（以前往右上移，看起來浮在半空中）
+  const WO = A('wa-bg') ? [70, 40] : [0, 0], WK = A('wa-bg') ? 0.82 : 1;
+  const SP = SPOTS.map(([x, y]) => [180 + (x - 180) * WK + WO[0], 468 + (y - 468) * WK + WO[1]]);
   const svg = mount($('#waHost'), `${bgOr('wa', `${BG('#E2EEDC', '#C8D8B8', 'waBg')}
     <path d="M0 140 Q60 90 120 140 T240 140 T360 130 V0 H0Z" fill="#8AB878" opacity=".5"/>
     ${[40, 320].map((x) => `<g transform="translate(${x} 70)"><path d="M0 0 v120" stroke="#6A4A2A" stroke-width="6"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M0 ${i * 8} q${x < 180 ? 20 : -20} 40 ${x < 180 ? 10 : -10} 110" stroke="#7AAA5A" stroke-width="2.4" fill="none" opacity=".8"/>`).join('')}</g>`).join('')}
     <rect x="0" y="470" width="360" height="175" fill="#B8B0A0"/>
     <g transform="translate(${TROUGH[0]} ${TROUGH[1]})"><rect x="-120" y="-30" width="240" height="62" rx="18" fill="#8A8478" stroke="#5A5448" stroke-width="3"/><rect x="-106" y="-22" width="212" height="26" rx="10" fill="#7AB8C8"/><path d="M-90 -12q20 -6 40 0t40 0t40 0t40 0" stroke="#BFE6F2" stroke-width="2" fill="none"/></g>`)}
-    <g id="waMe" transform="translate(${WO[0]} ${WO[1]})"><ellipse cx="180" cy="468" rx="80" ry="12" fill="#000" opacity=".15"/><image id="waMeImg" x="70" y="170" width="220" height="300" preserveAspectRatio="xMidYMax meet"/></g>
+    <g id="waMe" transform="translate(${WO[0] + 180 * (1 - WK)} ${WO[1] + 468 * (1 - WK)}) scale(${WK})"><ellipse cx="180" cy="468" rx="80" ry="12" fill="#000" opacity=".15"/><image id="waMeImg" x="70" y="170" width="220" height="300" preserveAspectRatio="xMidYMax meet"/></g>
     <g id="waSpots">${SP.map(([x, y], i) => `<g class="wa-spot" transform="translate(${x} ${y})"><circle r="${12 + (i % 3) * 3}" fill="#5A5048" opacity=".55"/><circle cx="4" cy="-3" r="6" fill="#4A4038" opacity=".5"/></g>`).join('')}</g>
     <g transform="translate(${TROUGH[0]} ${TROUGH[1]})"><text y="24" text-anchor="middle" class="place-small" fill="#FFF4E0">抹草水</text></g>
     <g id="waWet" transform="translate(${A('wa-bg') ? 18 : 326} 300)"><rect width="16" height="80" rx="8" fill="#FFF" stroke="#5A8A9A" stroke-width="2"/><rect id="waWetF" x="2" y="78" width="12" height="0" rx="6" fill="#7AB8C8"/></g>
