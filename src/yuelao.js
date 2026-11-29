@@ -184,6 +184,7 @@ export function initYuelao(api) {
     e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
     pull = { el: e.currentTarget }; target.setAttribute('opacity', '.9');
     const p = pt(e); thread.setAttribute('d', curve(p.x, p.y)); sfx.pop();
+    cam?.zoom(BOOK[0] - 10, 410, 270); // 拉近到「手到姻緣簿」那一段，線頭和書都在畫面裡
   };
   const movePull = (e) => {
     if (!pull) return;
@@ -194,13 +195,13 @@ export function initYuelao(api) {
     if (!pull) return;
     pull = null; target.setAttribute('opacity', '0');
     const p = pt(e);
-    if (Math.hypot(p.x - BOOK[0], p.y - 40 - BOOK[1]) < 46) tieDone();
-    else { thread.setAttribute('d', ''); say('紅線沒有搭到姻緣簿，再拉一次，拉到月老手上的書再放開。'); }
+    if (Math.hypot(p.x - BOOK[0], p.y - 40 - BOOK[1]) < 46) { tieDone(); cam?.reset(2200); }
+    else { thread.setAttribute('d', ''); cam?.reset(300); say('紅線沒有搭到姻緣簿，再拉一次，拉到月老手上的書再放開。'); }
   };
   for (const id of ['yAvatar', 'ySpool']) {
     const el = S(id);
     el.addEventListener('pointerdown', startPull); el.addEventListener('pointermove', movePull);
-    el.addEventListener('pointerup', endPull); el.addEventListener('pointercancel', () => { pull = null; thread.setAttribute('d', ''); target.setAttribute('opacity', '0'); });
+    el.addEventListener('pointerup', endPull); el.addEventListener('pointercancel', () => { pull = null; thread.setAttribute('d', ''); target.setAttribute('opacity', '0'); cam?.reset(300); });
   }
   function tieDone() {
     yue.tieDay = dayKey(); save();
@@ -337,7 +338,8 @@ export function initYuelao(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日戀愛小練習</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，感情的事還是要靠兩個人好好溝通。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，感情的事還是要靠兩個人好好溝通。</p>
+      <button class="btn gold" data-share="qian" data-hall="yue" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const ACTS = { thread: () => (!yue.thread || yue.tieDay === dayKey() ? openAsk() : hintTie()), ask: openAsk, tie: hintTie, plaque: openPlaque, candy: offerCandy, qian: openQian, match: openMatch };

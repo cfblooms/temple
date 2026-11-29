@@ -9,6 +9,7 @@ import { initNpc } from './npc.js'; // 殿裡的其他香客
 import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js';
 import * as sfx from './audio.js';
 import { renderCard } from './card.js';
+import { renderQianImage, renderAmuletImage, shareCanvas, canShareFiles, GAME, siteUrl } from './share.js';
 import { FURNACE_SVG, bindJoss } from './joss.js';
 import { initCaishen } from './caishen.js';
 import { initYuelao } from './yuelao.js';
@@ -38,7 +39,7 @@ import { tossJiao } from './jiaotoss.js';
 import { initAnalytics } from './analytics.js'; // Umami 使用數據（沒設定就不載入）
 import { initCloud } from './cloud.js'; // 匿名雲端存檔＋復原碼
 import { initGuide } from './guide.js'; // 參拜流程進度條（新手引導）
-import { initAmulet } from './amulet.js';
+import { initAmulet, AMULETS } from './amulet.js';
 import { initFest } from './fest/index.js';
 import { lunarFix, lunarOf, FESTIVALS } from './fest/core.js';
 import { wallet, EARN } from './wallet.js';
@@ -71,6 +72,7 @@ import tsFest from './assets/ts/ts-festival.webp';
 import tgBg from './assets/tg/tg-bg.webp';
 import tgFest from './assets/tg/tg-festival.webp';
 import tubeUrl from './assets/tube.webp';
+import tubeFrontUrl from './assets/tube-front.webp';
 import godMazu from './assets/gods/mazu.webp';
 import godCai from './assets/gods/caishen.webp';
 import godYue from './assets/gods/yuelao.webp';
@@ -96,6 +98,7 @@ import flowersUrl from './assets/offer/flowers.webp';
 import fruitUrl from './assets/offer/fruit.webp';
 import cakesUrl from './assets/offer/cakes.webp';
 import teaUrl from './assets/offer/tea.webp';
+import { initTransition, go } from './transition.js'; // 進殿、換殿的過場
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -105,7 +108,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 /* ---------- 存檔（只存在這支手機的瀏覽器） ---------- */
 const REAL_KEY = 'cyber-temple.v1', KEY = testSaveKey(REAL_KEY); // 試玩模式用另一份存檔
 const state = {
-  name: '香客', char: DEFAULT_CHAR, muted: false,
+  name: '香客', char: DEFAULT_CHAR, muted: false, amb: true, haptic: true,
   fish: 0, streak: 0, lastCheckin: '', affection: 0,
   fortune: null, // { no, cat, wish, date }
 };
@@ -178,27 +181,49 @@ lunarLine();
 const WHO = { temple: ['廟公', ''], cat: ['虎爺', 'cat'], god: ['神明指引', 'god'] };
 // 手機上廟公那格改成浮在畫面上方的小泡泡：讀完自己收起來，手指一碰畫面或點泡泡就馬上收，不會一直擋著（桌機一樣是固定的一條）
 const SAY_FLOAT = matchMedia('(max-width: 600px), (pointer: coarse)');
-let sayTimer = 0;
+let sayTimer = 0, sayAt = 0, sceneSince = 0, sayPending = false;
 const sayHide = () => { clearTimeout(sayTimer); $('#say').classList.add('gone'); };
+// 進殿／進攤位的招呼語：今天看過一次就不再自己跳出來（換殿換來換去不會一直被同一段話擋住）
+const SEEN_KEY = 'cyber-temple.saySeen';
+const hashText = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h.toString(36); };
+let saySeen = { d: dayKey(), h: [] };
+try { const o = JSON.parse(localStorage.getItem(SEEN_KEY)); if (o && o.d === saySeen.d && Array.isArray(o.h)) saySeen = o; } catch {}
+const greetSeen = (t) => {
+  const h = hashText(t); if (saySeen.d !== dayKey()) saySeen = { d: dayKey(), h: [] };
+  if (saySeen.h.includes(h)) return true;
+  saySeen.h = [...saySeen.h.slice(-80), h]; try { localStorage.setItem(SEEN_KEY, JSON.stringify(saySeen)); } catch {}
+  return false;
+};
 function say(text, who = 'temple') {
   const el = $('#say'), w = $('#sayWho');
+  const same = $('#sayText').innerHTML === text && !el.classList.contains('gone') && performance.now() - sayAt < 8000;
   w.textContent = WHO[who][0]; w.className = 'say-who ' + WHO[who][1];
   $('#sayText').innerHTML = text;
-  el.classList.remove('pop', 'open', 'gone'); void el.offsetWidth; el.classList.add('pop');
-  sayFit();
   clearTimeout(sayTimer);
+  if (SAY_FLOAT.matches && performance.now() - sceneSince < 1500 && greetSeen($('#sayText').textContent)) { el.classList.add('gone'); sayFit(); return; }
+  // 手指正按著畫面做動作：先不跳泡泡（不要在拖東西的時候擋住上面），放開手指再出來
+  if (SAY_FLOAT.matches && $('#sceneWrap').classList.contains('touching')) { el.classList.add('gone'); sayPending = true; return; }
+  sayPending = false;
+  sayAt = performance.now();
+  if (!same) { el.classList.remove('pop', 'open', 'gone'); void el.offsetWidth; el.classList.add('pop'); }
+  sayFit();
   if (SAY_FLOAT.matches) {
-    const n = $('#sayText').textContent.length; // 大約一秒讀 12 個字，最短 2 秒、最長 5 秒
-    sayTimer = setTimeout(sayHide, Math.min(5000, Math.max(2000, 900 + n * 80)));
+    const n = $('#sayText').textContent.length; // 大約一秒讀 10 個字，最短 2.2 秒、最長 9 秒；手指一碰畫面任何地方就收
+    sayTimer = setTimeout(sayHide, Math.min(9000, Math.max(2200, 900 + n * 95)));
   }
 }
 // 廟公只佔兩行，話太長就出現 ▾，點一下展開（蓋在場景上，場景不會被推下去）
 function sayFit() { const t = $('#sayText'); $('#say').classList.toggle('more', !SAY_FLOAT.matches && (t.scrollHeight > t.clientHeight + 2 || $('#say').classList.contains('open'))); }
 $('#say').addEventListener('click', () => { const el = $('#say'); if (SAY_FLOAT.matches) { sayHide(); return; } if (el.classList.contains('more')) el.classList.toggle('open'); });
-// 手指一碰遊戲畫面，說明字就收起來（展開的長說明也一樣）
-$('.stage').addEventListener('pointerdown', () => { if (SAY_FLOAT.matches) sayHide(); else $('#say').classList.remove('open'); }, true);
-$('#sceneWrap').addEventListener('pointerdown', () => $('#sceneWrap').classList.add('touching'));
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => $('#sceneWrap').classList.remove('touching'));
+// 手機上泡泡不擋手指（點下去直接點到底下的神明、按鈕），手指一碰畫面任何地方說明字就收起來
+document.addEventListener('pointerdown', () => { if (SAY_FLOAT.matches) sayHide(); }, true);
+// 桌機：碰遊戲畫面就把展開的長說明收回兩行
+$('.stage').addEventListener('pointerdown', () => { if (!SAY_FLOAT.matches) $('#say').classList.remove('open'); }, true);
+$('#sceneWrap').addEventListener('pointerdown', () => $('#sceneWrap').classList.add('touching'), true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => {
+  $('#sceneWrap').classList.remove('touching');
+  if (sayPending) { sayPending = false; const t2 = $('#sayText').innerHTML, w = $('#sayWho').className.split(' ')[1] || ''; setTimeout(() => say(t2, Object.keys(WHO).find((k) => WHO[k][1] === w) || 'temple'), 120); }
+});
 SAY_FLOAT.addEventListener?.('change', () => { clearTimeout(sayTimer); $('#say').classList.remove('gone', 'open'); sayFit(); });
 addEventListener('resize', () => { $('#say').classList.remove('open'); sayFit(); });
 document.fonts?.ready.then(sayFit);
@@ -255,7 +280,7 @@ const zoomIn = () => camera(altarView());
 // 給各殿用的鏡頭：做動作時把那一塊放大，放開再拉回全景
 // 換殿／換遊戲後，手指還沒碰任何東西之前不准自己拉近（上一個遊戲留下的計時器、一進門就放大，都會讓畫面莫名其妙變大）
 let lastInput = 0, sceneAt = 0;
-const markScene = () => { sceneAt = performance.now(); };
+const markScene = () => { sceneAt = sceneSince = performance.now(); };
 document.addEventListener('pointerdown', () => { lastInput = performance.now(); }, true);
 document.addEventListener('keydown', () => { lastInput = performance.now(); }, true);
 const cam = {
@@ -631,7 +656,7 @@ async function throwJiao(tip, cancel = true) {
         b.sh.setAttribute('opacity', (k < .15 ? k / .15 * .25 : .55 - .4 * lift).toFixed(2));
       });
       if (k >= 1 && h >= 1 && !landed) {
-        landed = true; sfx.knock(0.09); sfx.buzz([10, 40, 10]);
+        landed = true; sfx.knock(0.09, 0.8); sfx.knock(0.24, 0.35); sfx.buzz([12, 50, 10]);
         daily?.hit('jiao'); // 擲一次就算，結果如何都算完成
         setTimeout(() => resolve(key), 350); // 停穩了才說結果
         zoomOut(2100);
@@ -655,7 +680,7 @@ async function freeJiao() {
     catHappy();
     return;
   }
-  if (key === 'sheng') sfx.chime();
+  if (key === 'sheng') { sfx.chime(); setTimeout(() => sfx.buzz([20, 60, 30]), 350); }
   say(JIAO[key].text, 'god');
   session.shengRun = key === 'sheng' ? session.shengRun + 1 : 0;
   if (key === 'sheng' && daily) {
@@ -692,6 +717,8 @@ function openSheet(title, html, onClose) {
   $('#sheet').hidden = false; $('#sheetBack').hidden = false;
   onSheetClose = onClose || null;
   $('#sheetBody').scrollTop = 0;
+  const slip = $('#sheetBody .slip'); // 籤詩：像捲軸攤開，配紙張聲
+  if (slip) { slip.classList.add('unroll'); sfx.paper(); }
   return $('#sheetBody');
 }
 function closeSheet() {
@@ -740,10 +767,13 @@ function openDraw() {
 }
 
 const STICK_ART = Object.values(import.meta.glob('./assets/act/qian-stick.webp', { eager: true, import: 'default' }))[0];
-// 籤枝畫在籤筒「後面」：從筒口慢慢冒出來，冒出來以後籤號印在籤枝上
+// 籤筒三層：插滿籤的筒 → 冒出來的那支籤 → 筒身前緣（空筒圖挖掉筒口內側）。
+// 籤枝從筒口裡、其他籤之間慢慢升起，下半截被筒身前緣擋住；冒出來以後籤號印在籤頭下方
+const STICK_X = 64, STICK_W = 12; // 籤筒中心 x≈70
 const TUBE = `<svg viewBox="0 -78 140 248" aria-hidden="true"><g class="tube" id="bigTube">
-  <g id="outStick" style="display:none"><g class="stick-rise">${STICK_ART ? `<image href="${STICK_ART}" x="60" y="-6" width="19" height="124" preserveAspectRatio="none"/>` : `<rect x="62" y="-4" width="15" height="120" rx="5" fill="#E8C77A" stroke="#B88A3A" stroke-width="1"/><rect x="62" y="-4" width="15" height="14" rx="5" fill="#C8352B"/>`}<text id="stickTxt" x="69.5" y="24" text-anchor="middle" font-size="11" font-weight="900" fill="#8A2A1E" font-family="serif"></text></g></g>
-  <image href="${tubeUrl}" x="38" y="6" width="63" height="160"/></g></svg>`;
+  <image href="${tubeUrl}" x="39" y="6" width="62" height="160"/>
+  <g id="outStick" style="display:none"><g class="stick-rise">${STICK_ART ? `<image href="${STICK_ART}" x="${STICK_X}" y="12" width="${STICK_W}" height="128" preserveAspectRatio="none"/>` : `<rect x="${STICK_X}" y="12" width="${STICK_W}" height="128" rx="3" fill="#E8C77A" stroke="#B88A3A" stroke-width="1"/><rect x="${STICK_X}" y="12" width="${STICK_W}" height="14" rx="3" fill="#C8352B"/>`}<text id="stickTxt" x="${STICK_X + STICK_W / 2}" y="${STICK_ART ? 47 : 37}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#7A2216" font-family="serif"></text></g></g>
+  <image href="${tubeFrontUrl}" x="39" y="6" width="62" height="160"/></g></svg>`;
 
 async function shake() {
   const body = openSheet('搖籤筒', `
@@ -758,7 +788,7 @@ async function shake() {
   tube.classList.remove('shake');
   draft.no = 1 + Math.floor(Math.random() * (hall === 'main' ? FORTUNES.length : SUB[hall].qianCount));
   // 籤號直排印在籤枝上
-  $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="69.5" dy="${i ? 12 : 0}">${c}</tspan>`).join('');
+  $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="${STICK_X + STICK_W / 2}" dy="${i ? 10.5 : 0}">${c}</tspan>`).join('');
   $('#outStick', body).style.display = '';
   sfx.knock();
   await sleep(REDUCED_MOTION ? 50 : 750);
@@ -837,6 +867,7 @@ function showFortune() {
       </details>
     </div>
     <p class="hint">籤詩是心靈參考，重要的決定還是要和信任的人商量。</p>
+    <button class="btn gold" data-share="qian" data-hall="main" data-no="${f.no}">存成籤詩圖・分享給朋友</button>
     <div class="row"><button class="btn" id="toCard">做成祈福卡</button><button class="btn ghost" id="keep">收下籤詩</button></div>
     <button class="btn gold" id="toGong">拿去給廟公解籤</button>
     <button class="btn ghost" id="askOther">問另一件事，重新稟報</button>`);
@@ -855,22 +886,81 @@ async function openCard() {
   const f = state.fortune && FORTUNES.find((x) => x.no === state.fortune.no);
   const cat = state.fortune && (CATEGORIES.find((c) => c.id === state.fortune.cat) || CATEGORIES[0]);
   const dIdx = [...dayKey()].reduce((a, c) => a + c.charCodeAt(0), 0) % DAILY.length;
-  const url = await renderCard({ avatar: charById(state.char).kneel, name: state.name, dateLine, fortune: f, category: cat?.name, wish: state.fortune?.wish, daily: DAILY[dIdx], bg: hallImg() });
+  const c = await renderCard({ avatar: charById(state.char).kneel, name: state.name, dateLine, fortune: f, category: cat?.name, wish: state.fortune?.wish, daily: DAILY[dIdx], bg: hallImg() });
   if ($('#sheet').hidden) return;
   daily?.hit('card');
   const shareText = f
-    ? `我在心靈大廟抽到第${cn(f.no)}籤「${f.title}」${f.level}：${f.poem.join('，')}。`
+    ? `我在${GAME}抽到第${cn(f.no)}籤「${f.title}」${f.level}：${f.poem.join('，')}。`
     : `今日神明小指引：${DAILY[dIdx]}`;
-  body.innerHTML = `
-    <img class="card-img" src="${url}" alt="祈福卡：${esc(shareText)}">
-    <p class="hint">手機上長按圖片就能儲存，或直接分享到 IG 限動、Threads。</p>
-    <div class="row"><button class="btn gold" id="copyText">複製祈福文字</button>${f ? '' : '<button class="btn" id="cardDraw">先去抽支籤</button>'}</div>`;
-  $('#copyText').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(shareText); e.target.textContent = '已複製'; }
-    catch { e.target.textContent = '無法複製，請長按圖片分享'; }
-  });
+  showShareImage(body, c, { alt: `祈福卡：${shareText}`, filename: `temple-card-${dayKey()}.png`, title: `${GAME}祈福卡`, text: shareText,
+    extra: f ? '' : '<button class="btn" id="cardDraw">先去抽支籤</button>' });
   $('#cardDraw')?.addEventListener('click', openDraw);
 }
+
+/* ---------- 分享圖（籤詩、平安符、祈福卡） ---------- */
+// 預覽＋「分享」(手機叫出分享選單：LINE、IG、Threads…)＋「存到手機」(下載 PNG)＋複製文字
+function showShareImage(body, c, { alt, filename, title, text, extra = '', back }) {
+  const files = canShareFiles();
+  body.innerHTML = `
+    <img class="card-img share-img" src="${c.toDataURL('image/png')}" alt="${esc(alt)}">
+    <p class="hint">${files ? '按「分享」直接傳到 LINE、IG 限動、Threads，或先存到相簿。' : '按「存成圖片」下載，手機上也可以長按圖片儲存。'}</p>
+    <div class="row">${files ? '<button class="btn gold" id="shShare">分享</button><button class="btn" id="shSave">存到手機</button>' : '<button class="btn gold" id="shSave">存成圖片</button>'}</div>
+    <div class="row"><button class="btn ghost" id="shCopy">複製文字和網址</button>${back ? '<button class="btn ghost" id="shBack">回上一頁</button>' : ''}${extra}</div>`;
+  const run = (mode) => async (e) => {
+    const b = e.currentTarget, label = b.textContent; b.disabled = true;
+    const r = await shareCanvas(c, { filename, title, text, mode });
+    b.disabled = false;
+    if (r === 'cancel') return;
+    stats.track?.('share', { how: r, kind: filename.split('-')[1]?.replace('.png', '') });
+    b.textContent = r === 'shared' ? '分享出去了！' : '已存好';
+    setTimeout(() => { b.textContent = label; }, 1800);
+  };
+  $('#shShare', body)?.addEventListener('click', run('share'));
+  $('#shSave', body).addEventListener('click', run('save'));
+  $('#shCopy', body).addEventListener('click', async (e) => {
+    try { await navigator.clipboard.writeText(`${text}\n${siteUrl()}`); e.target.textContent = '已複製'; }
+    catch { e.target.textContent = '無法複製，請長按圖片分享'; }
+  });
+  $('#shBack', body)?.addEventListener('click', back);
+}
+
+async function shareQian(h, no) {
+  const list = QIAN_LISTS[h], q = list?.find((x) => x.no === no);
+  if (!q) return;
+  const H = HALLS[h], qn = h === 'main' ? '心安籤' : SUB[h].qianName;
+  const reopen = () => (h === 'main' ? showFortune() : SUB[h].openQian());
+  const body = openSheet(`${qn}分享圖`, '<p class="hint">籤詩圖製作中……</p>');
+  const cat = h === 'main' && state.fortune?.no === no ? CATEGORIES.find((c) => c.id === state.fortune.cat) : null;
+  const c = await renderQianImage(q, {
+    qianName: qn, no, god: H.god, hallName: H.name, bg: festive ? H.fest : H.bg, zoom: H.zoom,
+    face: me().face, name: state.name, dateLine,
+    extra: cat && q[cat.id] ? `問${cat.name}：${q[cat.id]}` : '',
+  });
+  if ($('#sheet').hidden) return;
+  const text = `我在${GAME}${H.name}抽到${qn}第${cn(no)}首「${q.title}」${q.level}：${q.poem.join('，')}。`;
+  showShareImage(body, c, { alt: `籤詩圖：${text}`, filename: `temple-qian-${h}-${no}.png`, title: `${GAME}・${qn}`, text, back: reopen });
+}
+
+async function shareAmulet(id) {
+  const a = AMULETS.find((x) => x.id === id);
+  if (!a) return;
+  const body = openSheet('平安符分享圖', '<p class="hint">平安符圖製作中……</p>');
+  const got = state.amulet?.got || {};
+  const c = await renderAmuletImage(a, {
+    bg: festive ? HALLS.main.fest : HALLS.main.bg, zoom: HALLS.main.zoom, face: me().face, name: state.name, dateLine,
+    count: AMULETS.filter((x) => got[x.id]).length, total: AMULETS.length,
+  });
+  if ($('#sheet').hidden) return;
+  const text = `媽祖賜我一個「${a.name}」平安符：${a.note}`;
+  showShareImage(body, c, { alt: `平安符圖：${text}`, filename: `temple-amulet-${a.id}.png`, title: `${GAME}・平安符`, text });
+}
+
+$('#sheetBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-share]');
+  if (!b) return;
+  if (b.dataset.share === 'qian') shareQian(b.dataset.hall, +b.dataset.no);
+  else if (b.dataset.share === 'amulet') shareAmulet(b.dataset.id);
+});
 
 /* ---------- 虎爺 ---------- */
 function catHappy() {
@@ -1212,9 +1302,35 @@ $('.fish').setAttribute('role', 'button'); $('.fish').tabIndex = 0;
 $('.fish').addEventListener('click', openTiger);
 $('.fish').addEventListener('keydown', (e) => { if (e.key === 'Enter') openTiger(); });
 const mute = $('#btnMute');
-const paintMute = () => { sfx.setMuted(state.muted); mute.setAttribute('aria-pressed', String(state.muted)); mute.setAttribute('aria-label', state.muted ? '開啟聲音' : '關閉聲音'); };
-mute.addEventListener('click', () => { state.muted = !state.muted; save(); paintMute(); });
+const paintMute = () => {
+  sfx.setMuted(state.muted); sfx.setAmbOn(state.amb !== false); sfx.setHaptic(state.haptic !== false);
+  mute.textContent = state.muted ? '靜' : '聲'; mute.classList.toggle('off', state.muted);
+  mute.setAttribute('aria-label', `聲音與震動設定（音效${state.muted ? '關' : '開'}）`);
+};
+// 聲音與震動：三個開關，各自存檔
+function openSound() {
+  const rows = [
+    ['muted', '音效', '點燭、擲筊、木魚、籤筒這些動作的聲音', true],
+    ['amb', '背景聲', '很小聲的廟裡環境音：風鈴、遠處木魚、香爐細響；廟埕有鳥叫', false],
+    ['haptic', '手機震動', '擲筊落地、聖筊、點燭時輕震一下。iPhone 要 iOS 18 以上才有輕觸回饋', false],
+  ];
+  const on = (k, inv) => (inv ? !state[k] : state[k] !== false);
+  const body = openSheet('聲音與震動', `<div class="set-list">${rows.map(([k, t, d, inv]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small></div>
+    <button type="button" class="toggle" role="switch" data-k="${k}" aria-checked="${on(k, inv)}" aria-label="${t}"${k === 'amb' && state.muted ? ' disabled' : ''}></button></div>`).join('')}</div>
+    <p class="hint">手機開了靜音模式時，iPhone 不會出聲。</p>`);
+  body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const k = b.dataset.k, inv = k === 'muted';
+    state[k] = inv ? on(k, inv) : !on(k, inv); save(); paintMute();
+    body.querySelectorAll('[data-k]').forEach((x) => { const xk = x.dataset.k; x.setAttribute('aria-checked', String(on(xk, xk === 'muted'))); if (xk === 'amb') x.disabled = state.muted; });
+    if (k === 'muted' && !state.muted) sfx.chime();
+    if (k === 'haptic' && state.haptic) sfx.buzz([15, 40, 15]);
+  });
+}
+mute.addEventListener('click', openSound);
 paintMute();
+initTransition(sfx);
+sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && session.incenseUntil > Date.now() });
 
 // 一進來的招呼
 if (state.fortune && state.fortune.date !== dayKey()) state.fortune = null;
@@ -1262,6 +1378,11 @@ function buildMap() {
   wrap.addEventListener('click', (e) => {
     const b = e.target.closest('[data-area]'); if (!b) return;
     const a = AREAS.find((x) => x.id === b.dataset.area);
+    const NOGATE = ['jinting', 'wings', 'shop', 'donate']; // 這些是打開面板，不用開廟門
+    if (a && !NOGATE.includes(a.id) ) { go('door', () => onArea(a)); return; }
+    onArea(a);
+  });
+  function onArea(a) {
     if (a.id === 'hall') { showHall(); return; }
     if (a.id === 'caishen') { showCai(); return; }
     if (a.id === 'yuelao') { showYue(); return; }
@@ -1284,7 +1405,7 @@ function buildMap() {
     if (a.id === 'donate') { openDonate({ openSheet, sfx }); return; }
     sfx.knock();
     say(`${a.info}這一區還在興建中。想拜拜可以點<b>兩廂專科殿堂</b>，十四位神明的殿都開了；廟埕的流水席辦桌、青衣阿嬤收驚、鵝頸橋打小人，還有後院的靜心閣、許願放生池、山門外的廟口夜市也開張了。`);
-  });
+  }
 }
 
 // 兩廂專科殿堂：一次列出所有殿，點了就進去
@@ -1296,7 +1417,7 @@ function pickHall() {
     + '</div>');
   body.querySelector('.hall-pick').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pick]'); if (!b) return;
-    closeSheet(); SHOW[b.dataset.pick]();
+    closeSheet(); const id = b.dataset.pick; go(hall === id || $('#mapView').hidden ? 'smoke' : 'door', () => SHOW[id]());
   });
 }
 
@@ -1340,7 +1461,7 @@ function openStep(id) {
 function showMap() {
   if (tool.kind) unequip(); endOffer(0); camera(FULL, 0); markScene(); SUB[hall]?.leave?.();
   $('#sceneWrap').hidden = true; $('#bar').hidden = true; $('#caiBar').hidden = true; $('#yueBar').hidden = true; $('#tudiBar').hidden = true; $('#wenBar').hidden = true; $('#jiBar').hidden = true; $('#sanBar').hidden = true; $('#gyBar').hidden = true; $('#ggBar').hidden = true; $('#zsBar').hidden = true; $('#tsBar').hidden = true; $('#muBar').hidden = true; $('#mlBar').hidden = true; leaveStall(); $('#jgHost').hidden = true; jg.reset(); $('#tgBar').hidden = true; $('#mapView').hidden = false;
-  $('#btnMap').hidden = true; $('#routeBar').hidden = !routeDay(); paintRoute();
+  $('#btnMap').hidden = true; $('#routeBar').hidden = !routeDay(); paintRoute(); sfx.setAmbience('yard');
   const r = route(), next = ROUTE.find((x) => !r.done.includes(x.id));
   const fn = fahuiNews(state, dayKey()); document.querySelector('.area[data-area="fahui"]')?.classList.toggle('due', fn.due);
   if (!routeDay()) { say(fn.line || '點<b>紅色標籤</b>就能進去逛。初一、十五和節日有<b>全廟巡禮</b>。'); return; }
@@ -1373,7 +1494,7 @@ function switchHall(h) {
   for (const k of ['cai', 'yue', 'tudi', 'wen', 'ji', 'san', 'gy', 'gg', 'zs', 'ts', 'mu', 'ml', 'tg']) { $(`#${k}Host`).hidden = k !== h; $(`#${k}Bar`).hidden = k !== h; }
   leaveStall(); $('#sceneHost').hidden = false; $('#jgHost').hidden = h !== 'ts'; jg.reset();
   $('#sceneWrap').classList.add('wide'); fitHallSvgs();
-  sfx.bowl();
+  sfx.bowl(); sfx.setAmbience('hall');
   state.home = h; save(); paintGods();
   markNext();
   npc?.paint(h);
@@ -1409,7 +1530,7 @@ $('#godBar').addEventListener('click', (e) => {
   const st = e.target.closest('[data-stall]'); if (st) { showStall(st.dataset.stall); return; }
   const b = e.target.closest('[data-god]'); if (!b) return;
   if (b.dataset.god === hall && !stall) return;
-  SHOW[b.dataset.god]();
+  const id = b.dataset.god; go('smoke', () => SHOW[id]());
 });
 // 電腦上用滑鼠滾輪也能左右捲
 $('#godBar').addEventListener('wheel', (e) => {
@@ -1431,7 +1552,7 @@ function showMu() { switchHall('mu'); mu.enter(); }
 function showMl() { switchHall('ml'); ml.enter(); }
 function showTg() { switchHall('tg'); tg.enter(); }
 const SHOW = { main: showHall, cai: showCai, yue: showYue, tudi: showTudi, wen: showWen, ji: showJi, san: showSan, gy: showGy, gg: showGg, zs: showZs, ts: showTs, mu: showMu, ml: showMl, tg: showTg };
-$('#btnMap').addEventListener('click', showMap);
+$('#btnMap').addEventListener('click', () => go('fade', showMap));
 $('#routeBar').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) openStep(b.dataset.step); });
 const cai = initCaishen({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, lunar: () => L });
 const yue = initYuelao({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, chars: CHARS, me: () => charById(state.char) });
@@ -1482,7 +1603,7 @@ document.addEventListener('error', (e) => {
   el.style.visibility = 'hidden';
 }, true);
 document.addEventListener('load', (e) => { const el = e.target; if (el instanceof Element && el.dataset?.retry) { el.style.visibility = ''; delete el.dataset.retry; } }, true);
-if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap() }; // 測試用
+if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}) }; // 測試用
 let stall = null;
 function leaveStall() {
   if (stall) STALLS[stall].mod.leave();
@@ -1500,13 +1621,13 @@ function showStall(k) {
   $('#sceneHost').hidden = true; $('#basketBtn').hidden = true;
   $('#sceneWrap').classList.remove('wide');
   $('#mapView').hidden = true; $('#sceneWrap').hidden = false; $('#btnMap').hidden = false; $('#routeBar').hidden = true;
-  sfx.bowl(); paintGods();
+  sfx.bowl(); sfx.setAmbience('yard'); paintGods();
   STALLS[k].mod.enter();
   paintRite(); // 攤位裡不顯示參拜進度
   daily?.hit('stall', k);
   stats.scene(k);
 }
-document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', showMap)); // 攤位從地圖進來，也回地圖
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => go('fade', showMap))); // 攤位從地圖進來，也回地圖
 const shop = initShop({ state, save, openSheet, closeSheet, say, sfx, esc, hall: () => hall, godName: (h) => HALLS[h]?.god, onChange: () => { paintBasket(); if (offerUI) renderTray(); } });
 paintBasket();
 $('#btnFu').addEventListener('click', () => { if (offerUI) endOffer(0); shop.openShop(); });

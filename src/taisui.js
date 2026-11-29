@@ -6,7 +6,7 @@ import talUrl from './assets/ts/talisman.webp';
 import offUrl from './assets/ts/lamp-off.webp';
 import onUrl from './assets/ts/lamp-on.webp';
 import cabUrl from './assets/ts/cabinet.webp';
-import oilUrl from './assets/fh/oil.webp'; // 白瓷油壺（跟法會壇同一張）
+import oilUrl from './assets/ts/oilpot.webp'; // 黃銅油壺（壺嘴朝左、綁紅綢帶）
 import { makePourer } from './pour.js';
 import { wallet } from './wallet.js';
 import { makeCarrier } from './carry.js';
@@ -78,8 +78,8 @@ const TAL = [28, 54]; // 太歲符寬高（原點在底部中心）
 const T_REST = [58, 610];
 const OTHERS = [1, 0, 1, 0, 0, 1, 1, 0, 1]; // 其他人點的燈（裝飾）
 // 每天添油：油一天少三分之一，三天沒添就只剩一點點微光（不會全熄，太歲星君會幫你顧著）
-// 油壺圖壺嘴朝右：拿到燈的左上方、往右傾斜倒
-const OIL_REST = [122, 612], OIL_SPOUT = [25, -17], OIL_POUR = [NICHE[0] - 26, NICHE[1] - 36];
+// 油壺圖壺嘴朝左：拿到燈的右上方、往左傾斜倒（不會擋到燈櫃左邊的油量條）
+const OIL_REST = [122, 612], OIL_SPOUT = [-27, -12], OIL_POUR = [NICHE[0] + 27, NICHE[1] - 34];
 export const TS_SVG = (bg) => `
 <svg viewBox="0 0 360 645" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="太歲殿" class="ts-svg">
   <defs>
@@ -119,8 +119,8 @@ export const TS_SVG = (bg) => `
   <ellipse id="vOilShadow" cx="${OIL_REST[0]}" cy="${OIL_REST[1] + 12}" rx="22" ry="4" fill="url(#vContact)"/>
   <g id="vOilPot" class="ts-prop" data-ts="oil" role="button" tabindex="0" aria-label="油壺，拿去給光明燈添油" style="display:none" transform="translate(${OIL_REST[0]} ${OIL_REST[1]})">
     <g id="vOilTilt">
-      <rect x="-28" y="-22" width="56" height="38" fill="transparent"/>
-      <image href="${oilUrl}" x="-26" y="-19" width="52" height="31.5" filter="url(#vLit)"/>
+      <rect x="-29" y="-23" width="58" height="40" fill="transparent"/>
+      <image href="${oilUrl}" x="-27" y="-21" width="54" height="36.3" filter="url(#vLit)"/>
     </g>
   </g>
 
@@ -185,7 +185,7 @@ export function initTaisui(api) {
   }
   const oilPot = makePourer({
     cam, svg, el: S('vOilPot'), tilt: S('vOilTilt'), shadow: S('vOilShadow'), target: S('vOilTarget'), sfx, emit,
-    rest: OIL_REST, pourAt: OIL_POUR, spout: OIL_SPOUT, angle: 32, drop: { color: '#F2B33A' },
+    rest: OIL_REST, pourAt: OIL_POUR, spout: OIL_SPOUT, angle: -32, drop: { color: '#F2B33A' },
     isDone: () => !lit() || oiled(), onDone: addOil,
     onTap: () => (!lit() ? openAn() : oiled() ? say(`今天已經添過油了，燈亮得很穩。${ts.oilStreak ? `連續 ${ts.oilStreak} 天。` : ''}`) : say('按住左下角的<b>油壺</b>，拿到右邊光明燈櫃中間你的那盞燈上面，就會自己添油。', 'god')),
   });
@@ -279,7 +279,8 @@ export function initTaisui(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日平安小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，平安是自己一天一天顧出來的。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，平安是自己一天一天顧出來的。</p>
+      <button class="btn gold" data-share="qian" data-hall="ts" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const ACTS = { an: () => (draft ? carrier.auto() : openAn()), oil: () => (lit() ? oilPot.auto() : openAn()), who: openWho, qian: openQian };

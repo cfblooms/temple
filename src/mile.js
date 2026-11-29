@@ -241,7 +241,8 @@ export function initMile(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日開心小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，笑一笑最重要。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，笑一笑最重要。</p>
+      <button class="btn gold" data-share="qian" data-hall="ml" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const ACTS = { rub: () => { cam?.zoom(BELLY[0], BELLY[1] - 10, 200); say('按住彌勒佛的<b>大肚子</b>，手指來回摸，摸到他笑出來。', 'god'); setTimeout(() => { if (!rub) cam?.reset(); }, 2600); }, toss: () => (draft ? carrier.auto() : openToss()) };
