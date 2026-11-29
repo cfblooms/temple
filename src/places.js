@@ -392,7 +392,7 @@ export function initGate(api) {
   const SILL = 452; // 門檻的高度
   const ME = [240, 560]; // 選對龍門之後人站的位置（不要擋到右下角的公獅）
   const LIONS = { f: { x: 50, y: 594, name: '母獅', part: '小獅' }, m: { x: 310, y: 594, name: '公獅', part: '繡球' } };
-  const CAL = [30, 238]; // 農民曆掛在左邊柱子上（左上角）
+  const CAL = [30, 266]; // 農民曆掛在左邊柱子上（門名「虎門」下面，不要疊到字）
   const PIGEONS = [[104, 606, 1], [134, 618, -1], [222, 612, 1], [252, 602, -1]];
   const DOORS = [{ id: 'tiger', x: 70, name: '虎門' }, { id: 'mid', x: 180, name: '中門' }, { id: 'dragon', x: 290, name: '龍門' }];
   const seed = (salt) => { let h = 2166136261; for (const c of `${salt}|${dayKey()}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; };

@@ -1016,7 +1016,13 @@ input, textarea, select { font-size: max(16px, 1em) !important; }
     background: rgb(255 248 236 / .96); box-shadow: 0 6px 18px rgb(60 15 10 / .28);
     transition: opacity .25s, transform .25s; cursor: pointer;
   }
-  .say .say-text { -webkit-line-clamp: 4; }
+  .say { pointer-events: none; } /* 泡泡不擋手指：點下去就點到底下的東西，同時泡泡收起來 */
+  .say .say-text { -webkit-line-clamp: 8; } /* 長說明整段都看得到，不會被「…」切掉 */
+  /* 泡泡出來時，底下的神明列和小膠囊先淡出，不會有「字疊字」；泡泡一收就回來 */
+  #sceneWrap > :is(.gods, .fest-chip, .quest-chip, .basket-chip) { transition: opacity .2s; }
+  .app:has(.say:not(.gone)) #sceneWrap > :is(.gods, .fest-chip, .quest-chip, .basket-chip) { opacity: 0; pointer-events: none; }
+  /* 廟公泡泡和奇遇／任務小通知同時出來時，小通知改到畫面下方，兩塊不會疊在一起 */
+  .app:has(.say:not(.gone)) .quest-toast { top: auto; bottom: 16px; }
   .say.pop { animation: sayIn .25s ease-out; }
   .say.gone { opacity: 0; transform: translate(-50%, -8px); pointer-events: none; }
   /* 進度條變細，按鈕列矮一點，畫面再大一點 */
