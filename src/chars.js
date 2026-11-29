@@ -1,6 +1,8 @@
 // 角色清單：Sheara 用 Gemini 生成的迪士尼風人偶（臉部頭像 + 綠幕跪拜去背）
 const faces = import.meta.glob('./assets/chars/*-face.webp', { eager: true, import: 'default' });
 const kneels = import.meta.glob('./assets/chars/*-kneel.webp', { eager: true, import: 'default' });
+// 閉眼祈禱版（同樣跪姿、閉眼微笑）：有圖的角色在上香、拜拜時會換上；目前先有墨鏡女孩
+const prays = import.meta.glob('./assets/chars/*-pray.webp', { eager: true, import: 'default' });
 
 const LIST = [
   ['dad', '爸爸'], ['mom', '媽媽'], ['agong', '阿公'], ['ama', '阿嬤'],
@@ -16,6 +18,7 @@ export const CHARS = LIST.map(([id, name, scale = 1]) => ({
   id, name, scale,
   face: faces[`./assets/chars/${id}-face.webp`],
   kneel: kneels[`./assets/chars/${id}-kneel.webp`],
+  pray: prays[`./assets/chars/${id}-pray.webp`],
 }));
 export const DEFAULT_CHAR = 'shades';
 export const charById = (id) => CHARS.find((c) => c.id === id) || CHARS.find((c) => c.id === DEFAULT_CHAR);

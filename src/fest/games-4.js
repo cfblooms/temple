@@ -1,5 +1,5 @@
 // 第四批節慶小遊戲：元宵前「乞龜」、七月最後一天「搶孤」
-import { art, hasArt, clamp, rand, pick, place } from './core.js';
+import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 import { tossJiao } from '../jiaotoss.js';
 
@@ -262,18 +262,27 @@ const qianggu = {
   play(st, o) {
     const ME = hasArt('qgu-pole') ? 120 : 130, RIVAL = hasArt('qgu-pole') ? 239 : 236; // 兩根孤柱的 x（對齊孤柱圖裡的柱子）
     const worldH = BASE_Y + 80 - (PLAT - STACK_STEPS * 40 - 120);
+    // 有 Gemini 的夜景長背景（qgu-bg）和前景人群（qgu-crowd）就用圖：
+    // 背景在最後面、往上爬時慢慢往下捲（視差，比孤柱慢）；孤柱在中間；人群在最前面、站在孤柱腳下
+    const BG = hasArt('qgu-bg'), CROWD = hasArt('qgu-crowd');
+    const BG_W = 440, BG_H = Math.round(BG_W * 1290 / 720);
+    const CAM_MIN = CROWD ? -50 : 0, CAM_MAX = 380 - (PLAT - STACK_STEPS * 40 - 30) + 40;
+    const CROWD_W = 400, CROWD_H = Math.round(CROWD_W * 368 / 1080), CROWD_X = -20, CROWD_Y = BASE_Y - 16;
+    // 人群切成幾條，各自上下晃，看起來像一群人在跳、在揮手
+    const CROWD_COLS = [[-20, 26], [26, 80], [80, 134], [134, 182], [182, 234], [234, 278], [278, 332], [332, 380]];
     let my = 0, rv = 0, beatAt = 0, beatMs = 900, run = 0, tapped = true, over = false, combo = 0, started = false;
     const TOP = PLAT - STACK_STEPS * 40 - 30; // 旗子
     const yOf = (n) => (n <= POLE_STEPS ? BASE_Y - n * STEP_H : PLAT - (n - POLE_STEPS) * 40);
     // 孤棧：竹架堆供品的尖塔
     const stack = (x) => `<path d="M${x - 34} ${PLAT} L${x - 6} ${TOP + 26} L${x + 6} ${TOP + 26} L${x + 34} ${PLAT}Z" fill="#C8A060" stroke="#8A6030" stroke-width="2"/>
       ${Array.from({ length: 7 }, (_, i) => { const y = PLAT - 20 - i * 46, w = 30 - i * 3.6; return `<rect x="${x - w}" y="${y - 10}" width="${w * 2}" height="14" rx="5" fill="${['#E0443E', '#F3C64A', '#7BB35A', '#F09A2A'][i % 4]}"/>`; }).join('')}`;
-    st.set(`<g id="qgWorld">
+    st.set(`${BG ? `<g id="qgBg" pointer-events="none"><image href="${artUrl('qgu-bg')}" x="${-(BG_W - 360) / 2}" y="0" width="${BG_W}" height="${BG_H}" preserveAspectRatio="xMidYMid slice"/></g>` : ''}
+    <g id="qgWorld">
       <defs><linearGradient id="qgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1230"/><stop offset=".7" stop-color="#3A2050"/><stop offset="1" stop-color="#6A3040"/></linearGradient>
       <linearGradient id="qgPole" x1="0" x2="1"><stop offset="0" stop-color="#7A4A22"/><stop offset=".45" stop-color="#E8C890"/><stop offset="1" stop-color="#6A3A18"/></linearGradient></defs>
-      <rect x="0" y="${PLAT - STACK_STEPS * 40 - 400}" width="360" height="${worldH + 800}" fill="url(#qgSky)"/>
+      ${BG ? '' : `<rect x="0" y="${PLAT - STACK_STEPS * 40 - 400}" width="360" height="${worldH + 800}" fill="url(#qgSky)"/>
       ${Array.from({ length: 40 }, () => `<circle cx="${rand(0, 360)}" cy="${rand(TOP - 300, BASE_Y)}" r="${rand(.6, 1.5)}" fill="#FFF8D8" opacity="${rand(.3, .8)}"/>`).join('')}
-      <circle cx="300" cy="${TOP - 60}" r="26" fill="#FFF2C0" opacity=".9"/>
+      <circle cx="300" cy="${TOP - 60}" r="26" fill="#FFF2C0" opacity=".9"/>`}
       ${hasArt('qgu-pole') ? `<g transform="translate(180 ${(PLAT + BASE_Y) / 2 + 20})">${art('qgu-pole', 300, BASE_Y - PLAT + 80, '')}</g>` : `
       ${[ME, RIVAL].map((x) => `<rect x="${x - 9}" y="${PLAT}" width="18" height="${BASE_Y - PLAT + 40}" fill="url(#qgPole)"/>${Array.from({ length: 6 }, (_, i) => `<path d="M${x - 8} ${PLAT + 40 + i * 80} q4 14 0 26" stroke="#FFF6D8" stroke-width="2" opacity=".6" fill="none"/>`).join('')}`).join('')}
       <rect x="60" y="${PLAT - 6}" width="240" height="16" fill="#8A3020"/><rect x="60" y="${PLAT - 10}" width="240" height="6" fill="#E8B060"/>
@@ -281,14 +290,19 @@ const qianggu = {
       ${stack(ME)}${stack(RIVAL)}
       <g id="qgFlagMe" transform="translate(${ME} ${TOP})">${art('qgu-flag', 50, 70, flagSvg)}</g>
       <g id="qgFlagRv" transform="translate(${RIVAL} ${TOP})">${art('qgu-flag', 50, 70, flagSvg)}</g>
-      <rect x="0" y="${BASE_Y + 30}" width="360" height="400" fill="#3A2418"/>
-      ${Array.from({ length: 14 }, (_, i) => `<circle cx="${12 + i * 26}" cy="${BASE_Y + 50 + (i % 2) * 8}" r="12" fill="#1E120C"/>`).join('')}
+      ${CROWD ? '' : `<rect x="0" y="${BASE_Y + 30}" width="360" height="400" fill="#3A2418"/>
+      ${Array.from({ length: 14 }, (_, i) => `<circle cx="${12 + i * 26}" cy="${BASE_Y + 50 + (i % 2) * 8}" r="12" fill="#1E120C"/>`).join('')}`}
       <g id="qgRv"><g class="pa">${poseA('qgu-rival', '#3A6AB8')}</g><g class="pb" style="display:none">${poseB('qgu-rival', '#3A6AB8')}</g></g>
       <g id="qgMe"><g class="pa">${poseA('qgu-climber', '#E0443E')}</g><g class="pb" style="display:none">${poseB('qgu-climber', '#E0443E')}</g></g>
       <g id="qgRing" pointer-events="none"><circle r="20" fill="none" stroke="#FFE29A" stroke-width="4"/></g>
       <g id="qgTarget" pointer-events="none"><circle r="20" fill="none" stroke="#FFF" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/></g>
+      ${CROWD ? `<rect x="-40" y="${CROWD_Y + CROWD_H - 4}" width="440" height="400" fill="#1A0E12"/>
+      <g id="qgCrowd" pointer-events="none">${CROWD_COLS.map(([x0, x1], i) => `<clipPath id="qgCc${i}"><rect x="${x0}" y="${CROWD_Y - 80}" width="${x1 - x0}" height="${CROWD_H + 160}"/></clipPath>
+        <g clip-path="url(#qgCc${i})"><g class="qgc"><image href="${artUrl('qgu-crowd')}" x="${CROWD_X}" y="${CROWD_Y}" width="${CROWD_W}" height="${CROWD_H}"/></g></g>`).join('')}</g>` : ''}
     </g>
     <text id="qgJudge" x="180" y="250" text-anchor="middle" class="fest-sign" style="font-size:26px" opacity="0"></text>`);
+    const bgEl = st.$('#qgBg'), crowdEls = [...st.svg.querySelectorAll('#qgCrowd .qgc')];
+    let cheer = 0; // 人群歡呼程度：爬得好、搶到旗子時跳高一點
     const W = st.$('#qgWorld'), meEl = st.$('#qgMe'), rvEl = st.$('#qgRv'), ring = st.$('#qgRing'), target = st.$('#qgTarget'), judge = st.$('#qgJudge');
     let camY = 0;
     const am = climbAnim(), ar = climbAnim();
@@ -310,9 +324,19 @@ const qianggu = {
     const draw = () => {
       const now = performance.now(), dt = Math.min(.05, (now - lastDraw) / 1000); lastDraw = now;
       // 世界往下捲，讓自己的爬手維持在畫面 y≈380
-      const want = clamp(380 - yOf(my), 0, 380 - TOP + 40);
+      const want = clamp(380 - yOf(my), CAM_MIN, CAM_MAX);
       camY += (want - camY) * .18;
       W.setAttribute('transform', `translate(0 ${camY.toFixed(1)})`);
+      if (bgEl) bgEl.setAttribute('transform', `translate(0 ${((645 - BG_H) * (1 - (camY - CAM_MIN) / (CAM_MAX - CAM_MIN))).toFixed(1)})`);
+      if (crowdEls.length) {
+        const tt = now / 1000;
+        crowdEls.forEach((c, i) => {
+          const amp = 1.8 + cheer * 5, sp = 2.4 + i * .37 + cheer * 3;
+          const y = -Math.abs(Math.sin(tt * sp + i * 1.7)) * amp, r = Math.sin(tt * (1.3 + i * .2) + i) * (.8 + cheer * 1.5);
+          c.setAttribute('transform', `translate(0 ${y.toFixed(1)}) rotate(${r.toFixed(2)} ${(CROWD_COLS[i][0] + CROWD_COLS[i][1]) / 2} ${CROWD_Y + CROWD_H})`);
+        });
+        cheer = Math.max(0, cheer - dt * .8);
+      }
       if (am.t >= 1) { am.from = am.to = my; }
       const myY = animPose(meEl, am, ME, dt);
       // 對手：每爬滿一格做一次伸手拉身
@@ -322,6 +346,8 @@ const qianggu = {
       place(target, ME, myY - 44); // 手抓的位置
     };
     draw(); st.progress(0, 4);
+    // 還沒開始爬：人群先在底下晃著等
+    if (crowdEls.length) { const idle = () => { if (!st.alive || started) return; draw(); requestAnimationFrame(idle); }; requestAnimationFrame(idle); }
     st.zoom(180, 400, 300, 0);
     st.say('七月最後一天、關鬼門前搶孤！孤柱抹滿了牛油很滑。<b>黃色圓圈縮到手上的虛線圈時點一下畫面</b>（或按「抓！」），抓得準就往上爬，沒抓到會滑下來。先爬上孤棚，再爬孤棧搶<b>順風旗</b>。', 'temple');
     st.buttons([{ label: '開始爬', primary: true, on: begin }]);
@@ -358,7 +384,7 @@ const qianggu = {
       if (!started || over || tapped) return;
       const err = Math.abs(performance.now() - beatAt);
       tapped = true;
-      if (err < 110) { climb(2); combo++; judgeText(combo >= 3 ? `完美！連 ${combo}` : '完美！', '#FFE29A'); st.sfx.pop(); st.sfx.buzz?.(12); }
+      if (err < 110) { climb(2); combo++; judgeText(combo >= 3 ? `完美！連 ${combo}` : '完美！', '#FFE29A'); cheer = Math.min(1, cheer + .35); st.sfx.pop(); st.sfx.buzz?.(12); }
       else if (err < 230) { climb(1); combo = 0; judgeText('好', '#FFF4D8'); st.sfx.knock(); }
       else miss('太早了');
       nextBeat();
@@ -367,7 +393,7 @@ const qianggu = {
       const was = my; my = Math.min(TOTAL, my + n);
       startClimb(am, was, my);
       st.burst('spark', ME, yOf(my) - 30, 5);
-      if (was < POLE_STEPS && my >= POLE_STEPS) { st.say('爬上<b>孤棚</b>了！接著爬孤棧，越上面越快喔。', 'temple'); st.sfx.chime(); }
+      if (was < POLE_STEPS && my >= POLE_STEPS) { cheer = 1; st.say('爬上<b>孤棚</b>了！接著爬孤棧，越上面越快喔。', 'temple'); st.sfx.chime(); }
       st.progress(my >= TOTAL ? 4 : my >= POLE_STEPS + 4 ? 3 : my >= POLE_STEPS ? 2 : my >= 4 ? 1 : 0, 4);
       if (my >= TOTAL) end(true);
     }
@@ -383,6 +409,7 @@ const qianggu = {
     }
     function end(win) {
       over = true; st.buttons([]); ring.style.display = 'none'; target.style.display = 'none';
+      if (crowdEls.length) { cheer = win ? 1 : .5; const keep = () => { if (!st.alive) return; draw(); if (cheer > 0) requestAnimationFrame(keep); }; requestAnimationFrame(keep); }
       const fl = st.$(win ? '#qgFlagMe' : '#qgFlagRv');
       const x = win ? ME : RIVAL;
       st.tween(700, (k, e) => place(fl, x + e * (win ? -20 : 20), TOP - e * 30, 1 + e * .4, -e * 20));
