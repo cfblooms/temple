@@ -736,7 +736,7 @@ function openDraw() {
 const STICK_ART = Object.values(import.meta.glob('./assets/act/qian-stick.webp', { eager: true, import: 'default' }))[0];
 // 籤枝畫在籤筒「後面」：從筒口慢慢冒出來，冒出來以後籤號印在籤枝上
 const TUBE = `<svg viewBox="0 -78 140 248" aria-hidden="true"><g class="tube" id="bigTube">
-  <g id="outStick" style="display:none"><g class="stick-rise">${STICK_ART ? `<image href="${STICK_ART}" x="60" y="-6" width="19" height="124" preserveAspectRatio="none"/>` : `<rect x="62" y="-4" width="15" height="120" rx="5" fill="#E8C77A" stroke="#B88A3A" stroke-width="1"/><rect x="62" y="-4" width="15" height="14" rx="5" fill="#C8352B"/>`}<text id="stickTxt" x="69.5" y="24" text-anchor="middle" font-size="11" font-weight="900" fill="#8A2A1E" font-family="serif"></text></g></g>
+  <g id="outStick" style="display:none"><g class="stick-rise">${STICK_ART ? `<image href="${STICK_ART}" x="60" y="-6" width="19" height="124" preserveAspectRatio="none"/>` : `<rect x="62" y="-4" width="15" height="120" rx="5" fill="#E8C77A" stroke="#B88A3A" stroke-width="1"/><rect x="62" y="-4" width="15" height="14" rx="5" fill="#C8352B"/>`}<text id="stickTxt" x="69.5" y="${STICK_ART ? 30 : 24}" text-anchor="middle" font-size="11" font-weight="900" fill="#8A2A1E" font-family="serif"></text></g></g>
   <image href="${tubeUrl}" x="38" y="6" width="63" height="160"/></g></svg>`;
 
 async function shake() {

@@ -1,6 +1,6 @@
 // 元宵：鹽水蜂炮。穿好護具 → 點炮城 → 左右閃躲沖天炮，撐越久越旺。
 // 手勢規則：護具和點火香拿起來浮在手指上方；閃躲是「相對滑動」，手指在哪裡滑都可以，不會擋住自己。
-import { art, clamp, rand, pick, place } from './core.js';
+import { art, artUrl, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 // 福氣幣（供品店那邊做的共用遊戲幣）：有 wallet.js 就發，沒有就跳過
 const WALLET = import.meta.glob('../wallet.js', { eager: true });
@@ -38,6 +38,11 @@ const goldSvg = (w) => `<circle r="${w / 2}" fill="#F3C64A" stroke="#B8861E" str
 // 站在人群裡的自己：一個比例一致的 Q 版小人（頭用自己角色的臉），下半身被前排的人擋住。
 // 護具直接畫在身上：全罩安全帽包住頭、面罩看得到自己的臉；毛巾圍在脖子；手套套在兩隻手上；身上本來就穿厚外套。
 const HEAD_Y = -122, HR = 34; // 頭的中心、半徑
+// 有 Gemini 的護具身體圖（fp-body：紅棉襖、黑褲、靴子，脖子以下）就用圖：領口頂端接在頭下面，
+// 圖寬 100（原圖 334×480，雙手在 x≈25 / 308、y≈275 的地方），所以手在 (±42, -10)。沒圖用手畫的。
+const BODY_URL = artUrl('fp-body'), BODY_W = 100, BODY_H = BODY_W * 480 / 334, BODY_TOP = -92;
+const HAND = BODY_URL ? [42, -10] : [46, -26];
+const CROWD_DY = BODY_URL ? 8 : 20; // 用圖時前排人群往下一點，露出雙手
 function avatarSvg(me) {
   const face = me.face || me.kneel;
   const skin = '#F6D2B4';
@@ -48,6 +53,7 @@ function avatarSvg(me) {
       <radialGradient id="fpHelm" cx=".35" cy=".3"><stop offset="0" stop-color="#FFF0A0"/><stop offset=".55" stop-color="#F3C64A"/><stop offset="1" stop-color="#C8901E"/></radialGradient>
     </defs>
     <g id="fpLean">
+    ${BODY_URL ? `<image href="${BODY_URL}" x="${-BODY_W / 2}" y="${BODY_TOP}" width="${BODY_W}" height="${BODY_H.toFixed(1)}"/><g id="fpHands"></g>` : `
     <!-- 厚外套＋袖子 -->
     <path d="M-30 -84 C-44 -78 -52 -56 -54 -30 L-38 -28 C-36 -50 -32 -64 -24 -72Z" fill="url(#fpJacket)" stroke="#6A1410" stroke-width="1.5"/>
     <path d="M30 -84 C44 -78 52 -56 54 -30 L38 -28 C36 -50 32 -64 24 -72Z" fill="url(#fpJacket)" stroke="#6A1410" stroke-width="1.5"/>
@@ -55,7 +61,8 @@ function avatarSvg(me) {
     <path d="M0 -86 V0" stroke="#5A100C" stroke-width="2"/><path d="M-3 -80 h6 M-3 -70 h6 M-3 -60 h6 M-3 -50 h6" stroke="#E8C080" stroke-width="1.4"/>
     <path d="M-36 -40 h72" stroke="#F3C64A" stroke-width="3" opacity=".8"/>
     <!-- 手（沒戴手套時） -->
-    <g id="fpHands">${[-46, 46].map((x) => `<circle cx="${x}" cy="-26" r="8.5" fill="${skin}" stroke="#C89A7A" stroke-width="1.2"/>`).join('')}</g>
+    <g id="fpHands">${[-HAND[0], HAND[0]].map((x) => `<circle cx="${x}" cy="${HAND[1]}" r="8.5" fill="${skin}" stroke="#C89A7A" stroke-width="1.2"/>`).join('')}</g>
+    `}
     <!-- 脖子和頭 -->
     <rect x="-9" y="${HEAD_Y + HR - 6}" width="18" height="12" fill="${skin}"/>
     <circle cx="0" cy="${HEAD_Y}" r="${HR}" fill="#FFF4E0"/>
@@ -63,7 +70,7 @@ function avatarSvg(me) {
     <!-- 毛巾 -->
     <g id="gTowel" style="display:none"><path d="M-30 -92 C-16 -82 16 -82 30 -92 L32 -80 C16 -70 -16 -70 -32 -80Z" fill="#FFF8EC" stroke="#D8C8B0" stroke-width="1.6"/><path d="M-28 -86 C-14 -78 14 -78 28 -86" stroke="#E0443E" stroke-width="2.4" fill="none"/><path d="M16 -76 l4 22 9 -2 -3 -22Z" fill="#FFF8EC" stroke="#D8C8B0" stroke-width="1.6"/></g>
     <!-- 手套 -->
-    <g id="gGloves" style="display:none">${[-46, 46].map((x, i) => `<g transform="translate(${x} -28) rotate(${i ? 12 : -12})"><path d="M-10 10 V-4 C-10 -12 -5 -15 0 -15 S10 -12 10 -4 V10Z" fill="#F7F2E6" stroke="#C8BCA0" stroke-width="1.6"/><ellipse cx="${i ? 10 : -10}" cy="-2" rx="4" ry="6.5" fill="#F7F2E6" stroke="#C8BCA0" stroke-width="1.6"/><rect x="-11" y="7" width="22" height="7" rx="3" fill="#3E7EC8"/></g>`).join('')}</g>
+    <g id="gGloves" style="display:none">${[-HAND[0], HAND[0]].map((x, i) => `<g transform="translate(${x} ${HAND[1] - 2}) rotate(${i ? 12 : -12})"><path d="M-10 10 V-4 C-10 -12 -5 -15 0 -15 S10 -12 10 -4 V10Z" fill="#F7F2E6" stroke="#C8BCA0" stroke-width="1.6"/><ellipse cx="${i ? 10 : -10}" cy="-2" rx="4" ry="6.5" fill="#F7F2E6" stroke="#C8BCA0" stroke-width="1.6"/><rect x="-11" y="7" width="22" height="7" rx="3" fill="#3E7EC8"/></g>`).join('')}</g>
     <!-- 全罩安全帽：外殼包住整顆頭，面罩挖空看得到臉 -->
     <g id="gHelmet" style="display:none">
       <path fill-rule="evenodd" d="M${-HR - 8} ${HEAD_Y + 4} C${-HR - 10} ${HEAD_Y - 40} ${-20} ${HEAD_Y - HR - 12} 0 ${HEAD_Y - HR - 12} S${HR + 10} ${HEAD_Y - 40} ${HR + 8} ${HEAD_Y + 4} L${HR + 6} ${HEAD_Y + 26} C${20} ${HEAD_Y + 40} ${-20} ${HEAD_Y + 40} ${-HR - 6} ${HEAD_Y + 26}Z M-27 ${HEAD_Y + 4} a27 23 0 1 0 54 0 a27 23 0 1 0 -54 0Z" fill="url(#fpHelm)" stroke="#9A6A10" stroke-width="2"/>
@@ -80,7 +87,7 @@ const frontCrowd = (y) => `<g pointer-events="none">${Array.from({ length: 9 }, 
 const GEAR = [
   { id: 'helmet', name: '全罩安全帽', at: [96, 420], size: [64, 64], draw: helmetSvg, to: [0, -122], why: '臉和眼睛最怕被炮打到' },
   { id: 'towel', name: '毛巾圍脖子', at: [96, 520], size: [62, 36], draw: towelSvg, to: [0, -84], why: '塞住領口，火花才不會鑽進衣服' },
-  { id: 'gloves', name: '棉手套', at: [268, 470], size: [62, 44], draw: glovesSvg, to: [0, -30], why: '手也要包起來' },
+  { id: 'gloves', name: '棉手套', at: [268, 470], size: [62, 44], draw: glovesSvg, to: [0, HAND[1] - 4], why: '手也要包起來' },
 ];
 const TIERS = [[90, '旺到爆', '鹽水人說炮炸得越旺，今年就越旺。你撐完整座炮城，今年旺到爆！'], [60, '大旺', '炮城炸得好旺，今年事事順，運勢一路往上衝。'], [30, '很旺', '炮聲響亮，把霉運都炸跑了，今年穩穩地旺。'], [0, '小旺', '有拜有保佑，炮城點著就是好兆頭，明年再來炸更旺。']];
 
@@ -98,7 +105,7 @@ const fengpao = {
       <circle id="fuseRing" cx="${FUSE[0]}" cy="${FUSE[1]}" r="16" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 4" opacity="0"/>
       <g id="rockets"></g>
       <g id="av" transform="translate(180 ${FEET})">${avatarSvg(me)}</g>
-      ${frontCrowd(FEET - 20)}
+      ${frontCrowd(FEET - CROWD_DY)}
       ${GEAR.map((g) => `<g id="gear-${g.id}" class="fest-hit" filter="url(#fToy)"><circle r="34" fill="#000" opacity="0"/>${art('fp-' + g.id, g.size[0], g.size[1], g.draw)}<text y="${g.size[1] / 2 + 18}" text-anchor="middle" class="fest-small" fill="#FFE29A">${g.name}</text></g>`).join('')}
       <g id="torch" class="fest-hit" filter="url(#fToy)" style="display:none"><rect x="-20" y="-60" width="40" height="120" fill="#000" opacity="0"/><g id="ember" transform="translate(0 -52)"><circle r="10" fill="url(#fGlow)"/><circle r="3.5" fill="#FF6A2A"/></g>${art('fp-torch', 30, 110, torchSvg)}</g>
       <g id="hud" style="display:none"><rect x="230" y="14" width="120" height="34" rx="17" fill="rgb(255 246 232 / .9)"/><text id="wangTxt" x="290" y="37" text-anchor="middle" class="fest-small" font-size="16" fill="#9A2420">旺 0</text>
