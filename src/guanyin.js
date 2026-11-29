@@ -339,7 +339,8 @@ export function initGuanyin(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日安心小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，真的很難受的時候，記得找身邊的人或專業的人聊聊。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，真的很難受的時候，記得找身邊的人或專業的人聊聊。</p>
+      <button class="btn gold" data-share="qian" data-hall="gy" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   function tapPond() {

@@ -200,7 +200,8 @@ export function initMuniang(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日溫柔小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，重要的事還是要跟信任的人商量。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，重要的事還是要跟信任的人商量。</p>
+      <button class="btn gold" data-share="qian" data-hall="mu" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const tapFlock = () => { sfx.pop(); say(mu.cranes ? `圓窗外的瑤池上停著 <b>${mu.cranes}</b> 隻紙鶴，每一隻都是你跟母娘說過的心事。${mu.cranes < FLOCK_MAX ? '' : '池子已經停滿了。'}` : '圓窗外是瑤池。按「說心事」摺一隻紙鶴送給母娘，它會飛來這裡。', 'god'); };

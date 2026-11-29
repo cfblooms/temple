@@ -9,6 +9,7 @@ import { initNpc } from './npc.js'; // 殿裡的其他香客
 import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js';
 import * as sfx from './audio.js';
 import { renderCard } from './card.js';
+import { renderQianImage, renderAmuletImage, shareCanvas, canShareFiles, GAME, siteUrl } from './share.js';
 import { FURNACE_SVG, bindJoss } from './joss.js';
 import { initCaishen } from './caishen.js';
 import { initYuelao } from './yuelao.js';
@@ -38,7 +39,7 @@ import { tossJiao } from './jiaotoss.js';
 import { initAnalytics } from './analytics.js'; // Umami 使用數據（沒設定就不載入）
 import { initCloud } from './cloud.js'; // 匿名雲端存檔＋復原碼
 import { initGuide } from './guide.js'; // 參拜流程進度條（新手引導）
-import { initAmulet } from './amulet.js';
+import { initAmulet, AMULETS } from './amulet.js';
 import { initFest } from './fest/index.js';
 import { lunarFix, lunarOf, FESTIVALS } from './fest/core.js';
 import { wallet, EARN } from './wallet.js';
@@ -834,6 +835,7 @@ function showFortune() {
       </details>
     </div>
     <p class="hint">籤詩是心靈參考，重要的決定還是要和信任的人商量。</p>
+    <button class="btn gold" data-share="qian" data-hall="main" data-no="${f.no}">存成籤詩圖・分享給朋友</button>
     <div class="row"><button class="btn" id="toCard">做成祈福卡</button><button class="btn ghost" id="keep">收下籤詩</button></div>
     <button class="btn gold" id="toGong">拿去給廟公解籤</button>
     <button class="btn ghost" id="askOther">問另一件事，重新稟報</button>`);
@@ -852,22 +854,81 @@ async function openCard() {
   const f = state.fortune && FORTUNES.find((x) => x.no === state.fortune.no);
   const cat = state.fortune && (CATEGORIES.find((c) => c.id === state.fortune.cat) || CATEGORIES[0]);
   const dIdx = [...dayKey()].reduce((a, c) => a + c.charCodeAt(0), 0) % DAILY.length;
-  const url = await renderCard({ avatar: charById(state.char).kneel, name: state.name, dateLine, fortune: f, category: cat?.name, wish: state.fortune?.wish, daily: DAILY[dIdx], bg: hallImg() });
+  const c = await renderCard({ avatar: charById(state.char).kneel, name: state.name, dateLine, fortune: f, category: cat?.name, wish: state.fortune?.wish, daily: DAILY[dIdx], bg: hallImg() });
   if ($('#sheet').hidden) return;
   daily?.hit('card');
   const shareText = f
-    ? `我在心靈大廟抽到第${cn(f.no)}籤「${f.title}」${f.level}：${f.poem.join('，')}。`
+    ? `我在${GAME}抽到第${cn(f.no)}籤「${f.title}」${f.level}：${f.poem.join('，')}。`
     : `今日神明小指引：${DAILY[dIdx]}`;
-  body.innerHTML = `
-    <img class="card-img" src="${url}" alt="祈福卡：${esc(shareText)}">
-    <p class="hint">手機上長按圖片就能儲存，或直接分享到 IG 限動、Threads。</p>
-    <div class="row"><button class="btn gold" id="copyText">複製祈福文字</button>${f ? '' : '<button class="btn" id="cardDraw">先去抽支籤</button>'}</div>`;
-  $('#copyText').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(shareText); e.target.textContent = '已複製'; }
-    catch { e.target.textContent = '無法複製，請長按圖片分享'; }
-  });
+  showShareImage(body, c, { alt: `祈福卡：${shareText}`, filename: `temple-card-${dayKey()}.png`, title: `${GAME}祈福卡`, text: shareText,
+    extra: f ? '' : '<button class="btn" id="cardDraw">先去抽支籤</button>' });
   $('#cardDraw')?.addEventListener('click', openDraw);
 }
+
+/* ---------- 分享圖（籤詩、平安符、祈福卡） ---------- */
+// 預覽＋「分享」(手機叫出分享選單：LINE、IG、Threads…)＋「存到手機」(下載 PNG)＋複製文字
+function showShareImage(body, c, { alt, filename, title, text, extra = '', back }) {
+  const files = canShareFiles();
+  body.innerHTML = `
+    <img class="card-img share-img" src="${c.toDataURL('image/png')}" alt="${esc(alt)}">
+    <p class="hint">${files ? '按「分享」直接傳到 LINE、IG 限動、Threads，或先存到相簿。' : '按「存成圖片」下載，手機上也可以長按圖片儲存。'}</p>
+    <div class="row">${files ? '<button class="btn gold" id="shShare">分享</button><button class="btn" id="shSave">存到手機</button>' : '<button class="btn gold" id="shSave">存成圖片</button>'}</div>
+    <div class="row"><button class="btn ghost" id="shCopy">複製文字和網址</button>${back ? '<button class="btn ghost" id="shBack">回上一頁</button>' : ''}${extra}</div>`;
+  const run = (mode) => async (e) => {
+    const b = e.currentTarget, label = b.textContent; b.disabled = true;
+    const r = await shareCanvas(c, { filename, title, text, mode });
+    b.disabled = false;
+    if (r === 'cancel') return;
+    stats.track?.('share', { how: r, kind: filename.split('-')[1]?.replace('.png', '') });
+    b.textContent = r === 'shared' ? '分享出去了！' : '已存好';
+    setTimeout(() => { b.textContent = label; }, 1800);
+  };
+  $('#shShare', body)?.addEventListener('click', run('share'));
+  $('#shSave', body).addEventListener('click', run('save'));
+  $('#shCopy', body).addEventListener('click', async (e) => {
+    try { await navigator.clipboard.writeText(`${text}\n${siteUrl()}`); e.target.textContent = '已複製'; }
+    catch { e.target.textContent = '無法複製，請長按圖片分享'; }
+  });
+  $('#shBack', body)?.addEventListener('click', back);
+}
+
+async function shareQian(h, no) {
+  const list = QIAN_LISTS[h], q = list?.find((x) => x.no === no);
+  if (!q) return;
+  const H = HALLS[h], qn = h === 'main' ? '心安籤' : SUB[h].qianName;
+  const reopen = () => (h === 'main' ? showFortune() : SUB[h].openQian());
+  const body = openSheet(`${qn}分享圖`, '<p class="hint">籤詩圖製作中……</p>');
+  const cat = h === 'main' && state.fortune?.no === no ? CATEGORIES.find((c) => c.id === state.fortune.cat) : null;
+  const c = await renderQianImage(q, {
+    qianName: qn, no, god: H.god, hallName: H.name, bg: festive ? H.fest : H.bg, zoom: H.zoom,
+    face: me().face, name: state.name, dateLine,
+    extra: cat && q[cat.id] ? `問${cat.name}：${q[cat.id]}` : '',
+  });
+  if ($('#sheet').hidden) return;
+  const text = `我在${GAME}${H.name}抽到${qn}第${cn(no)}首「${q.title}」${q.level}：${q.poem.join('，')}。`;
+  showShareImage(body, c, { alt: `籤詩圖：${text}`, filename: `temple-qian-${h}-${no}.png`, title: `${GAME}・${qn}`, text, back: reopen });
+}
+
+async function shareAmulet(id) {
+  const a = AMULETS.find((x) => x.id === id);
+  if (!a) return;
+  const body = openSheet('平安符分享圖', '<p class="hint">平安符圖製作中……</p>');
+  const got = state.amulet?.got || {};
+  const c = await renderAmuletImage(a, {
+    bg: festive ? HALLS.main.fest : HALLS.main.bg, zoom: HALLS.main.zoom, face: me().face, name: state.name, dateLine,
+    count: AMULETS.filter((x) => got[x.id]).length, total: AMULETS.length,
+  });
+  if ($('#sheet').hidden) return;
+  const text = `媽祖賜我一個「${a.name}」平安符：${a.note}`;
+  showShareImage(body, c, { alt: `平安符圖：${text}`, filename: `temple-amulet-${a.id}.png`, title: `${GAME}・平安符`, text });
+}
+
+$('#sheetBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-share]');
+  if (!b) return;
+  if (b.dataset.share === 'qian') shareQian(b.dataset.hall, +b.dataset.no);
+  else if (b.dataset.share === 'amulet') shareAmulet(b.dataset.id);
+});
 
 /* ---------- 虎爺 ---------- */
 function catHappy() {

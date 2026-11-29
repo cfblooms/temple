@@ -251,7 +251,8 @@ export function initSantaizi(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日元氣小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，三太子說：衝是要衝，但記得看路。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，三太子說：衝是要衝，但記得看路。</p>
+      <button class="btn gold" data-share="qian" data-hall="san" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const ACTS = { wheel: autoSpin, snack: openSnacks, qian: openQian };
