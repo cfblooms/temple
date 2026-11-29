@@ -6,6 +6,7 @@ import talUrl from './assets/ts/talisman.webp';
 import offUrl from './assets/ts/lamp-off.webp';
 import onUrl from './assets/ts/lamp-on.webp';
 import cabUrl from './assets/ts/cabinet.webp';
+import oilUrl from './assets/fh/oil.webp'; // 白瓷油壺（跟法會壇同一張）
 import { makePourer } from './pour.js';
 import { wallet } from './wallet.js';
 import { makeCarrier } from './carry.js';
@@ -68,14 +69,17 @@ const NAMES = Array.from({ length: 60 }, (_, i) => { const n = i + 1, d = '一�
 
 /* ---------- 場景 ---------- */
 // 參考點：太歲臉 (180,285)、供桌桌面 y≈378、拜墊中心 (184,525)
-const CAB = [272, 474, 26, 26]; // 光明燈櫃：左上 x、y、每格寬、高（3×3）
+// 光明燈櫃：靠右邊柱子、站在供桌旁的地板上（不是浮在拜墊旁），比原本大一點
+const CAB_K = 1.15, CAB = [254, 417, 26 * CAB_K, 26 * CAB_K]; // 左上 x、y、每格寬、高（3×3）
+const CAB_IMG = [CAB[0] - 5.3 * CAB_K, CAB[1] - 30.2 * CAB_K, 88.6 * CAB_K, 121.7 * CAB_K]; // 櫃子圖 x、y、寬、高
 const MINE = [1, 1]; // 你的燈：中間那格
 const NICHE = [CAB[0] + CAB[2] * (MINE[0] + .5), CAB[1] + CAB[3] * (MINE[1] + .5)];
 const TAL = [28, 54]; // 太歲符寬高（原點在底部中心）
 const T_REST = [58, 610];
 const OTHERS = [1, 0, 1, 0, 0, 1, 1, 0, 1]; // 其他人點的燈（裝飾）
 // 每天添油：油一天少三分之一，三天沒添就只剩一點點微光（不會全熄，太歲星君會幫你顧著）
-const OIL_REST = [122, 612], OIL_SPOUT = [-20, -6], OIL_POUR = [NICHE[0] + 22, NICHE[1] - 38];
+// 油壺圖壺嘴朝右：拿到燈的左上方、往右傾斜倒
+const OIL_REST = [122, 612], OIL_SPOUT = [25, -17], OIL_POUR = [NICHE[0] - 26, NICHE[1] - 36];
 export const TS_SVG = (bg) => `
 <svg viewBox="0 0 360 645" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="太歲殿" class="ts-svg">
   <defs>
@@ -91,10 +95,11 @@ export const TS_SVG = (bg) => `
   <rect transform="translate(182 380) scale(1.38) translate(-182 -380)" class="hit" data-ts="deity" role="button" tabindex="0" aria-label="向太歲星君問安" x="142" y="245" width="78" height="115" rx="22" fill="transparent"/>
 
   <!-- 光明燈櫃（拜墊右邊） -->
-  <ellipse cx="${CAB[0] + CAB[2] * 1.5}" cy="${CAB[1] + CAB[3] * 3 + 14}" rx="46" ry="6" fill="url(#vContact)"/>
+  <ellipse cx="${CAB_IMG[0] + CAB_IMG[2] / 2 - 4}" cy="${CAB_IMG[1] + CAB_IMG[3] - 2}" rx="${CAB_IMG[2] * .62}" ry="9" fill="url(#vContact)" opacity=".95"/>
+  <ellipse cx="${CAB_IMG[0] + CAB_IMG[2] / 2}" cy="${CAB_IMG[1] + CAB_IMG[3] - 3}" rx="${CAB_IMG[2] * .46}" ry="4" fill="#1A0804" opacity=".45"/>
   <g class="hit" data-ts="cab" role="button" tabindex="0" aria-label="光明燈櫃">
-    <image href="${cabUrl}" x="${CAB[0] + 13 - 18.3}" y="${CAB[1] + 13 - 43.2}" width="88.6" height="121.7" filter="url(#vLit)"/>
-    <text class="ts-cab-title" x="${CAB[0] + 13 - 18.3 + 44.3}" y="${CAB[1] + 13 - 43.2 + 21.5}" text-anchor="middle">光明燈</text>
+    <image href="${cabUrl}" x="${CAB_IMG[0]}" y="${CAB_IMG[1]}" width="${CAB_IMG[2]}" height="${CAB_IMG[3]}" filter="url(#vLit)"/>
+    <text class="ts-cab-title" x="${CAB_IMG[0] + CAB_IMG[2] / 2}" y="${CAB_IMG[1] + 21.5 * CAB_K}" text-anchor="middle">光明燈</text>
     ${OTHERS.map((on, i) => {
       const c = i % 3, r = Math.floor(i / 3), mine = c === MINE[0] && r === MINE[1];
       return `<image ${mine ? 'id="vMine"' : ''} href="${on && !mine ? onUrl : offUrl}" x="${CAB[0] + c * CAB[2] + 2}" y="${CAB[1] + r * CAB[3] + 2}" width="${CAB[2] - 4}" height="${CAB[3] - 4}"/>`;
@@ -111,16 +116,11 @@ export const TS_SVG = (bg) => `
   <circle id="vOilTarget" cx="${NICHE[0]}" cy="${NICHE[1]}" r="20" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
 
   <!-- 添油的小油壺（拜墊左前方） -->
-  <ellipse id="vOilShadow" cx="${OIL_REST[0]}" cy="${OIL_REST[1] + 14}" rx="16" ry="3.5" fill="url(#vContact)"/>
+  <ellipse id="vOilShadow" cx="${OIL_REST[0]}" cy="${OIL_REST[1] + 12}" rx="22" ry="4" fill="url(#vContact)"/>
   <g id="vOilPot" class="ts-prop" data-ts="oil" role="button" tabindex="0" aria-label="油壺，拿去給光明燈添油" style="display:none" transform="translate(${OIL_REST[0]} ${OIL_REST[1]})">
     <g id="vOilTilt">
-      <rect x="-26" y="-22" width="52" height="40" fill="transparent"/>
-      <path d="M-8 -10 L-22 -8 L-20 -4 L-8 -4z" fill="#C98A2E" stroke="#7A4A14" stroke-width="1"/>
-      <ellipse cx="2" cy="2" rx="13" ry="12" fill="#D9A040" stroke="#7A4A14" stroke-width="1.2"/>
-      <ellipse cx="-2" cy="-2" rx="5" ry="4" fill="#F7D488" opacity=".7"/>
-      <rect x="-4" y="-16" width="12" height="7" rx="2" fill="#C98A2E" stroke="#7A4A14" stroke-width="1"/>
-      <path d="M15 -4c8 0 8 12 0 12" fill="none" stroke="#7A4A14" stroke-width="2.4"/>
-      <rect x="-5" y="8" width="14" height="4" rx="2" fill="#C2372B"/>
+      <rect x="-28" y="-22" width="56" height="38" fill="transparent"/>
+      <image href="${oilUrl}" x="-26" y="-19" width="52" height="31.5" filter="url(#vLit)"/>
     </g>
   </g>
 
@@ -185,7 +185,7 @@ export function initTaisui(api) {
   }
   const oilPot = makePourer({
     cam, svg, el: S('vOilPot'), tilt: S('vOilTilt'), shadow: S('vOilShadow'), target: S('vOilTarget'), sfx, emit,
-    rest: OIL_REST, pourAt: OIL_POUR, spout: OIL_SPOUT, drop: { color: '#F2B33A' },
+    rest: OIL_REST, pourAt: OIL_POUR, spout: OIL_SPOUT, angle: 32, drop: { color: '#F2B33A' },
     isDone: () => !lit() || oiled(), onDone: addOil,
     onTap: () => (!lit() ? openAn() : oiled() ? say(`今天已經添過油了，燈亮得很穩。${ts.oilStreak ? `連續 ${ts.oilStreak} 天。` : ''}`) : say('按住左下角的<b>油壺</b>，拿到右邊光明燈櫃中間你的那盞燈上面，就會自己添油。', 'god')),
   });
