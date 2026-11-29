@@ -43,6 +43,7 @@ import { initFest } from './fest/index.js';
 import { lunarFix, lunarOf, FESTIVALS } from './fest/core.js';
 import { wallet, EARN } from './wallet.js';
 import { initShop, pantry, itemById, favOf } from './shop.js';
+import { lazyHosts } from './lazyhost.js'; // 還沒打開的殿／攤位先不下載圖
 import { openDonate, donateOn } from './donate.js'; // 香油錢箱（真的錢，自願贊助作者）
 import mapUrl from './assets/temple-map.webp';
 import hallBg from './assets/hall-bg.webp';
@@ -84,6 +85,9 @@ import godTai from './assets/gods/taisui.webp';
 import godTian from './assets/gods/tiangong.webp';
 import godMu from './assets/gods/muniang.webp';
 import godMile from './assets/gods/mile.webp';
+// 神明列、選殿用的小圓頭像（168px 方形裁切），整張神像要 60～90KB，小頭像只要幾 KB
+const GOD_THUMB = import.meta.glob('./assets/gods/thumb/*.webp', { eager: true, import: 'default' });
+const thumb = (id) => GOD_THUMB[`./assets/gods/thumb/${id}.webp`] || HALLS[id]?.face;
 import muBg from './assets/mu/mu-bg.webp';
 import muFest from './assets/mu/mu-festival.webp';
 import mlBg from './assets/ml/ml-bg.webp';
@@ -106,6 +110,8 @@ const state = {
   fortune: null, // { no, cat, wish, date }
 };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+// 隱藏中的殿／攤位，背景和道具圖等第一次打開才下載（首次打開少抓好幾 MB）
+lazyHosts([...document.querySelectorAll('#sceneWrap > div[id$="Host"]')].filter((h) => h.id !== 'sceneHost'));
 // 雲端備份（cloud.js）：每次存檔記下時間，4 秒後悄悄備份；試玩模式、內嵌預覽不備份
 const cloud = initCloud({ key: KEY, state, bootT: state._t || 0, enabled: KEY === REAL_KEY && window.top === window.self && location.protocol.startsWith('http') });
 const save = () => { state._t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} cloud.schedule(); };
@@ -1285,7 +1291,7 @@ function buildMap() {
 function pickHall() {
   sfx.knock();
   const body = openSheet('兩廂專科殿堂', `<p style="margin:0 0 8px;color:#7A5A48;font-size:13px">想拜哪一位？點了就進殿。</p><div class="hall-pick">`
-    + Object.entries(HALLS).map(([id, H]) => `<button type="button" data-pick="${id}"${id === state.home ? ' class="on"' : ''}><img src="${H.face}" alt=""><span>${H.god}</span><small>${H.name}</small></button>`).join('')
+    + Object.entries(HALLS).map(([id, H]) => `<button type="button" data-pick="${id}"${id === state.home ? ' class="on"' : ''}><img src="${thumb(id)}" alt=""><span>${H.god}</span><small>${H.name}</small></button>`).join('')
     + SOON.map(([name, face]) => `<button type="button" class="soon" disabled><img src="${face}" alt=""><span>${name}</span><small>籌備中</small></button>`).join('')
     + '</div>');
   body.querySelector('.hall-pick').addEventListener('click', (e) => {
@@ -1390,7 +1396,7 @@ const SOON = [
 ];
 function paintGods() {
   const bar = $('#godBar');
-  bar.innerHTML = Object.entries(HALLS).map(([id, H]) => { const x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${H.face}" alt=""><span>${H.god}</span></button>`; }).join('')
+  bar.innerHTML = Object.entries(HALLS).map(([id, H]) => { const x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
     + SOON.map(([name, face], i) => `<button type="button" class="god soon" data-soon="${i}" aria-label="${name}（籌備中）"><img src="${face}" alt=""><span>${name}</span></button>`).join('')
 ;
   // 廟埕攤位（辦桌、收驚、打小人）不放神明列，從地圖走過去
@@ -1469,6 +1475,7 @@ const STALLS = {
 // 圖片載不到（網路一時斷掉、快取壞掉）時，iPhone 會畫一個藍色問號方塊。先重試一次，還是不行就把那張圖藏起來，不要讓問號出現在畫面上。
 document.addEventListener('error', (e) => {
   const el = e.target; if (!(el instanceof Element) || !/^(img|image)$/i.test(el.tagName)) return;
+  if (el.dataset.lz) return; // 還沒打開的殿，下載被 lazyhost.js 暫停，不是破圖
   const attr = el.tagName.toLowerCase() === 'img' ? 'src' : 'href', url = el.getAttribute(attr);
   if (!url || url.startsWith('data:')) { el.style.visibility = 'hidden'; return; }
   if (!el.dataset.retry) { el.dataset.retry = '1'; setTimeout(() => el.setAttribute(attr, url + (url.includes('?') ? '&' : '?') + 'r=' + Date.now()), 600); return; }

@@ -1063,3 +1063,12 @@ input, textarea, select { font-size: max(16px, 1em) !important; }
 /* 試玩模式的小牌子：變成貼在左上角人偶頭像下緣的小標籤，不要蓋住下面的按鈕字 */
 .test-chip { top: calc(max(6px, env(safe-area-inset-top, 0px)) + 24px); bottom: auto; left: max(2px, env(safe-area-inset-left, 0px)); padding: 0 4px; border-width: 1.5px; font-size: 9.5px; line-height: 1.35; z-index: 46; }
 @media (max-width: 600px), (pointer: coarse) { .app { gap: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom, 0px)); } .bar { padding-bottom: 0; } }
+
+/* 2026-11-29 試玩修正 */
+/* 殿裡的人不像貼紙：玩家和其他香客跪著時輕輕呼吸（只動 1～2%，手勢位置不受影響） */
+#avatarImg:not(.bow), #npcG image { transform-box: fill-box; transform-origin: 50% 100%; animation: kneelBreathe 3.8s ease-in-out infinite; }
+#npcG > g:nth-child(2) image { animation-duration: 4.3s; animation-delay: -1.4s; }
+@keyframes kneelBreathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.008, 1.018); } }
+/* 拿打火機、拿香時畫面會拉近，香客的對話泡泡會被切掉一半，先藏起來 */
+#sceneWrap.tooling .npc-say { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #avatarImg, #npcG image { animation: none !important; } }
