@@ -71,6 +71,7 @@ import tsFest from './assets/ts/ts-festival.webp';
 import tgBg from './assets/tg/tg-bg.webp';
 import tgFest from './assets/tg/tg-festival.webp';
 import tubeUrl from './assets/tube.webp';
+import tubeFrontUrl from './assets/tube-front.webp';
 import godMazu from './assets/gods/mazu.webp';
 import godCai from './assets/gods/caishen.webp';
 import godYue from './assets/gods/yuelao.webp';
@@ -760,10 +761,13 @@ function openDraw() {
 }
 
 const STICK_ART = Object.values(import.meta.glob('./assets/act/qian-stick.webp', { eager: true, import: 'default' }))[0];
-// 籤枝畫在籤筒「後面」：從筒口慢慢冒出來，冒出來以後籤號印在籤枝上
+// 籤筒三層：插滿籤的筒 → 冒出來的那支籤 → 筒身前緣（空筒圖挖掉筒口內側）。
+// 籤枝從筒口裡、其他籤之間慢慢升起，下半截被筒身前緣擋住；冒出來以後籤號印在籤頭下方
+const STICK_X = 64, STICK_W = 12; // 籤筒中心 x≈70
 const TUBE = `<svg viewBox="0 -78 140 248" aria-hidden="true"><g class="tube" id="bigTube">
-  <g id="outStick" style="display:none"><g class="stick-rise">${STICK_ART ? `<image href="${STICK_ART}" x="60" y="-6" width="19" height="124" preserveAspectRatio="none"/>` : `<rect x="62" y="-4" width="15" height="120" rx="5" fill="#E8C77A" stroke="#B88A3A" stroke-width="1"/><rect x="62" y="-4" width="15" height="14" rx="5" fill="#C8352B"/>`}<text id="stickTxt" x="69.5" y="${STICK_ART ? 30 : 24}" text-anchor="middle" font-size="11" font-weight="900" fill="#8A2A1E" font-family="serif"></text></g></g>
-  <image href="${tubeUrl}" x="38" y="6" width="63" height="160"/></g></svg>`;
+  <image href="${tubeUrl}" x="39" y="6" width="62" height="160"/>
+  <g id="outStick" style="display:none"><g class="stick-rise">${STICK_ART ? `<image href="${STICK_ART}" x="${STICK_X}" y="12" width="${STICK_W}" height="128" preserveAspectRatio="none"/>` : `<rect x="${STICK_X}" y="12" width="${STICK_W}" height="128" rx="3" fill="#E8C77A" stroke="#B88A3A" stroke-width="1"/><rect x="${STICK_X}" y="12" width="${STICK_W}" height="14" rx="3" fill="#C8352B"/>`}<text id="stickTxt" x="${STICK_X + STICK_W / 2}" y="${STICK_ART ? 47 : 37}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#7A2216" font-family="serif"></text></g></g>
+  <image href="${tubeFrontUrl}" x="39" y="6" width="62" height="160"/></g></svg>`;
 
 async function shake() {
   const body = openSheet('搖籤筒', `
@@ -778,7 +782,7 @@ async function shake() {
   tube.classList.remove('shake');
   draft.no = 1 + Math.floor(Math.random() * (hall === 'main' ? FORTUNES.length : SUB[hall].qianCount));
   // 籤號直排印在籤枝上
-  $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="69.5" dy="${i ? 12 : 0}">${c}</tspan>`).join('');
+  $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="${STICK_X + STICK_W / 2}" dy="${i ? 10.5 : 0}">${c}</tspan>`).join('');
   $('#outStick', body).style.display = '';
   sfx.knock();
   await sleep(REDUCED_MOTION ? 50 : 750);
