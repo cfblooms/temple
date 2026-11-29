@@ -174,27 +174,49 @@ lunarLine();
 const WHO = { temple: ['廟公', ''], cat: ['虎爺', 'cat'], god: ['神明指引', 'god'] };
 // 手機上廟公那格改成浮在畫面上方的小泡泡：讀完自己收起來，手指一碰畫面或點泡泡就馬上收，不會一直擋著（桌機一樣是固定的一條）
 const SAY_FLOAT = matchMedia('(max-width: 600px), (pointer: coarse)');
-let sayTimer = 0;
+let sayTimer = 0, sayAt = 0, sceneSince = 0, sayPending = false;
 const sayHide = () => { clearTimeout(sayTimer); $('#say').classList.add('gone'); };
+// 進殿／進攤位的招呼語：今天看過一次就不再自己跳出來（換殿換來換去不會一直被同一段話擋住）
+const SEEN_KEY = 'cyber-temple.saySeen';
+const hashText = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h.toString(36); };
+let saySeen = { d: dayKey(), h: [] };
+try { const o = JSON.parse(localStorage.getItem(SEEN_KEY)); if (o && o.d === saySeen.d && Array.isArray(o.h)) saySeen = o; } catch {}
+const greetSeen = (t) => {
+  const h = hashText(t); if (saySeen.d !== dayKey()) saySeen = { d: dayKey(), h: [] };
+  if (saySeen.h.includes(h)) return true;
+  saySeen.h = [...saySeen.h.slice(-80), h]; try { localStorage.setItem(SEEN_KEY, JSON.stringify(saySeen)); } catch {}
+  return false;
+};
 function say(text, who = 'temple') {
   const el = $('#say'), w = $('#sayWho');
+  const same = $('#sayText').innerHTML === text && !el.classList.contains('gone') && performance.now() - sayAt < 8000;
   w.textContent = WHO[who][0]; w.className = 'say-who ' + WHO[who][1];
   $('#sayText').innerHTML = text;
-  el.classList.remove('pop', 'open', 'gone'); void el.offsetWidth; el.classList.add('pop');
-  sayFit();
   clearTimeout(sayTimer);
+  if (SAY_FLOAT.matches && performance.now() - sceneSince < 1500 && greetSeen($('#sayText').textContent)) { el.classList.add('gone'); sayFit(); return; }
+  // 手指正按著畫面做動作：先不跳泡泡（不要在拖東西的時候擋住上面），放開手指再出來
+  if (SAY_FLOAT.matches && $('#sceneWrap').classList.contains('touching')) { el.classList.add('gone'); sayPending = true; return; }
+  sayPending = false;
+  sayAt = performance.now();
+  if (!same) { el.classList.remove('pop', 'open', 'gone'); void el.offsetWidth; el.classList.add('pop'); }
+  sayFit();
   if (SAY_FLOAT.matches) {
-    const n = $('#sayText').textContent.length; // 大約一秒讀 12 個字，最短 2 秒、最長 5 秒
-    sayTimer = setTimeout(sayHide, Math.min(5000, Math.max(2000, 900 + n * 80)));
+    const n = $('#sayText').textContent.length; // 大約一秒讀 10 個字，最短 2.2 秒、最長 9 秒；手指一碰畫面任何地方就收
+    sayTimer = setTimeout(sayHide, Math.min(9000, Math.max(2200, 900 + n * 95)));
   }
 }
 // 廟公只佔兩行，話太長就出現 ▾，點一下展開（蓋在場景上，場景不會被推下去）
 function sayFit() { const t = $('#sayText'); $('#say').classList.toggle('more', !SAY_FLOAT.matches && (t.scrollHeight > t.clientHeight + 2 || $('#say').classList.contains('open'))); }
 $('#say').addEventListener('click', () => { const el = $('#say'); if (SAY_FLOAT.matches) { sayHide(); return; } if (el.classList.contains('more')) el.classList.toggle('open'); });
-// 手指一碰遊戲畫面，說明字就收起來（展開的長說明也一樣）
-$('.stage').addEventListener('pointerdown', () => { if (SAY_FLOAT.matches) sayHide(); else $('#say').classList.remove('open'); }, true);
-$('#sceneWrap').addEventListener('pointerdown', () => $('#sceneWrap').classList.add('touching'));
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => $('#sceneWrap').classList.remove('touching'));
+// 手機上泡泡不擋手指（點下去直接點到底下的神明、按鈕），手指一碰畫面任何地方說明字就收起來
+document.addEventListener('pointerdown', () => { if (SAY_FLOAT.matches) sayHide(); }, true);
+// 桌機：碰遊戲畫面就把展開的長說明收回兩行
+$('.stage').addEventListener('pointerdown', () => { if (!SAY_FLOAT.matches) $('#say').classList.remove('open'); }, true);
+$('#sceneWrap').addEventListener('pointerdown', () => $('#sceneWrap').classList.add('touching'), true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => {
+  $('#sceneWrap').classList.remove('touching');
+  if (sayPending) { sayPending = false; const t2 = $('#sayText').innerHTML, w = $('#sayWho').className.split(' ')[1] || ''; setTimeout(() => say(t2, Object.keys(WHO).find((k) => WHO[k][1] === w) || 'temple'), 120); }
+});
 SAY_FLOAT.addEventListener?.('change', () => { clearTimeout(sayTimer); $('#say').classList.remove('gone', 'open'); sayFit(); });
 addEventListener('resize', () => { $('#say').classList.remove('open'); sayFit(); });
 document.fonts?.ready.then(sayFit);
@@ -251,7 +273,7 @@ const zoomIn = () => camera(altarView());
 // 給各殿用的鏡頭：做動作時把那一塊放大，放開再拉回全景
 // 換殿／換遊戲後，手指還沒碰任何東西之前不准自己拉近（上一個遊戲留下的計時器、一進門就放大，都會讓畫面莫名其妙變大）
 let lastInput = 0, sceneAt = 0;
-const markScene = () => { sceneAt = performance.now(); };
+const markScene = () => { sceneAt = sceneSince = performance.now(); };
 document.addEventListener('pointerdown', () => { lastInput = performance.now(); }, true);
 document.addEventListener('keydown', () => { lastInput = performance.now(); }, true);
 const cam = {
@@ -1570,7 +1592,7 @@ document.addEventListener('error', (e) => {
   el.style.visibility = 'hidden';
 }, true);
 document.addEventListener('load', (e) => { const el = e.target; if (el instanceof Element && el.dataset?.retry) { el.style.visibility = ''; delete el.dataset.retry; } }, true);
-if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap() }; // 測試用
+if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}) }; // 測試用
 let stall = null;
 function leaveStall() {
   if (stall) STALLS[stall].mod.leave();
