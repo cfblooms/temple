@@ -67,18 +67,20 @@ export function initNpc({ svg, chars, me, halls, dayKey, sfx, hit }) {
     g.innerHTML = ''; people = [];
     const H = halls[h]; if (!H) return;
     const rnd = seedRand(`${dayKey()}|${h}`);
-    const n = rnd() < 0.15 ? 0 : rnd() < 0.55 ? 1 : 2; // 大部分時候有 1～2 位
+    let n = rnd() < 0.15 ? 0 : rnd() < 0.55 ? 1 : 2; // 大部分時候有 1～2 位
+    if (H.npcLeftOnly) n = Math.min(n, 1); // 右邊有東西（太歲殿的光明燈櫃），只坐左邊
     const pool = chars.filter((c) => c.id !== me().id && c.kneel);
-    const sides = rnd() < 0.5 ? [0, 1] : [1, 0];
-    const base = 472 + (H.base - 536) * 0.35; // 神桌前面一排
+    const sides = H.npcLeftOnly ? [0] : rnd() < 0.5 ? [0, 1] : [1, 0];
+    const base = H.base - 56; // 跪在地板上：神桌前面、比玩家後面一點（以前貼在桌腳那條線，看起來像浮在半空）
     for (let i = 0; i < n; i++) {
       const c = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; if (!c) break;
-      const left = sides[i] === 0, s = 0.6 * (c.scale || 1), w = 130 * s, ht = 142 * s;
-      const x = left ? 80 : 282;
+      const left = sides[i] === 0, s = 0.74 * (c.scale || 1), w = 130 * s, ht = 142 * s;
+      const x = left ? 62 : 298;
       const el = document.createElementNS(NS, 'g');
       el.setAttribute('class', 'npc');
       el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', `香客：${c.name}`);
-      el.innerHTML = `<ellipse cx="${x}" cy="${base - 1}" rx="${w * 0.32}" ry="4" fill="#000" opacity=".18"/>
+      el.innerHTML = `<ellipse cx="${x}" cy="${base - 2}" rx="${w * 0.42}" ry="6" fill="#1A0A04" opacity=".26"/>
+        <ellipse cx="${x}" cy="${base - 2}" rx="${w * 0.26}" ry="3" fill="#1A0A04" opacity=".3"/>
         <image href="${c.kneel}" x="${x - w / 2}" y="${base - ht}" width="${w}" height="${ht}" preserveAspectRatio="xMidYMax meet" filter="url(#lit)"
           ${left ? `transform="translate(${2 * x} 0) scale(-1 1)"` : ''} style="opacity:.96"/>`;
       g.appendChild(el);
