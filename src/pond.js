@@ -150,7 +150,7 @@ const svgOf = () => `
   <g id="pBucket" transform="translate(${BUCKET[0]} ${BUCKET[1]})">${bucketSVG()}<g id="pPeek" transform="translate(0 -40)">${turtleSide(30)}</g></g>
   <text x="${BUCKET[0]}" y="636" text-anchor="middle" class="xr-tag">小烏龜</text>
   <g id="pTurtle" class="stall-prop" tabindex="0" role="button" aria-label="小烏龜，拖到池邊放進池裡" style="display:none">${turtleSide(40)}</g>
-  <g id="pTray" transform="translate(${TRAY[0]} ${TRAY[1]})">${art('tray') ? `<image href="${art('tray')}" x="-34" y="-14" width="68" height="22"/>` : '<rect x="-32" y="-10" width="64" height="14" rx="4" fill="#A0703E" stroke="#6A4420" stroke-width="1.2"/>'}</g>
+  <g id="pTray" transform="translate(${TRAY[0]} ${TRAY[1]})">${art('tray') ? `<image href="${art('tray')}" x="-37" y="-14" width="74" height="22"/>` : '<rect x="-32" y="-10" width="64" height="14" rx="4" fill="#A0703E" stroke="#6A4420" stroke-width="1.2"/>'}</g>
   <text x="${TRAY[0]}" y="636" text-anchor="middle" class="xr-tag">蓮花水燈</text>
   <g id="pLamp" class="stall-prop" tabindex="0" role="button" aria-label="蓮花水燈，拖到池裡放水燈" style="display:none">${lampSVG()}</g>
   <g id="pScoop" class="stall-prop" tabindex="0" role="button" aria-label="魚飼料，拖到池面上撒下去" transform="translate(${SCOOP_REST[0]} ${SCOOP_REST[1]})">${scoopSVG()}</g>

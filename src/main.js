@@ -290,10 +290,12 @@ const cam = {
 };
 function zoomOut(delay = 0) { clearTimeout(camTimer); camTimer = setTimeout(() => camera(FULL), delay); }
 
+let prayTimer = 0; // 閉眼祈禱換圖的計時（見 prayEyes）
 function paintAvatar() {
   const c = charById(state.char);
   const el = S('avatarImg'), h = AV_H * c.scale, w = AV_W * c.scale;
-  el.setAttribute('href', c.kneel);
+  el.setAttribute('href', c.kneel); clearTimeout(prayTimer);
+  if (c.pray) new Image().src = c.pray; // 先載好閉眼版，換圖時才不會閃一下空白
   el.setAttribute('width', w); el.setAttribute('height', h);
   el.setAttribute('x', 182 - w / 2); el.setAttribute('y', 536 - h); // 其他殿用 #avatarG 整組往下移
   $('#meThumb').src = c.face;
@@ -543,6 +545,15 @@ function startIncense() {
 function bow() {
   const a = S('avatarImg');
   a.classList.remove('bow'); void a.getBoundingClientRect(); a.classList.add('bow');
+  prayEyes(3000); // 拜三下的時候閉上眼睛
+}
+// 閉眼祈禱：有閉眼版的角色，拜拜時閉眼，拜完張開；香在燒的時候偶爾自己閉眼默禱一下
+function prayEyes(ms) {
+  const c = charById(state.char), a = S('avatarImg');
+  if (!c.pray) return;
+  a.setAttribute('href', c.pray);
+  clearTimeout(prayTimer);
+  prayTimer = setTimeout(() => S('avatarImg').setAttribute('href', charById(state.char).kneel), ms);
 }
 function plantIncense() {
   session.incenseUntil = Date.now() + BURN * 1000;
@@ -564,9 +575,12 @@ let incenseRun = 0;
 function runIncense() {
   S('incense').style.display = '';
   const run = ++incenseRun, dy = HALLS[hall].burnerDy;
-  let acc = 0;
+  let acc = 0, prayIn = 9 + Math.random() * 6;
   onTick((t, dt) => {
     if (run !== incenseRun) return false;
+    // 香在燒：每 10～18 秒閉眼默禱 2.5 秒左右
+    prayIn -= dt;
+    if (prayIn <= 0) { prayIn = 10 + Math.random() * 8; if (!document.hidden) prayEyes(2400 + Math.random() * 800); }
     const left = (session.incenseUntil - Date.now()) / 1000;
     if (left <= 0) { S('incense').style.display = 'none'; markNext(); return false; }
     const k = 0.25 + 0.75 * (left / BURN); // 香越燒越短

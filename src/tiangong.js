@@ -104,7 +104,8 @@ export const TG_SVG = (bg) => `
     <rect x="0" y="480" width="360" height="5" fill="#B89A80"/>
     <!-- 天公爐（香插進爐口；香畫在爐子後面，看起來插在爐裡） -->
     <g id="kPlanted" style="display:none">
-      ${[-10, 0, 10].map((dx) => `<line x1="${BURN[0] + dx}" y1="${BURN[1] - 30}" x2="${BURN[0] + dx * 2.2}" y2="${BURN[1] - 100}" stroke="#7A3A1A" stroke-width="2.4" stroke-linecap="round"/><circle cx="${BURN[0] + dx * 2.2}" cy="${BURN[1] - 100}" r="2.2" fill="#FF7A3A"/>`).join('')}
+      <image href="${sticksUrl}" x="${BURN[0] - 18}" y="${BURN[1] - 116}" width="36" height="96"/>
+      ${[-15.5, 0, 15.5].map((dx) => `<circle cx="${BURN[0] + dx}" cy="${BURN[1] - 115}" r="2.4" fill="#FF7A3A"/>`).join('')}
     </g>
     <ellipse cx="${BURN[0]}" cy="${BURN[1] + 64}" rx="80" ry="9" fill="url(#kContact)"/>
     <g id="kBurner" transform="translate(${BURN[0]} ${BURN[1] + 66})">
@@ -115,7 +116,7 @@ export const TG_SVG = (bg) => `
     <!-- 三支香 -->
     <g id="kSticks" class="tg-prop" data-tg="sticks" role="button" tabindex="0" aria-label="三支香，插進天公爐" style="display:none" transform="translate(${STICK_REST[0]} ${STICK_REST[1]})">
       <ellipse cx="0" cy="2" rx="16" ry="3" fill="url(#kContact)"/>
-      <image href="${sticksUrl}" x="-22" y="-86" width="44" height="88"/>
+      <image href="${sticksUrl}" x="-18" y="-90" width="36" height="96"/>
     </g>
     <!-- 疏文（包在天公金裡） -->
     <g id="kScroll" class="tg-prop" data-tg="scroll" role="button" tabindex="0" aria-label="疏文，往上甩送上天" style="display:none" transform="translate(${SCROLL_REST[0]} ${SCROLL_REST[1]})">
