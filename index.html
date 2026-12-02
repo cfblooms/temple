@@ -23,10 +23,12 @@
     </button>
     <div class="lunar" id="lunar" role="button" title="點一下預覽節慶廟"></div>
     <div class="top-right">
-      <button type="button" class="fu" id="btnFu" title="福氣幣（點一下逛供品店）" aria-label="福氣幣，點一下打開廟口供品店"><i class="fu-coin" aria-hidden="true">福</i><b id="fuCount">0</b></button>
-      <span class="fish" title="開運小魚乾" aria-label="開運小魚乾數量"><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M2 7c4-6 11-6 15 0-4 6-11 6-15 0z" fill="var(--gold)"/><path d="M17 7l5-4v8z" fill="var(--gold)"/><circle cx="6" cy="6" r="1.2" fill="var(--ink)"/></svg><b id="fishCount">0</b></span>
+      <div class="purse">
+        <button type="button" class="fu" id="btnFu" title="福氣幣（點一下逛供品店）" aria-label="福氣幣，點一下打開廟口供品店"><i class="fu-coin" aria-hidden="true">福</i><b id="fuCount">0</b></button>
+        <span class="fish" title="開運小魚乾（點一下看虎爺）" aria-label="開運小魚乾數量"><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M2 7c4-6 11-6 15 0-4 6-11 6-15 0z" fill="var(--gold)"/><path d="M17 7l5-4v8z" fill="var(--gold)"/><circle cx="6" cy="6" r="1.2" fill="var(--ink)"/></svg><b id="fishCount">0</b></span>
+      </div>
       <button class="icon-btn map-btn" id="btnMap" aria-label="逛廟：打開全廟地圖"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg>逛廟</button>
-      <button class="icon-btn" id="btnMute" aria-label="關閉聲音">聲</button>
+      <button class="icon-btn snd-btn" id="btnMute" aria-label="聲音與震動設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="snd-on" d="M16 8.5c1.6 2 1.6 5 0 7M18.6 6c3 3.4 3 8.6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="snd-off" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </div>
   </header>
 

@@ -323,12 +323,33 @@ wallet.onChange((n, d) => {
 });
 const paintBasket = () => { const n = pantry.total(); $('#basketN').textContent = n; $('#basketN').hidden = !n; };
 
+/* 殿內動作列：常用四顆（點燭、上香、擲筊、該殿的籤）＋「更多」，其餘收進往上彈的小面板。按鈕仍在原本的 nav 裡，各殿的點擊委派不用改 */
+function compactBars() {
+  const closeAll = (except) => document.querySelectorAll('.bar-pop:not([hidden])').forEach((p) => { if (p !== except) { p.hidden = true; p.previousElementSibling.setAttribute('aria-expanded', 'false'); } });
+  document.querySelectorAll('nav.bar').forEach((nav) => {
+    const btns = [...nav.children].filter((b) => b.tagName === 'BUTTON');
+    if (btns[0]?.dataset.act !== 'candle' || btns.length <= 4) return;
+    const more = document.createElement('button'), pop = document.createElement('div');
+    more.type = 'button'; more.className = 'more-btn'; more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-label', `更多動作（${btns.length - 4} 個）`);
+    more.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="var(--red)"/><circle cx="17" cy="7" r="3" fill="var(--gold)"/><circle cx="7" cy="17" r="3" fill="var(--gold)"/><circle cx="17" cy="17" r="3" fill="var(--jade)"/></svg><span>更多</span><i>${btns.length - 4}</i>`;
+    pop.className = 'bar-pop'; pop.hidden = true; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', '更多動作');
+    pop.append(...btns.slice(4));
+    nav.classList.add('has-more'); nav.append(more, pop);
+    more.addEventListener('click', () => { closeAll(pop); pop.hidden = !pop.hidden; more.setAttribute('aria-expanded', String(!pop.hidden)); });
+    pop.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => { pop.hidden = true; more.setAttribute('aria-expanded', 'false'); }); });
+  });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.bar-pop, .more-btn')) closeAll(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+}
+compactBars();
+
 const SUB = {}; // 專科殿堂模組（財神、月老、土地公、文昌、濟公），初始化後填入
 const drawnToday = () => (hall === 'main' ? !!state.fortune : SUB[hall].hasQianToday());
 function markNext() {
   const d = drawnToday();
   const next = !session.lit ? 'candle' : session.incenseUntil < Date.now() && !d ? 'incense' : !d ? 'draw' : hall === 'main' ? 'card' : '';
   document.querySelectorAll('.bar button[data-act]').forEach((b) => b.classList.toggle('next', b.dataset.act === next));
+  document.querySelectorAll('.bar .more-btn').forEach((m) => m.classList.toggle('next', !!m.nextElementSibling?.querySelector('.next')));
   paintRite();
 }
 // 參拜流程進度條：點燭 → 上香 → 抽籤 → 擲筊確認（guide.js 負責畫）
@@ -1340,7 +1361,7 @@ $('.fish').addEventListener('keydown', (e) => { if (e.key === 'Enter') openTiger
 const mute = $('#btnMute');
 const paintMute = () => {
   sfx.setMuted(state.muted); sfx.setAmbOn(state.amb !== false); sfx.setHaptic(state.haptic !== false);
-  mute.textContent = state.muted ? '靜' : '聲'; mute.classList.toggle('off', state.muted);
+  mute.classList.toggle('off', state.muted);
   mute.setAttribute('aria-label', `聲音與震動設定（音效${state.muted ? '關' : '開'}）`);
 };
 // 聲音與震動：三個開關，各自存檔
