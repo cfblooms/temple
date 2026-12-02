@@ -21,7 +21,7 @@ function wake(host) {
   });
 }
 
-export function lazyHosts(hosts) {
+export function lazyHosts(hosts, { first } = {}) {
   hosts = hosts.filter(Boolean);
   let busy = false; // 自己改 href 時不要再被自己觸發
   const mo = new MutationObserver((list) => {
@@ -41,8 +41,14 @@ export function lazyHosts(hosts) {
   for (const h of hosts) mo.observe(h, { attributes: true, attributeFilter: ['hidden', ATTR], childList: true, subtree: true });
   // 第一個畫面穩定後，再趁空檔一張一張把其他殿的圖預先抓進快取，之後切殿就不會等
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+  // 先抓各殿今天的背景（神明列一點就換殿，最常用到），再抓殿裡的道具和攤位圖。
+  // 手機開了「省數據」或網路很慢（2G／3G）時只抓背景，不把其他殿整包抓下來。
   const warm = () => {
-    const urls = [...new Set(hosts.flatMap((h) => [...h.querySelectorAll('image[data-lz]')].map((i) => i.dataset.lz)))];
+    const net = navigator.connection || {};
+    const thrifty = net.saveData || /(^|-)(2g|3g)$/.test(net.effectiveType || '');
+    const bgs = (first?.() || []).filter((u) => typeof u === 'string' && !u.startsWith('data:'));
+    const rest = thrifty ? [] : hosts.flatMap((h) => [...h.querySelectorAll('image[data-lz]')].map((i) => i.dataset.lz));
+    const urls = [...new Set([...bgs, ...rest])];
     const step = () => { const u = urls.shift(); if (!u) return; const im = new Image(); im.decoding = 'async'; im.onload = im.onerror = () => idle(step); im.src = u; };
     step();
   };

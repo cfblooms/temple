@@ -117,7 +117,8 @@ const state = {
 };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 // 隱藏中的殿／攤位，背景和道具圖等第一次打開才下載（首次打開少抓好幾 MB）
-lazyHosts([...document.querySelectorAll('#sceneWrap > div[id$="Host"]')].filter((h) => h.id !== 'sceneHost'));
+lazyHosts([...document.querySelectorAll('#sceneWrap > div[id$="Host"]')].filter((h) => h.id !== 'sceneHost'),
+  { first: () => Object.entries(HALLS).filter(([id]) => id !== hall).map(([, H]) => (festive ? H.fest : H.bg)) });
 // 雲端備份（cloud.js）：每次存檔記下時間，4 秒後悄悄備份；試玩模式、內嵌預覽不備份
 const cloud = initCloud({ key: KEY, state, bootT: state._t || 0, enabled: KEY === REAL_KEY && window.top === window.self && location.protocol.startsWith('http') });
 const save = () => { state._t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} cloud.schedule(); };
@@ -174,7 +175,7 @@ for (const [k, H] of Object.entries(HALLS)) {
 }
 const bgTransform = (H) => (H.zoom ? `translate(${ANCHOR[0]} ${ANCHOR[1]}) scale(${H.zoom}) translate(${-ANCHOR[0]} ${-ANCHOR[1]})` : '');
 let hall = 'main';
-const hallImg = () => festive ? HALLS[hall].fest : HALLS[hall].bg;
+const hallImg = () => { const u = festive ? HALLS[hall].fest : HALLS[hall].bg; try { localStorage.setItem('temple-boot-bg', u); } catch {} return u; }; // 下次打開時 index.html 先抓這張
 const today = new Date();
 const dateLine = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}${L ? '・' + L.text : ''}`;
 const lunarLine = () => { $('#lunar').innerHTML = L ? `${L.text.replace(/^農曆/, '<span class="lp">農曆</span>')}${fest ? `<br><b>${fest[3]}</b>` : isYa ? '<br><b>今日做牙</b>' : ''}` : ''; };
@@ -1731,5 +1732,7 @@ SHOW[HALLS[state.home] ? state.home : 'main']();
 
 // PWA：只在正式網站（非內嵌預覽）註冊離線快取
 if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window.self) {
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // 等第一個畫面都下載完、再空幾秒才裝 SW：SW 安裝時要預存道具圖，不要跟首屏搶 4G 頻寬
+  const reg = () => setTimeout(() => navigator.serviceWorker.register('/sw.js').catch(() => {}), navigator.serviceWorker.controller ? 0 : 5000);
+  if (document.readyState === 'complete') reg(); else addEventListener('load', reg, { once: true });
 }
