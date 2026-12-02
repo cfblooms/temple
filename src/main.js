@@ -98,6 +98,8 @@ import flowersUrl from './assets/offer/flowers.webp';
 import fruitUrl from './assets/offer/fruit.webp';
 import cakesUrl from './assets/offer/cakes.webp';
 import teaUrl from './assets/offer/tea.webp';
+import { initCelebrate } from './celebrate.js'; // 聖筊慶祝
+import { shakeInput, askMotion, motionReady } from './shakeinput.js'; // 搖手機搖籤
 import { initBlink } from './blink.js'; // 神明眨眼
 import { initTransition, go } from './transition.js'; // 進殿、換殿的過場
 
@@ -241,6 +243,7 @@ $('#lunar').addEventListener('click', () => {
 const blink = initBlink($('#blinkImg'));
 const paintBlink = () => blink.set(hall, festive, bgTransform(HALLS[hall]));
 initFx($('#fx'));
+const celebrate = initCelebrate({ emit, burst, sfx, say, reduced: REDUCED_MOTION });
 const svg = $('#sceneHost svg');
 const S = (id) => svg.getElementById ? svg.getElementById(id) : svg.querySelector('#' + id);
 
@@ -675,6 +678,7 @@ async function throwJiao(tip, cancel = true) {
       if (k >= 1 && h >= 1 && !landed) {
         landed = true; sfx.knock(0.09, 0.8); sfx.knock(0.24, 0.35); sfx.buzz([12, 50, 10]);
         daily?.hit('jiao'); // 擲一次就算，結果如何都算完成
+        celebrate.result(key, [182, 585 + jdy], [182, HALLS[hall].zoom ? 270 : 300], 2150);
         setTimeout(() => resolve(key), 350); // 停穩了才說結果
         zoomOut(2100);
         setTimeout(() => blocks.forEach((b) => b.sh.setAttribute('opacity', '0')), 2300);
@@ -779,7 +783,7 @@ function openDraw() {
     if (n) { state.name = n; save(); paintAvatar(); }
     draft.wish = $('#drawWish').value.trim();
     session.drawFails = 0;
-    shake();
+    askMotion().finally(shake); // iPhone 要在這次點按裡要求動作感應權限
   });
 }
 
@@ -793,16 +797,31 @@ const TUBE = `<svg viewBox="0 -78 140 248" aria-hidden="true"><g class="tube" id
   <image href="${tubeFrontUrl}" x="39" y="6" width="62" height="160"/></g></svg>`;
 
 async function shake() {
+  const touch = matchMedia('(pointer: coarse)').matches;
   const body = openSheet('搖籤筒', `
-    <div class="tube-stage">${TUBE}</div>
-    <p class="stick-no" id="stickNo">沙沙沙……</p>
-    <p class="hint" id="shakeHint">籤筒稍微往前傾，輕輕搖到一支籤跳出來。</p>
-    <button class="btn" id="goConfirm" hidden>拿這支籤請示神明（擲筊）</button>`);
-  const tube = $('#bigTube', body);
-  tube.classList.add('shake'); sfx.rattle(1.4); sfx.buzz([20, 40, 20, 40, 20]);
-  await sleep(REDUCED_MOTION ? 300 : 1500);
+    <div class="tube-stage" id="tubeStage">${TUBE}</div>
+    <div class="shake-meter" aria-hidden="true"><i id="shakeFill"></i></div>
+    <p class="stick-no" id="stickNo">搖一搖……</p>
+    <p class="hint" id="shakeHint">${touch && motionReady() ? '<b>拿起手機搖一搖</b>，或用手指在籤筒上左右搖，搖到一支籤跳出來。' : '用手指在籤筒上<b>左右搖</b>（電腦用滑鼠左右拖），搖到一支籤跳出來。'}</p>
+    <button class="btn" id="goConfirm" hidden>拿這支籤請示神明（擲筊）</button>
+    <button class="link-btn" id="shakeSkip" type="button">搖不動？直接抽一支</button>`);
+  const tube = $('#bigTube', body), fill = $('#shakeFill', body);
+  let last = 0;
+  const si = shakeInput({
+    el: tube, stage: $('#tubeStage', body), isOpen: () => !$('#sheet').hidden,
+    onTick: (p, strong) => {
+      fill.style.width = `${Math.round(p * 100)}%`;
+      const now = performance.now();
+      if (strong && now - last > 170) { last = now; sfx.rattle(0.16); sfx.buzz(12); }
+    },
+  });
+  $('#shakeSkip', body).addEventListener('click', () => si.skip());
+  if (REDUCED_MOTION) setTimeout(() => si.skip(), 300);
+  if (!(await si.done)) return;
+  fill.style.width = '100%'; $('#shakeSkip', body).hidden = true;
+  sfx.rattle(0.7); sfx.buzz([20, 40, 20, 40, 20]);
+  await sleep(REDUCED_MOTION ? 50 : 350);
   if ($('#sheet').hidden) return;
-  tube.classList.remove('shake');
   draft.no = 1 + Math.floor(Math.random() * (hall === 'main' ? FORTUNES.length : SUB[hall].qianCount));
   // 籤號直排印在籤枝上
   $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="${STICK_X + STICK_W / 2}" dy="${i ? 10.5 : 0}">${c}</tspan>`).join('');
