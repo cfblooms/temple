@@ -1144,3 +1144,40 @@ input, textarea, select { font-size: max(16px, 1em) !important; }
 .toggle[aria-checked="true"] { background: var(--red); }
 .toggle[aria-checked="true"]::after { transform: translateX(22px); }
 .toggle:disabled { opacity: .4; }
+
+/* ---------- 1202 殿內整理：動作列四顆＋更多、頂部列、畫面貼滿 ---------- */
+/* 動作列：點燭、上香、擲筊、該殿的籤固定在外面，其它收進「更多」往上彈的小面板（見 main.js compactBars） */
+nav.bar.has-more, #bar.has-more { position: relative; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+nav.bar.has-more > button { padding: 4px 0 3px; font-size: 13px; gap: 1px; border-radius: 13px; }
+nav.bar.has-more > button svg { width: 22px; height: 22px; }
+.more-btn { position: relative; }
+.more-btn > i { position: absolute; top: 3px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--red); color: #FFF4E0; font-style: normal; font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center; }
+.more-btn[aria-expanded="true"] { background: #FFF4D8; border-color: var(--gold); color: #3B1F17; }
+.bar-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 45; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; border-radius: 16px; background: var(--paper); border: 1.5px solid var(--line); box-shadow: 0 8px 28px rgb(60 15 10 / .3); animation: popUp .18s ease-out; }
+.bar-pop[hidden] { display: none; }
+.bar-pop button { padding: 8px 0 6px !important; font-size: 13.5px !important; gap: 3px !important; border-radius: 12px !important; }
+.bar-pop button svg { width: 28px !important; height: 28px !important; }
+@keyframes popUp { from { opacity: 0; transform: translateY(8px); } }
+nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
+
+/* 頂部列：福氣幣和小魚乾併成一顆錢包膠囊，聲音改成小喇叭圖示，逛廟維持紅色大按鈕 */
+.purse { display: inline-flex; align-items: center; gap: 0; border: 1.5px solid #E9CF96; border-radius: 999px; background: #FFF4D8; color: #3B1F17; }
+.purse .fu { border: 0; background: none; padding-right: 6px; }
+.purse .fish { padding: 0 9px 0 6px; min-height: 28px; border-left: 1.5px solid #E9CF96; color: #3B1F17; cursor: pointer; }
+.purse .fish svg path:not(:first-child):not(:nth-child(2)) { fill: #3B1F17; }
+.purse .fish circle { fill: #3B1F17; }
+.snd-btn { border-color: transparent !important; background: none !important; color: var(--muted); }
+.snd-btn svg { width: 20px; height: 20px; }
+.snd-btn .snd-off, .snd-btn.off .snd-on { display: none; }
+.snd-btn.off .snd-off { display: inline; }
+.snd-btn.off { opacity: .7; }
+@media (max-width: 439px) { .purse .fish { padding: 0 7px 0 4px; } .snd-btn { width: 26px !important; } }
+
+/* 殿內畫面：手機上左右貼齊螢幕邊，不再留兩條深色空邊（深色模式時特別明顯）。多出來的寬度一樣用 xMidYMax slice 裁天花板，鏡頭縮放自動跟著算（applyView、fx.js 都讀實際尺寸） */
+@media (max-width: 600px), (pointer: coarse) {
+  .app:has(#sceneWrap.wide:not(.festing):not([hidden])) .stage { margin-inline: calc(-1 * max(8px, env(safe-area-inset-left, 0px))) calc(-1 * max(8px, env(safe-area-inset-right, 0px))); }
+  .scene-wrap.wide:not(.festing) { width: min(100cqw, 100cqh * .8); height: min(100cqh, 100cqw * 1.7917); border-radius: 0; box-shadow: none; }
+}
+@media (min-width: 440px) and (max-width: 600px) {
+  .app:has(#sceneWrap.wide:not(.festing):not([hidden])) .stage { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+}
