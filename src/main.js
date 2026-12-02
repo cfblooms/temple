@@ -98,6 +98,7 @@ import flowersUrl from './assets/offer/flowers.webp';
 import fruitUrl from './assets/offer/fruit.webp';
 import cakesUrl from './assets/offer/cakes.webp';
 import teaUrl from './assets/offer/tea.webp';
+import { initBlink } from './blink.js'; // 神明眨眼
 import { initTransition, go } from './transition.js'; // 進殿、換殿的過場
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -233,10 +234,12 @@ $('#sceneHost').innerHTML = SCENE_SVG(hallImg());
 // 點農曆可預覽平日／節慶兩種廟（試玩用）
 $('#lunar').addEventListener('click', () => {
   festive = !festive;
-  $('#hallBg').setAttribute('href', hallImg());
+  $('#hallBg').setAttribute('href', hallImg()); paintBlink();
   const FEST_SAY = { yue: '這是七夕的月老閣：滿天燈籠和愛心，桃花瓣飄下來。', tudi: '這是頭牙（二月初二）和尾牙（臘月十六）的福德祠：榕樹上掛滿紅燈籠和銅錢串。', wen: '這是文昌帝君聖誕和考季的文昌閣：紅燈籠和許願木牌掛滿書架。', ji: '這是濟公聖誕的濟公堂：橘色燈籠一串一串，紅葫蘆掛在柱子上。', san: '這是九月初九三太子聖誕：紅燈籠、彩色氣球，供桌鋪上紅桌巾。', gy: '這是觀音菩薩紀念日的觀音殿：蓮花燈一盞一盞飄在空中。', gg: '這是六月廿四關聖帝君聖誕：紅燈籠掛滿大殿，供桌鋪上龍紋紅桌巾。', zs: '這是三月二十註生娘娘聖誕：花環和燈籠掛滿殿裡，花瓣飄下來。', ts: '這是正月安太歲季的太歲殿：紅燈籠一串一串掛起來。', mu: '這是七月十八瑤池金母聖誕：燈籠和桃花掛滿瑤池宮。', ml: '這是正月初一彌勒佛誕：紅燈籠、鞭炮串和金橘擺滿歡喜堂。', tg: '這是正月初九天公生的凌霄寶殿：甘蔗立在供桌兩旁，紅燈籠掛滿大殿。' };
   say(festive ? `${FEST_SAY[hall] || '這是過年過節的廟：紅燈籠全掛上了。'}再點一次農曆換回平日。` : '換回平日的廟。');
 });
+const blink = initBlink($('#blinkImg'));
+const paintBlink = () => blink.set(hall, festive, bgTransform(HALLS[hall]));
 initFx($('#fx'));
 const svg = $('#sceneHost svg');
 const S = (id) => svg.getElementById ? svg.getElementById(id) : svg.querySelector('#' + id);
@@ -1495,6 +1498,7 @@ function switchHall(h) {
   $('#hallBg').setAttribute('href', hallImg());
   $('#hallBg').setAttribute('transform', bgTransform(H));
   for (const id of ['#halo', '#deity']) document.querySelector(id)?.setAttribute('transform', bgTransform(H));
+  paintBlink();
   for (const id of ['mainOnlyA', 'mainOnlyB', 'mainOnlyC']) S(id).style.display = h === 'main' ? '' : 'none';
   S('avatarG').setAttribute('transform', `translate(0 ${dy})`);
   S('burnerG').setAttribute('transform', `translate(0 ${H.burnerDy})`);
