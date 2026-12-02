@@ -74,7 +74,7 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 .say.open { z-index: 30; height: auto; box-shadow: 0 8px 20px rgb(60 15 10 / .3); }
 .say.open .say-text { display: block; -webkit-line-clamp: unset; }
 .say.open::after { content: '▴'; }
-.say-who { flex: none; background: var(--red); color: #FFF4E0; font-size: 11px; border-radius: 6px; padding: 1px 6px; margin-top: 2px; }
+.say-who { flex: none; white-space: nowrap; background: var(--red); color: #FFF4E0; font-size: 11px; border-radius: 6px; padding: 1px 6px; margin-top: 2px; }
 .say-who.cat { background: #E07A22; }
 .say-who.god { background: var(--gold); color: #2B1508; }
 .say-text { min-width: 0; }
@@ -1139,3 +1139,18 @@ input, textarea, select { font-size: max(16px, 1em) !important; }
 .toggle[aria-checked="true"] { background: var(--red); }
 .toggle[aria-checked="true"]::after { transform: translateX(22px); }
 .toggle:disabled { opacity: .4; }
+
+/* 淺色底的泡泡／卡片：手機開深色模式時 --ink 會變成米白，字就幾乎看不到。
+   這些底色是寫死的米白，所以字色也鎖成深棕（對比約 15:1），不跟著深色模式變。 */
+.area.title, .offer-tray, .offer-item.shop-tile, .stamp-row, .test-item, .sm-yiji {
+  --ink: #3B1F17; --muted: #6A4A3C; color: #3B1F17;
+}
+@media (max-width: 600px), (pointer: coarse) {
+  .say, .app:has(#mapView:not([hidden])) .say {
+    --ink: #2B1508; --muted: #5A3A2C; color: #2B1508;
+    background: rgb(255 248 236 / .98); border-color: #D9B48A;
+    font-size: 15px; font-weight: 600; line-height: 1.5; padding: 7px 12px;
+  }
+  .say .say-who { font-size: 12px; font-weight: 400; white-space: nowrap; min-width: max-content; padding: 1px 7px; margin-top: 3px; }
+  .say-who.god { background: #C98A1E; color: #2B1508; }
+}
