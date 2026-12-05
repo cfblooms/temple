@@ -450,7 +450,7 @@ async function autoLight() {
       placeTool(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e - 24 * Math.sin(Math.PI * q));
       if (q >= 1) { ok(); return false; }
     }));
-    tool.down = true; sfx.knock();
+    tool.down = true; sfx.flick();
     await sleep(REDUCED_MOTION ? 50 : 450); // toolTick 會在燭芯上停 0.35 秒點著
     if (!lit[k]) lightOne(k);
     tool.down = false;
@@ -484,7 +484,7 @@ function toolTick(t, dt) {
         tool.hold += dt;
         S('handTips').setAttribute('opacity', Math.min(1, tool.hold / .7).toFixed(2));
         if (tool.hold > .7) {
-          tool.sticksLit = true; sfx.pop(); sfx.buzz(8); burst('spark', tool.x, tool.y, 8);
+          tool.sticksLit = true; sfx.ignite(0.7); sfx.buzz(8); burst('spark', tool.x, tool.y, 8);
           say('香點著了。舉香拜一拜，在心裡報上名字、說說心願，再把香插進中間的香爐。');
         }
       } else if (tool.hold < .7) { tool.hold = Math.max(0, tool.hold - dt); S('handTips').setAttribute('opacity', Math.min(1, tool.hold / .7).toFixed(2)); }
@@ -501,7 +501,7 @@ function toolTick(t, dt) {
 svg.addEventListener('pointerdown', (e) => {
   if (!tool.kind || tool.auto) return;
   e.preventDefault(); svg.setPointerCapture(e.pointerId);
-  tool.down = true; if (tool.kind === 'lighter') sfx.knock();
+  tool.down = true; if (tool.kind === 'lighter') sfx.flick();
   follow(svgPt(e));
 });
 svg.addEventListener('pointermove', (e) => { if (tool.kind && tool.down && !tool.auto) follow(svgPt(e)); });
@@ -515,7 +515,7 @@ function lightOne(id) {
   lit[id] = true; rite()[id] = true; save();
   daily?.hit('candle');
   paintWickRings();
-  sfx.pop(); sfx.buzz(8);
+  sfx.ignite(); sfx.buzz(8);
   S('flame' + id).setAttribute('opacity', '1');
   burst('spark', WICK[id][0], WICK[id][1] - 10, 14);
   startFlicker();
@@ -642,7 +642,7 @@ function openJoss() {
   stopJoss = bindJoss(body, {
     total: N,
     onBurn: (left) => {
-      sfx.pop(); sfx.buzz(12);
+      sfx.jossBurn(); sfx.buzz(12);
       $('#jossCount').textContent = left ? `手上還有 ${left} 張金紙` : '金紙都化完了';
     },
     onDone: () => {
@@ -681,7 +681,7 @@ async function throwJiao(tip, cancel = true) {
     onTick((t) => {
       if (t0 === null) t0 = t;
       const el = t - t0, k = Math.min(1, el / dur), h = Math.min(1, Math.max(0, (el - dur) / (HOP || 1)));
-      if (k >= 1 && !thud) { thud = true; sfx.knock(); sfx.buzz(10); }
+      if (k >= 1 && !thud) { thud = true; sfx.land(HOP); sfx.buzz(10); } // 兩片落地、彈跳、搖晃整段一起
       blocks.forEach((b, i) => {
         const hopY = HOP ? 9 * Math.sin(Math.PI * h) * (1 - h * .4) : 0;
         const x = b.x0 + (b.x1 - b.x0) * k + (k >= 1 ? (i ? 4 : -4) * h : 0);
@@ -699,7 +699,7 @@ async function throwJiao(tip, cancel = true) {
         b.sh.setAttribute('opacity', (k < .15 ? k / .15 * .25 : .55 - .4 * lift).toFixed(2));
       });
       if (k >= 1 && h >= 1 && !landed) {
-        landed = true; sfx.knock(0.09, 0.8); sfx.knock(0.24, 0.35); sfx.buzz([12, 50, 10]);
+        landed = true; sfx.buzz([12, 50, 10]);
         daily?.hit('jiao'); // 擲一次就算，結果如何都算完成
         celebrate.result(key, [182, 585 + jdy], [182, HALLS[hall].zoom ? 270 : 300], 2150);
         setTimeout(() => resolve(key), 350); // 停穩了才說結果
@@ -849,7 +849,7 @@ async function shake() {
   // 籤號直排印在籤枝上
   $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="${STICK_X + STICK_W / 2}" dy="${i ? 10.5 : 0}">${c}</tspan>`).join('');
   $('#outStick', body).style.display = '';
-  sfx.knock();
+  sfx.stick();
   await sleep(REDUCED_MOTION ? 50 : 750);
   if ($('#sheet').hidden) return;
   $('#stickNo', body).textContent = `第${cn(draft.no)}籤`;
