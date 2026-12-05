@@ -1198,3 +1198,8 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
   .say-who.god { background: #C98A1E; color: #2B1508; }
 }
 .trad-row { border-bottom: 0; margin: 2px 0 6px; }
+
+/* iPhone 點按輕觸：透明開關＋鋪滿的 label（audio.js tapHaptic） */
+.tap-haptic-sw { position: absolute; left: 0; top: 0; margin: 0; opacity: 0; pointer-events: none; }
+.tap-haptic { position: absolute; inset: 0; z-index: 2; -webkit-tap-highlight-color: transparent; }
+.hap-test { flex: none; position: relative; padding: 8px 16px; min-width: 0; width: auto; margin: 0; }

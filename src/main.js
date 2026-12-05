@@ -866,22 +866,24 @@ const TUBE = `<svg viewBox="0 -78 140 248" aria-hidden="true"><g class="tube" id
   <image href="${tubeFrontUrl}" x="39" y="6" width="62" height="160"/></g></svg>`;
 
 async function shake() {
-  const touch = matchMedia('(pointer: coarse)').matches;
+  const touch = matchMedia('(pointer: coarse)').matches, motion = touch && motionReady();
+  const motionNo = touch && !motion && sfx.IOS ? '<br><small>（想用搖手機：要在跳出的視窗按「允許」動作與方向。這次先用手指。）</small>' : '';
   const body = openSheet('搖籤筒', `
     <div class="tube-stage" id="tubeStage">${TUBE}</div>
     <div class="shake-meter" aria-hidden="true"><i id="shakeFill"></i></div>
     <p class="stick-no" id="stickNo">搖一搖……</p>
-    <p class="hint" id="shakeHint">${touch && motionReady() ? '<b>拿起手機搖一搖</b>，或用手指在籤筒上左右搖，搖到一支籤跳出來。' : '用手指在籤筒上<b>左右搖</b>（電腦用滑鼠左右拖），搖到一支籤跳出來。'}</p>
+    <p class="hint" id="shakeHint">${motion ? '<b>拿著手機搖一搖</b>，或用手指在籤筒上<b>來回搖</b>、連點籤筒也可以。' : '用手指在籤筒上<b>來回搖</b>（電腦用滑鼠左右拖），或<b>連點籤筒</b>，搖到一支籤跳出來。'}${motionNo}</p>
     <button class="btn" id="goConfirm" hidden>拿這支籤請示神明（擲筊）</button>
     <button class="link-btn" id="shakeSkip" type="button">搖不動？直接抽一支</button>`);
-  const tube = $('#bigTube', body), fill = $('#shakeFill', body);
+  const tube = $('#bigTube', body), fill = $('#shakeFill', body), stage = $('#tubeStage', body);
+  sfx.tapHaptic(stage); // iPhone：手指點到籤筒就有輕觸
   let last = 0;
   const si = shakeInput({
-    el: tube, stage: $('#tubeStage', body), isOpen: () => !$('#sheet').hidden,
+    el: tube, stage, isOpen: () => !$('#sheet').hidden,
     onTick: (p, strong) => {
       fill.style.width = `${Math.round(p * 100)}%`;
       const now = performance.now();
-      if (strong && now - last > 170) { last = now; sfx.rattle(0.16); sfx.buzz(12); }
+      if (strong && now - last > 90) { last = now; sfx.rattle(0.16); sfx.buzz(p > 0.6 ? 22 : 14); }
     },
   });
   $('#shakeSkip', body).addEventListener('click', () => si.skip());
@@ -895,7 +897,7 @@ async function shake() {
   // 籤號直排印在籤枝上
   $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="${STICK_X + STICK_W / 2}" dy="${i ? 10.5 : 0}">${c}</tspan>`).join('');
   $('#outStick', body).style.display = '';
-  sfx.knock();
+  sfx.knock(); sfx.buzz([10, 60, 35]); // 籤枝「咔」地冒出來
   await sleep(REDUCED_MOTION ? 50 : 750);
   if ($('#sheet').hidden) return;
   $('#stickNo', body).textContent = `第${cn(draft.no)}籤`;
@@ -1435,7 +1437,7 @@ const paintMute = () => {
 const SET_SOUND = [
   ['muted', '音效', '點燭、擲筊、木魚、籤筒這些動作的聲音'],
   ['amb', '背景聲', '很小聲的廟裡環境音：風鈴、遠處木魚、香爐細響；廟埕有鳥叫'],
-  ['haptic', '手機震動', '擲筊落地、聖筊、點燭時輕震一下。iPhone 要 iOS 18 以上才有輕觸回饋'],
+  ['haptic', '手機震動', '搖籤、籤枝冒出來、擲筊落地、聖筊時震一下'],
   ['bells', '晨鐘暮鼓', '清晨 5:30–7:00、傍晚 4:30–6:00 打開，會聽到廟公敲鐘打鼓，一個時段一次'],
 ];
 const SET_VIEW = [
@@ -1447,13 +1449,31 @@ const SET_VIEW = [
 const SET_DEFAULT_OFF = new Set(['muted', 'wx']); // 天氣要用到位置，預設關、玩家自己打開
 const setOn = (k) => (k === 'muted' ? !state.muted : SET_DEFAULT_OFF.has(k) ? !!state[k] : state[k] !== false);
 const SET_HOOKS = {}; // 各功能自己掛：開關切換後要做的事
+// 震動說明：誠實告訴玩家這支手機能震到什麼程度
+function hapticNote() {
+  if (!sfx.IOS) return navigator.vibrate ? 'Android 手機都支援震動，會有長短節奏。' : '這個瀏覽器不支援震動（電腦通常沒有）。';
+  const v = sfx.IOS_VER;
+  if (v && v < 18) return `你的 iPhone 是 iOS ${Math.floor(v)}，網頁還不能震動（要 iOS 18 以上）。`;
+  if (v >= 26.5) return 'iPhone 網頁只能「輕觸一下」，沒有長短節奏；iOS 26.5 起 Apple 又限制成只有手指點按時會震，所以點籤筒會震，擲筊落地、聖筊這種自動的可能不震。按右邊試試你的手機。';
+  return 'iPhone 網頁只能「輕觸一下」，沒有長短節奏。要在「設定 › 聲音與觸覺」打開「系統觸覺回饋」，低耗電模式時也可能不震。按右邊試試。';
+}
 function openSound() {
   const row = ([k, t, d]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small>${k === 'wx' ? '<small class="set-now" id="wxNow"></small>' : ''}</div>
     <button type="button" class="toggle" role="switch" data-k="${k}" aria-checked="${setOn(k)}" aria-label="${t}"${k === 'amb' && state.muted ? ' disabled' : ''}></button></div>`;
-  const body = openSheet('設定', `<h3 class="set-h">聲音與震動</h3><div class="set-list">${SET_SOUND.map(row).join('')}</div>
+  const body = openSheet('設定', `<h3 class="set-h">聲音與震動</h3><div class="set-list">${SET_SOUND.map(row).join('')}
+    <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div>
     <h3 class="set-h">畫面效果</h3><div class="set-list">${SET_VIEW.map(row).join('')}</div>
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>`);
   SET_HOOKS.paint?.(body);
+  const ht = $('#hapTest', body);
+  sfx.tapHaptic(ht);
+  ht.addEventListener('click', () => {
+    if (state.haptic === false) { $('#hapNote', body).textContent = '震動目前關著，先打開上面的「手機震動」。'; return; }
+    if (!sfx.IOS) { sfx.buzz([30, 80, 30, 80, 60]); return; }
+    // iPhone：這一下是手指點到的（一定會震），0.7 秒後再用程式震一次，看這支手機自動震動有沒有用
+    setTimeout(() => sfx.buzz(20), 700);
+    $('#hapNote', body).textContent = '剛剛應該震了兩下：第一下是手指點的，第二下是遊戲自己震的。只感覺到一下，代表你的 iPhone 只有「點按」會震，擲筊落地、聖筊這種自動的就不會震。';
+  });
   body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
     const k = b.dataset.k, next = !setOn(k);

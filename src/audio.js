@@ -147,28 +147,51 @@ export function chime() {
   });
 }
 
-// 震動：Android 用 navigator.vibrate。iPhone 的 Safari 不支援，
-// iOS 18 以上改用「切換開關」的系統輕觸回饋（只有一下，長圖樣也只震一下）。
+// 震動：Android 用 navigator.vibrate（可以有長短節奏）。
+// iPhone 的 Safari 沒有 vibrate，只能借 iOS 18 起「切換開關」的系統輕觸回饋（只有一下，長節奏只震頭尾兩下）。
+// 注意：iOS 26.5 起 Apple 擋掉用程式按開關，只剩「手指真的點到開關（或它的 label）」才會震，
+// 所以 iPhone 上落地、聖筊這種自動的震動可能沒反應；tapHaptic() 讓按鈕、籤筒本身變成那個開關，點下去一定震。
+// 開關要用原本大小、不能被 overflow 裁掉，不然 WebKit 不畫它，連點按也不震。
+export const IOS = typeof navigator !== 'undefined' && /iP(hone|ad|od)/.test(navigator.userAgent + (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent) ? 'iPad' : ''));
+// iOS 版本：Safari 26 的 UA 把系統版本凍在 18_6，所以也看 Version/xx
+export const IOS_VER = (() => {
+  if (!IOS) return 0;
+  const ua = navigator.userAgent, o = ua.match(/OS (\d+)_(\d+)/), v = ua.match(/Version\/(\d+)\.(\d+)/);
+  const n = (m) => (m ? +m[1] + +m[2] / 100 : 0);
+  return Math.max(n(o), n(v));
+})();
 let lastTick = 0, tickEl = null;
+function hiddenSwitch() {
+  if (tickEl) return tickEl;
+  tickEl = document.createElement('label'); tickEl.ariaHidden = 'true';
+  tickEl.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1';
+  const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
+  tickEl.appendChild(i); document.body.appendChild(tickEl);
+  return tickEl;
+}
 function iosTick() {
   const now = performance.now(); if (now - lastTick < 60) return; lastTick = now;
-  try {
-    if (!tickEl) {
-      tickEl = document.createElement('label'); tickEl.ariaHidden = 'true';
-      tickEl.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
-      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
-      tickEl.appendChild(i); document.body.appendChild(tickEl);
-    }
-    tickEl.click();
-  } catch {}
+  try { hiddenSwitch().click(); } catch {}
 }
-const IOS = typeof navigator !== 'undefined' && /iP(hone|ad|od)/.test(navigator.userAgent + (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent) ? 'iPad' : ''));
 export function buzz(pattern) {
   if (!hapticOn) return;
   try {
     if (navigator.vibrate && !IOS) navigator.vibrate(pattern);
     else if (IOS) { iosTick(); if (Array.isArray(pattern) && pattern.length > 2) setTimeout(iosTick, pattern[0] + pattern[1]); }
   } catch {}
+}
+// 讓 el 被手指點到時，在 iPhone 上由真的開關發出輕觸（iOS 26.5 以後只有這招有效）。
+// el 裡放一個原尺寸透明開關，外加鋪滿 el 的透明 <label for>；點到 label = 點到開關。拖曳不會觸發 click，不影響手勢。
+let tapN = 0;
+export function tapHaptic(el) {
+  if (!IOS || !el || el.querySelector(':scope > .tap-haptic')) return;
+  const id = `tapHaptic${++tapN}`;
+  const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.id = id; i.tabIndex = -1; i.ariaHidden = 'true';
+  i.className = 'tap-haptic-sw';
+  i.addEventListener('click', (e) => { if (!hapticOn) e.preventDefault(); lastTick = performance.now(); });
+  const l = document.createElement('label'); l.htmlFor = id; l.className = 'tap-haptic'; l.ariaHidden = 'true';
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  el.append(i, l);
 }
 
 // 布袋戲後場：大鑼「哐」
