@@ -383,6 +383,7 @@ const jar = (w, h) => `<ellipse cy="${h * .38}" rx="${w * .42}" ry="${h * .08}" 
   <rect x="${-w * .18}" y="${-h * .02}" width="${w * .36}" height="${h * .22}" fill="#E0443E"/><text y="${h * .16}" text-anchor="middle" class="fest-small" fill="#FFE29A">糖</text>`;
 const brush = () => `<rect x="-20" y="-10" width="40" height="80" fill="#000" opacity="0"/><path d="M0 0 L-5 -2 L-4 10 L4 10 L5 -2Z" fill="#F3E2C0" stroke="#8A6234" stroke-width="1"/><circle id="brushTip" cy="-1" r="4.4" fill="#E8A030" opacity="0"/><rect x="-3" y="10" width="6" height="58" rx="3" fill="#B0703E"/>`;
 const duster = () => {
+  if (hasArt('ss-duster')) return `<rect x="-26" y="-60" width="52" height="144" fill="#000" opacity="0"/><g transform="translate(0 -5)">${art('ss-duster', 57, 130, '')}</g>`;
   // 雞毛撢子：木柄＋一束放射狀的雞毛（橘、褐、米白），底部紅線綁紮，柄尾有紅穗
   const cols = ['#8A4A22', '#B8662E', '#D9893C', '#E8B46A', '#F3D9A8', '#C9772F'];
   const feather = (a, len, c, w) => `<g transform="rotate(${a} 0 8)"><path d="M0 8 C${-w} ${8 - len * .3} ${-w * 1.1} ${8 - len * .75} 0 ${8 - len} C${w * 1.1} ${8 - len * .75} ${w} ${8 - len * .3} 0 8Z" fill="${c}" stroke="#6A3A18" stroke-width=".9"/><path d="M0 8 L0 ${8 - len + 4}" stroke="#5A2E12" stroke-width="1.1" opacity=".7"/><path d="M0 ${8 - len * .3} L${-w * .8} ${8 - len * .45} M0 ${8 - len * .5} L${w * .85} ${8 - len * .64} M0 ${8 - len * .68} L${-w * .6} ${8 - len * .8}" stroke="#FFF2D0" stroke-width=".9" opacity=".55" fill="none"/></g>`;
@@ -509,6 +510,9 @@ const chuxi = {
     const restScale = { top: .42, up: .36, down: .36, fu: .6 };
     const paper = (k) => {
       const s = SLOT[k];
+      if (k === 'fu' && hasArt('cx-fu')) return `<g id="fuTxt">${art('cx-fu', 78, 78, '')}</g>`;
+      if (k === 'top' && hasArt('cx-hengpi')) return `${art('cx-hengpi', s.w, s.h + 8, '')}${[...cp.top].map((c, i, a) => `<text x="${(i - (a.length - 1) / 2) * 30}" y="9" text-anchor="middle" class="fest-cp">${c}</text>`).join('')}`;
+      if ((k === 'up' || k === 'down') && hasArt('cx-couplet')) return `${art('cx-couplet', s.w + 6, s.h + 8, '')}${vText(cp[k], 0, -s.h / 2 + 28, 31)}`;
       if (k === 'fu') return `<g><rect x="-30" y="-30" width="60" height="60" fill="#E0443E" stroke="#B02A22" stroke-width="2" transform="rotate(45)"/><text id="fuTxt" y="12" text-anchor="middle" class="fest-fu">福</text></g>`;
       if (k === 'top') return `<rect x="${-s.w / 2}" y="${-s.h / 2}" width="${s.w}" height="${s.h}" fill="#E0443E" stroke="#B02A22" stroke-width="2"/>${[...cp.top].map((c, i, a) => `<text x="${(i - (a.length - 1) / 2) * 30}" y="9" text-anchor="middle" class="fest-cp">${c}</text>`).join('')}`;
       return `<rect x="${-s.w / 2}" y="${-s.h / 2}" width="${s.w}" height="${s.h}" fill="#E0443E" stroke="#B02A22" stroke-width="2"/>${vText(cp[k], 0, -s.h / 2 + 28, 31)}`;
@@ -901,7 +905,7 @@ function kaigong(st, o) {
   // 有鞭炮串圖：整串一張圖，從下面一節一節剪掉（圖裡炮身在 23%～93%，最下面是引信）
   const FC = hasArt('cj-firecracker'), FC_TOP = 12, FC_H = FUSE[1] + 4 - FC_TOP, FC_W = FC_H * 160 / 985;
   let phase = 'light', pos = [...REST], heat = 0, popped = 0;
-  st.set(`${backdrop('chunjie-kaigong', { wall: ['#F6D2A4', '#E8AC72'], table: 520, extra: `<rect x="40" y="90" width="120" height="160" rx="6" fill="#E0443E"/><text x="100" y="160" text-anchor="middle" class="fest-sign">開工</text><text x="100" y="215" text-anchor="middle" class="fest-sign">大吉</text>`, over: `<text x="100" y="160" text-anchor="middle" class="fest-sign">開工</text><text x="100" y="215" text-anchor="middle" class="fest-sign">大吉</text>` })}
+  st.set(`${backdrop('chunjie-kaigong', hasArt('cj-kaigong-sign') ? { wall: ['#F6D2A4', '#E8AC72'], table: 520, extra: `<image href="${artUrl('cj-kaigong-sign')}" x="34" y="76" width="132" height="177"/>` } : { wall: ['#F6D2A4', '#E8AC72'], table: 520, extra: `<rect x="40" y="90" width="120" height="160" rx="6" fill="#E0443E"/><text x="100" y="160" text-anchor="middle" class="fest-sign">開工</text><text x="100" y="215" text-anchor="middle" class="fest-sign">大吉</text>`, over: `<text x="100" y="160" text-anchor="middle" class="fest-sign">開工</text><text x="100" y="215" text-anchor="middle" class="fest-sign">大吉</text>` })}
     ${FC ? '' : `<line x1="${X}" y1="0" x2="${X}" y2="${FUSE[1]}" stroke="#5A3018" stroke-width="2"/>`}
     ${FC ? `<defs><clipPath id="fcClip"><rect id="fcRect" x="${X - 60}" y="0" width="120" height="${FC_TOP + FC_H}"/></clipPath></defs><image href="${artUrl('cj-firecracker')}" x="${X - FC_W / 2}" y="${FC_TOP}" width="${FC_W}" height="${FC_H}" clip-path="url(#fcClip)"/>${Array.from({ length: SEG }, (_, i) => `<g id="seg${i}"></g>`).join('')}` : `
     ${Array.from({ length: SEG }, (_, i) => `<g id="seg${i}" transform="translate(${X} ${TOP + i * 26})"><rect x="-22" y="0" width="18" height="24" rx="4" fill="#E0443E" stroke="#9A2420" stroke-width="1.4" transform="rotate(-25 -13 12)"/><rect x="4" y="0" width="18" height="24" rx="4" fill="#E0443E" stroke="#9A2420" stroke-width="1.4" transform="rotate(25 13 12)"/></g>`).join('')}`}

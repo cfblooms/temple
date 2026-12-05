@@ -1,5 +1,5 @@
 // 尾牙（臘月十六）夾刈包
-import { art, clamp, rand, place } from './core.js';
+import { art, hasArt, clamp, rand, place } from './core.js';
 import { backdrop } from './games-1.js';
 import godTudi from '../assets/gods/tudigong.webp';
 
@@ -46,7 +46,7 @@ const cilantroCode = () => `<defs><radialGradient id="wyLeaf" cx=".4" cy=".35" r
   ${[[-24, 12, -70, 26, 11.5], [28, 12, 68, 26, 11.5], [-6, 10, -28, 20, 10], [14, 12, 34, 18, 9.5]].map(([x, y, ang, len, R]) => `<g transform="translate(${x} ${y}) scale(1 .78)">${sprig(ang, len, R)}</g>`).join('')}
   ${[[-42, 6, 2.6, 9.5], [46, 8, .4, 9], [-14, -2, 3.6, 8], [24, 0, -.6, 8]].map(([x, y, d, R]) => leaflet(x, y, R, d)).join('')}`;
 const cilantro = () => art('wy-cilantro', 140, 56, cilantroCode);
-const dish = `<ellipse cy="10" rx="34" ry="12" fill="#FFFFFF" stroke="#D8C8B0" stroke-width="2"/>`;
+const dish = hasArt("wy-plate") ? `<g transform="translate(0 8)">${art('wy-plate', 76, 24, '')}</g>` : `<ellipse cy="10" rx="34" ry="12" fill="#FFFFFF" stroke="#D8C8B0" stroke-width="2"/>`;
 
 const WY = [
   { id: 'pork', name: '滷肉', need: true, tray: () => `${dish}<g transform="scale(.48)">${art('wy-pork', 130, 70, pork)}</g>`, on: () => art('wy-pork', 132, 60, pork), dy: -4 },
