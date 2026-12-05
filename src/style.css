@@ -597,20 +597,23 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 .bar.fh-bar { grid-template-columns: repeat(5, 1fr); }
 .fh-svg:focus { outline: none; }
 .fh-svg .fh-tab { cursor: pointer; }
-.fh-tab-t { font: 700 12px var(--font-ui); fill: #7A2A1C; pointer-events: none; }
+.fh-tab-t { font: 700 11.5px var(--font-ui); fill: #7A2A1C; letter-spacing: .04em; pointer-events: none; }
 .fh-tab-t.on { fill: #FFF6E8; }
-.fh-plaque { font: 900 15px var(--font-serif); fill: #FFD86A; letter-spacing: 1px; pointer-events: none; }
-.fh-board-h { font: 900 12px var(--font-serif); fill: #FFE08A; pointer-events: none; }
+.fh-plaque { font: 900 10px var(--font-serif); fill: #FFE08A; letter-spacing: 0; pointer-events: none; }
+.fh-board-h { font: 900 10px var(--font-serif); fill: #FFE7A6; letter-spacing: .5px; pointer-events: none; }
 .fh-board-h.dark, .fh-names.dark .fh-name, .fh-empty.dark { fill: #6A3A10; }
 .fh-name { font-family: var(--font-serif); font-weight: 900; fill: #FFF4DC; letter-spacing: 1px; }
-.fh-empty { font: 600 12px var(--font-serif); fill: #FFD0C0; opacity: .7; }
-.fh-more { font: 600 10px var(--font-ui); fill: currentColor; }
-#fhBoardL .fh-more { fill: #FFE08A; } #fhBoardR .fh-more { fill: #6A3A10; }
-.fh-ch { font: 700 15px var(--font-serif); fill: #C8B8A0; transition: fill .15s; }
+.fh-empty { font: 600 10px var(--font-serif); fill: #FFD9CC; opacity: .75; letter-spacing: 2px; }
+.fh-more { font: 700 8.5px var(--font-ui); fill: #FFE08A; }
+#fhBoardR .fh-more { fill: #6A3A10; }
+/* 經本上的字：還沒唸到是淡墨、唸過變朱紅、下一個字深墨 */
+.fh-ch { font: 700 13px var(--font-serif); fill: #9C8A70; transition: fill .15s; }
 .fh-ch.on { fill: #B8322A; }
-.fh-ch.next { fill: #3B1F17; }
-.fh-ch.p { fill: #A89880; }
-.fh-page-t { font-size: 12px; }
+.fh-ch.next { fill: #2A140C; }
+.fh-ch.p { fill: #9C8A70; }
+#fhPillBg { stroke-width: 1.2px; filter: drop-shadow(0 1.5px 2px rgb(58 14 6 / .35)); }
+.fh-pill-t { font: 700 11px var(--font-ui); fill: #6A2A1A; letter-spacing: .03em; pointer-events: none; }
+.fh-pill-t.on { fill: #FFF6E8; }
 .fh-flicker { animation: fhFlicker 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes fhFlicker { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(.92, 1.08); } 70% { transform: scale(1.05, .95); } }
 @media (prefers-reduced-motion: reduce) { .fh-flicker { animation: none; } }
