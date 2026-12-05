@@ -142,7 +142,7 @@ export const TG_SVG = (bg) => `
 </svg>`;
 
 export function initTiangong(api) {
-  const { $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam } = api;
+  const { $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, onJing } = api;
   const host = $('#tgHost');
   host.innerHTML = TG_SVG('');
   const svg = host.querySelector('svg');
@@ -228,6 +228,7 @@ export function initTiangong(api) {
     if (bows < 3) return;
     S('kBow').style.display = 'none';
     tg.jing = dayKey(); tg.days = (tg.days || 0) + 1; save();
+    onJing?.(); // 初一十五全廟巡禮的第一站：天公爐
     sfx.chime(); sfx.buzz?.([20, 50, 20, 50, 40]);
     const rain = (n) => { if (n <= 0 || mode !== 'jing') return; emit('spark', 40 + Math.random() * 280, 60 + Math.random() * 40); setTimeout(() => rain(n - 1), 50); };
     rain(reduce ? 6 : 36);

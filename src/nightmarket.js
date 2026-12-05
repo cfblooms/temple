@@ -22,8 +22,8 @@ export const SNACKS = [
   { id: 'ys-cotton', name: '棉花糖', tix: 4, emoji: '🍭', bg: '#FFE0F2', mean: '甜甜軟軟', fav: ['san', 'yue'], tags: ['veg'] },
   { id: 'ys-eggcake', name: '雞蛋糕', tix: 5, emoji: '🧇', bg: '#FFE6B0', mean: '圓圓滿滿', fav: ['tudi'], tags: [] },
   { id: 'ys-qq', name: '地瓜球', tix: 5, emoji: '🍠', bg: '#FFD8A8', mean: 'Q 彈好運', fav: ['ml'], tags: ['veg'] },
-  { id: 'ys-sausage', name: '烤香腸', tix: 6, emoji: '🌭', bg: '#FFC8A8', mean: '香氣十足', fav: ['ji'], tags: ['pudu'] },
-  { id: 'ys-dachang', name: '大腸包小腸', tix: 8, emoji: '🥪', bg: '#F6D8B0', mean: '大小通吃', fav: ['gg'], tags: ['pudu'] },
+  { id: 'ys-sausage', name: '烤香腸', tix: 6, emoji: '🌭', bg: '#FFC8A8', mean: '香氣十足', fav: ['ji'], tags: ['pudu', 'meat'] },
+  { id: 'ys-dachang', name: '大腸包小腸', tix: 8, emoji: '🥪', bg: '#F6D8B0', mean: '大小通吃', fav: ['gg'], tags: ['pudu', 'meat'] },
   { id: 'ys-boba', name: '珍珠奶茶', tix: 8, emoji: '🧋', bg: '#E8D2B8', mean: '圓圓都中', fav: ['wen'], tags: ['veg'] },
 ].map((s) => ({ ...s, img: art(s.id.slice(3)) || emojiImg(s.emoji, s.bg) }));
 // 供品店也賣（比較貴，夜市換最划算）
