@@ -102,6 +102,9 @@ import { initCelebrate } from './celebrate.js'; // 聖筊慶祝
 import { shakeInput, askMotion, motionReady } from './shakeinput.js'; // 搖手機搖籤
 import { initBlink } from './blink.js'; // 神明眨眼
 import { initTransition, go } from './transition.js'; // 進殿、換殿的過場
+import './real/real.css'; // 真實體驗感（時間光線、天氣、煙、香客走動…）
+import { initLight, timeLine } from './real/light.js';
+import { initHaze } from './real/haze.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -589,6 +592,7 @@ function plantIncense() {
   routeDone(hall);
   sfx.pop(); sfx.buzz(8); bow();
   burst('spark', 182, 305 + HALLS[hall].burnerDy, 10);
+  setTimeout(() => haze.smokeVeil(), 700); // 一縷煙飄到眼前
   runIncense();
   say('三炷清香插進香爐，青煙裊裊往上飄。可以抽籤問事，拜完也可以去廟埕的金爐<b>燒金紙</b>。');
   // 每座殿當天第一次上香，福氣幣 +5（鼓勵到各殿走走）
@@ -1363,31 +1367,47 @@ const mute = $('#btnMute');
 const paintMute = () => {
   sfx.setMuted(state.muted); sfx.setAmbOn(state.amb !== false); sfx.setHaptic(state.haptic !== false);
   mute.classList.toggle('off', state.muted);
-  mute.setAttribute('aria-label', `聲音與震動設定（音效${state.muted ? '關' : '開'}）`);
+  mute.setAttribute('aria-label', `設定：聲音、震動與畫面效果（音效${state.muted ? '關' : '開'}）`);
 };
-// 聲音與震動：三個開關，各自存檔
+// 設定：聲音與震動、畫面效果，各自存檔
+// [存檔鍵, 標題, 說明, 預設關（true＝預設關／muted 是反過來的）]
+const SET_SOUND = [
+  ['muted', '音效', '點燭、擲筊、木魚、籤筒這些動作的聲音'],
+  ['amb', '背景聲', '很小聲的廟裡環境音：風鈴、遠處木魚、香爐細響；廟埕有鳥叫'],
+  ['haptic', '手機震動', '擲筊落地、聖筊、點燭時輕震一下。iPhone 要 iOS 18 以上才有輕觸回饋'],
+];
+const SET_VIEW = [
+  ['fxLight', '時間光線', '早上陽光斜照、傍晚夕陽、晚上燈籠燭光、深夜只剩長明燈，跟著手機的時間變'],
+  ['fxSmoke', '煙與熱氣', '上香時一縷煙飄到眼前，金爐前的空氣微微晃動'],
+];
+const SET_DEFAULT_OFF = new Set(['muted']);
+const setOn = (k) => (k === 'muted' ? !state.muted : SET_DEFAULT_OFF.has(k) ? !!state[k] : state[k] !== false);
+const SET_HOOKS = {}; // 各功能自己掛：開關切換後要做的事
 function openSound() {
-  const rows = [
-    ['muted', '音效', '點燭、擲筊、木魚、籤筒這些動作的聲音', true],
-    ['amb', '背景聲', '很小聲的廟裡環境音：風鈴、遠處木魚、香爐細響；廟埕有鳥叫', false],
-    ['haptic', '手機震動', '擲筊落地、聖筊、點燭時輕震一下。iPhone 要 iOS 18 以上才有輕觸回饋', false],
-  ];
-  const on = (k, inv) => (inv ? !state[k] : state[k] !== false);
-  const body = openSheet('聲音與震動', `<div class="set-list">${rows.map(([k, t, d, inv]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small></div>
-    <button type="button" class="toggle" role="switch" data-k="${k}" aria-checked="${on(k, inv)}" aria-label="${t}"${k === 'amb' && state.muted ? ' disabled' : ''}></button></div>`).join('')}</div>
-    <p class="hint">手機開了靜音模式時，iPhone 不會出聲。</p>`);
+  const row = ([k, t, d]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small>${k === 'wx' ? '<small class="set-now" id="wxNow"></small>' : ''}</div>
+    <button type="button" class="toggle" role="switch" data-k="${k}" aria-checked="${setOn(k)}" aria-label="${t}"${k === 'amb' && state.muted ? ' disabled' : ''}></button></div>`;
+  const body = openSheet('設定', `<h3 class="set-h">聲音與震動</h3><div class="set-list">${SET_SOUND.map(row).join('')}</div>
+    <h3 class="set-h">畫面效果</h3><div class="set-list">${SET_VIEW.map(row).join('')}</div>
+    <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>`);
+  SET_HOOKS.paint?.(body);
   body.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-k]'); if (!b) return;
-    const k = b.dataset.k, inv = k === 'muted';
-    state[k] = inv ? on(k, inv) : !on(k, inv); save(); paintMute();
-    body.querySelectorAll('[data-k]').forEach((x) => { const xk = x.dataset.k; x.setAttribute('aria-checked', String(on(xk, xk === 'muted'))); if (xk === 'amb') x.disabled = state.muted; });
+    const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
+    const k = b.dataset.k, next = !setOn(k);
+    state[k] = k === 'muted' ? !next : next; save(); paintMute();
+    body.querySelectorAll('[data-k]').forEach((x) => { x.setAttribute('aria-checked', String(setOn(x.dataset.k))); if (x.dataset.k === 'amb') x.disabled = state.muted; });
     if (k === 'muted' && !state.muted) sfx.chime();
     if (k === 'haptic' && state.haptic) sfx.buzz([15, 40, 15]);
+    SET_HOOKS[k]?.(next, body);
   });
 }
 mute.addEventListener('click', openSound);
 paintMute();
 initTransition(sfx);
+// 真實體驗感：時間光線（1）、煙與熱氣（8）
+const light = initLight({ wrap: $('#sceneWrap'), before: $('#fx'), enabled: () => state.fxLight !== false });
+const haze = initHaze({ wrap: $('#sceneWrap'), before: $('#fx'), enabled: () => state.fxSmoke !== false, reduced: REDUCED_MOTION });
+SET_HOOKS.fxLight = () => light.paint();
+SET_HOOKS.fxSmoke = () => haze.sync();
 sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && session.incenseUntil > Date.now() });
 
 // 一進來的招呼
@@ -1396,6 +1416,7 @@ function greet() {
 if (state.lastCheckin !== dayKey()) say(`歡迎來參拜${state.name !== '香客' ? '，' + esc(state.name) : ''}。先拿打火機點燭、點香，再抽籤，拜完可以去燒金紙。供桌下的橘貓虎爺也在等你摸摸祂。${isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : ''}`);
 else say('又見面了。今天想問什麼？擲筊可以隨時問神明。');
 const fl = festMod.greetLine(); if (fl) say(`${$('#sayText').innerHTML}<br>${fl}`);
+const tl = timeLine(light.phase()); if (tl && !fl) say(`${$('#sayText').innerHTML}<br>${tl}`);
 }
 
 /* ---------- 全廟地圖 ---------- */
