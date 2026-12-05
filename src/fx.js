@@ -43,6 +43,7 @@ export function emit(type, x, y, o = {}) {
     case 'text': Object.assign(p, { vy: -22, life: 1.8, size: 15, ...o }); break;
     case 'ring': Object.assign(p, { life: .9, ...o }); break;
     case 'glow': Object.assign(p, { life: 1.2, ...o }); break;
+    case 'ash': Object.assign(p, { vx: (Math.random() - .5) * 4, vy: 5 + Math.random() * 6, life: 1.6, size: .9 + Math.random() * .7, ...o }); break;
     case 'drop': Object.assign(p, { vx: -8 - Math.random() * 14, vy: 10 + Math.random() * 20, life: .7, size: 1.6 + Math.random() * 1.2 }); break;
   }
   parts.push(p);
@@ -89,6 +90,7 @@ function loop(now) {
       case 'spark': p.vy += 60 * dt; g.globalAlpha = 1 - k; g.fillStyle = '#FFD86B'; g.beginPath(); g.arc(0, 0, p.size, 0, Math.PI * 2); g.fill(); break;
       case 'ring': g.globalAlpha = .9 * (1 - k); g.strokeStyle = '#FFE08A'; g.lineWidth = 3 * (1 - k) + .5; g.beginPath(); g.arc(0, 0, p.size + k * p.size * 4.5, 0, Math.PI * 2); g.stroke(); break;
       case 'glow': { const r = p.size * (.6 + .4 * Math.sin(Math.min(1, k * 1.4) * Math.PI / 2)), gr = g.createRadialGradient(0, 0, 0, 0, 0, r); const a = Math.sin(Math.PI * Math.min(1, k * 1.25)) * .75; gr.addColorStop(0, `rgba(255,236,160,${a})`); gr.addColorStop(.5, `rgba(255,200,90,${a * .45})`); gr.addColorStop(1, 'rgba(255,200,90,0)'); g.globalAlpha = 1; g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); break; }
+      case 'ash': p.vx += Math.sin(p.age * 5 + p.size * 9) * 10 * dt; g.globalAlpha = .85 * (1 - k * k); g.fillStyle = '#9C948C'; g.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * .7); break;
       case 'heart': g.globalAlpha = 1 - k * k; g.fillStyle = '#FF7FA0'; heart(p.size); break;
       case 'drop': p.vy += 260 * dt; g.globalAlpha = .9 * (1 - k * k); g.fillStyle = p.color || '#9FD8FF'; g.beginPath(); g.ellipse(0, 0, p.size * .75, p.size * 1.3, 0, 0, Math.PI * 2); g.fill(); break;
       case 'fish': p.vy += 120 * dt; g.globalAlpha = 1 - k * k; g.rotate(Math.sin(p.age * 8) * .3); g.fillStyle = '#E6B85C'; fish(p.size); break;
