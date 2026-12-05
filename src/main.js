@@ -151,7 +151,7 @@ const fest = L && !L.leap ? FESTS.find(([m, a, b]) => L.mon === m && L.day >= a 
 let festive = !!fest;
 // 每座殿：背景、人偶跪的高度（拜墊）、香爐的上下位移。點燭、上香、擲筊、抽籤共用同一套。
 const HALLS = {
-  main: { name: '正殿', god: '媽祖', face: godMazu, bg: hallBg, fest: hallFest, base: 536, burnerDy: 0 },
+  main: { name: '正殿', god: '媽祖', face: godMazu, bg: hallBg, fest: hallFest, base: 545, burnerDy: 14, noZoom: true }, // 新背景（媽祖＋千里眼順風耳）照月老閣的近景構圖，不放大；拜墊畫在背景上，人跪的高度 545
   cai: { name: '財神聚寶閣', god: '財神', face: godCai, bg: caiBg, fest: caiFest, base: 536, burnerDy: 0 },
   yue: { name: '月老閣', god: '月老', face: godYue, bg: yueBg, fest: yueFest, base: 593, burnerDy: 14 },
   tudi: { name: '福德祠', god: '土地公', face: godTudi, bg: tudiBg, fest: tudiFest, base: 536, burnerDy: 0 },
@@ -161,7 +161,7 @@ const HALLS = {
   gy: { name: '觀音殿', god: '觀音', face: godGuanyin, bg: gyBg, fest: gyFest, base: 536, burnerDy: 0 },
   gg: { name: '關帝殿', god: '關公', face: godGuan, bg: ggBg, fest: ggFest, base: 536, burnerDy: 0 },
   zs: { name: '註生娘娘殿', god: '註生娘娘', face: godZhu, bg: zsBg, fest: zsFest, base: 536, burnerDy: 0 },
-  ts: { name: '太歲殿', god: '太歲', face: godTai, bg: tsBg, fest: tsFest, base: 536, burnerDy: 0, npcLeftOnly: true },
+  ts: { name: '太歲殿', god: '太歲', face: godTai, bg: tsBg, fest: tsFest, base: 545, burnerDy: 14, noZoom: true, npcLeftOnly: true },
   // 母娘、彌勒的背景照月老閣的構圖生，不用放大
   mu: { name: '瑤池宮', god: '母娘', face: godMu, bg: muBg, fest: muFest, base: 593, burnerDy: 14, noZoom: true },
   ml: { name: '歡喜堂', god: '彌勒', face: godMile, bg: mlBg, fest: mlFest, base: 593, burnerDy: 14, noZoom: true },

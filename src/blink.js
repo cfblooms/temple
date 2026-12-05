@@ -1,7 +1,7 @@
 // 神明眨眼：平日背景上只疊一小塊「閉眼」的眼睛（Gemini 編輯同一尊神像再對齊剪下），每 5～9 秒眨一下
 // 節慶背景構圖不同，不眨。新增一殿：放 assets/blink/<殿>.webp，下面填它在 720×1290 背景上的 [x, y, 寬, 高]
 const IMGS = import.meta.glob('./assets/blink/*.webp', { eager: true, import: 'default' });
-const POS = { ts: [328, 573, 71, 25], mu: [320, 491, 87, 29] };
+const POS = { mu: [320, 491, 87, 29] };
 
 export function initBlink(el) {
   let on = false, timer = 0;
