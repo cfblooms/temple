@@ -487,18 +487,75 @@ const songshen = {
   },
 };
 
-/* ================= 除夕：貼春聯、拉長年菜 ================= */
-const COUPLETS = [
-  { up: '天增歲月人增壽', down: '春滿乾坤福滿門', top: '四季平安' },
-  { up: '一帆風順年年好', down: '萬事如意步步高', top: '吉星高照' },
-  { up: '春回大地千山秀', down: '日照神州百業興', top: '萬象更新' },
-  { up: '平安二字值千金', down: '和順一門有百福', top: '家和萬事興' },
-];
-const vText = (s, x, y0, step) => [...s].map((c, i) => `<text x="${x}" y="${y0 + i * step}" text-anchor="middle" class="fest-cp">${c}</text>`).join('');
+/* ================= 除夕：選春聯、貼春聯、拉長年菜 ================= */
+// 春聯規矩：上聯最後一字仄聲（三、四聲），下聯最後一字平聲（一、二聲），字數一樣。搞笑版也照這個規矩。
+const COUPLETS = {
+  classic: [
+    { up: '天增歲月人增壽', down: '春滿乾坤福滿門', top: '四季平安' },
+    { up: '一帆風順年年好', down: '萬事如意步步高', top: '吉星高照' },
+    { up: '春回大地千山秀', down: '日照神州百業興', top: '萬象更新' },
+    { up: '和順一門有百福', down: '平安二字值千金', top: '家和萬事興' },
+    { up: '爆竹聲中辭舊歲', down: '梅花香裡報新春', top: '新春大吉' },
+    { up: '年年順景財源廣', down: '歲歲平安福壽多', top: '五福臨門' },
+  ],
+  // 依十二生肖排（鼠＝0）
+  zodiac: [
+    { up: '金鼠迎春添喜氣', down: '紅梅報福到家門', top: '鼠年大吉' },
+    { up: '牛耕沃野千重綠', down: '春到人間萬戶新', top: '牛轉乾坤' },
+    { up: '虎躍龍騰生紫氣', down: '風調雨順兆豐年', top: '虎虎生風' },
+    { up: '玉兔迎春添喜氣', down: '金蟾送福到家門', top: '兔年大吉' },
+    { up: '龍騰盛世千家樂', down: '春滿神州萬象新', top: '龍年行大運' },
+    { up: '金蛇狂舞春光好', down: '紫燕銜泥喜氣盈', top: '蛇年納福' },
+    { up: '駿馬奔騰迎旭日', down: '春風得意報佳音', top: '馬到成功' },
+    { up: '三陽開泰家家樂', down: '喜氣洋洋處處春', top: '吉祥如意' },
+    { up: '金猴獻瑞春常在', down: '福滿人間笑語多', top: '猴年吉祥' },
+    { up: '金雞報曉春光早', down: '喜鵲登枝福滿門', top: '大吉大利' },
+    { up: '旺犬守門添富貴', down: '春風入戶報平安', top: '狗年旺旺' },
+    { up: '肥豬拱戶家家富', down: '瑞雪迎春歲歲豐', top: '諸事大吉' },
+  ],
+  funny: [
+    { up: '一覺睡到自然醒', down: '數錢數到手抽筋', top: '躺著也贏', tag: '夢想版' },
+    { up: '錢包鼓鼓不嫌重', down: '體重輕輕不用愁', top: '財富自由', tag: '減肥版' },
+    { up: '上班摸魚沒人看', down: '下班準時就回家', top: '準時下班', tag: '社畜版' },
+    { up: '年終獎金領到手', down: '爸媽不催我結婚', top: '耳根清淨', tag: '圍爐版' },
+    { up: '親戚問薪我不怕', down: '紅包加碼我先收', top: '過年快樂', tag: '過年版' },
+    { up: '天天吃飽不會胖', down: '月月領錢不用還', top: '吃貨萬歲', tag: '吃貨版' },
+    { up: '發票張張中千萬', down: '股票檔檔漲不停', top: '一夜致富', tag: '發財版' },
+    { up: '手機滿電網路快', down: '抽卡必出不用肝', top: '滿格人生', tag: '玩家版' },
+    { up: '貓咪狗狗都健壯', down: '鏟屎人生也風光', top: '毛孩平安', tag: '毛孩版' },
+  ],
+};
+const ZOD = '鼠牛虎兔龍蛇馬羊猴雞狗豬';
+// 除夕迎接的是下一個農曆年
+function newYearZ() {
+  let y = new Date().getFullYear();
+  try {
+    const p = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { year: 'numeric' }).formatToParts(new Date());
+    const ry = p.find((x) => x.type === 'relatedYear'); if (ry) y = +ry.value;
+  } catch { /* 用西元年 */ }
+  return { y: y + 1, z: (((y + 1 - 4) % 12) + 12) % 12 };
+}
+const vText = (s, x, y0, step, size) => [...s].map((c, i) => `<text x="${x}" y="${y0 + i * step}" text-anchor="middle" class="fest-cp"${size ? ` style="font-size:${size}px"` : ''}>${c}</text>`).join('');
+const hText = (s, cx, y, step, size) => [...s].map((c, i, a) => `<text x="${cx + (i - (a.length - 1) / 2) * step}" y="${y}" text-anchor="middle" class="fest-cp"${size ? ` style="font-size:${size}px"` : ''}>${c}</text>`).join('');
+// 紅紙：灑金、金邊、上下微微捲起的陰影（有圖就用圖）
+let paperN = 0;
+function redPaper(w, h, key) {
+  if (hasArt(key)) return `<image href="${artUrl(key)}" x="${-w / 2 - 3}" y="${-h / 2 - 3}" width="${w + 6}" height="${h + 6}" preserveAspectRatio="none"/>`;
+  const id = `rp${paperN++}`;
+  const fl = Array.from({ length: Math.round(w * h / 260) }, (_, i) => {
+    const a = Math.sin(i * 12.9898 + w) * 43758.5453, b = Math.sin(i * 78.233 + h) * 12345.678;
+    return `<circle cx="${((a - Math.floor(a)) - .5) * (w - 6)}" cy="${((b - Math.floor(b)) - .5) * (h - 6)}" r="${.5 + (i % 3) * .35}" fill="#F7D36A" opacity="${.45 + (i % 4) * .12}"/>`;
+  }).join('');
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EE5248"/><stop offset=".55" stop-color="#D8352E"/><stop offset="1" stop-color="#B8261F"/></linearGradient></defs>
+    <rect x="${-w / 2 + 2}" y="${-h / 2 + 3}" width="${w}" height="${h}" fill="#3A0A06" opacity=".28"/>
+    <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="url(#${id})"/>
+    ${fl}
+    <rect x="${-w / 2 + 3}" y="${-h / 2 + 3}" width="${w - 6}" height="${h - 6}" fill="none" stroke="#F3C64A" stroke-width="1.3" opacity=".9"/>
+    <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${Math.min(5, h * .08)}" fill="#FFF" opacity=".16"/>`;
+}
 
 const chuxi = {
   play(st, o) {
-    const cp = pick(COUPLETS);
     const SLOT = {
       up: { at: [298, 350], w: 36, h: 236, name: '上聯' },   // 面對大門的右手邊
       down: { at: [62, 350], w: 36, h: 236, name: '下聯' },
@@ -507,119 +564,249 @@ const chuxi = {
     };
     const REST = { top: [70, 528], up: [146, 520], down: [214, 520], fu: [292, 528] };
     const restScale = { top: .42, up: .36, down: .36, fu: .6 };
-    const paper = (k) => {
-      const s = SLOT[k];
-      if (k === 'fu') return `<g><rect x="-30" y="-30" width="60" height="60" fill="#E0443E" stroke="#B02A22" stroke-width="2" transform="rotate(45)"/><text id="fuTxt" y="12" text-anchor="middle" class="fest-fu">福</text></g>`;
-      if (k === 'top') return `<rect x="${-s.w / 2}" y="${-s.h / 2}" width="${s.w}" height="${s.h}" fill="#E0443E" stroke="#B02A22" stroke-width="2"/>${[...cp.top].map((c, i, a) => `<text x="${(i - (a.length - 1) / 2) * 30}" y="9" text-anchor="middle" class="fest-cp">${c}</text>`).join('')}`;
-      return `<rect x="${-s.w / 2}" y="${-s.h / 2}" width="${s.w}" height="${s.h}" fill="#E0443E" stroke="#B02A22" stroke-width="2"/>${vText(cp[k], 0, -s.h / 2 + 28, 31)}`;
-    };
-    let placed = new Set(), held = null, pos = [0, 0], fuFlip = false, phase = 'paste';
-    st.set(`${backdrop('chuxi', { wall: ['#D8CFC4', '#B9AFA4'], table: 645, extra: `
+    const door = backdrop('chuxi', { wall: ['#D8CFC4', '#B9AFA4'], table: 645, extra: `
       <rect x="20" y="60" width="320" height="520" fill="#8A5A3A"/><rect x="40" y="80" width="280" height="500" fill="#6E4128"/>
       <rect x="96" y="150" width="84" height="410" fill="#B8302A" stroke="#7A1E1A" stroke-width="3"/><rect x="180" y="150" width="84" height="410" fill="#B8302A" stroke="#7A1E1A" stroke-width="3"/>
       ${[0, 1, 2, 3, 4].map((r) => [0, 1, 2].map((c) => `<circle cx="${110 + c * 28}" cy="${200 + r * 70}" r="5" fill="#F3C64A"/><circle cx="${194 + c * 28}" cy="${200 + r * 70}" r="5" fill="#F3C64A"/>`).join('')).join('')}
       <circle cx="168" cy="370" r="9" fill="none" stroke="#F3C64A" stroke-width="3"/><circle cx="192" cy="370" r="9" fill="none" stroke="#F3C64A" stroke-width="3"/>
-      <rect x="0" y="580" width="360" height="65" fill="#9C8C7A"/>` })}
+      <rect x="0" y="580" width="360" height="65" fill="#9C8C7A"/>` });
+    let cp = null, placed = new Set(), held = null, pos = [0, 0], fuFlip = false, phase = 'pick';
+    const FU_ART = hasArt('cx-fu'); // 圖上的福字本來就是倒的：一開始轉正，倒貼時再轉回去
+
+    /* ---------- 選春聯：傳統／生肖／搞笑，每次看三副 ---------- */
+    const NY = newYearZ(), myZ = o.state?.ts?.z ?? -1;
+    const zodList = [...new Set([NY.z, myZ, ...Array.from({ length: 12 }, (_, i) => (NY.z + i) % 12)].filter((z) => z >= 0))]
+      .map((z) => ({ ...COUPLETS.zodiac[z], tag: z === NY.z ? `${ZOD[z]}年（${NY.y}）` : z === myZ ? `你屬${ZOD[z]}` : `屬${ZOD[z]}` }));
+    const LISTS = { classic: COUPLETS.classic.map((c) => ({ ...c, tag: '傳統' })), zodiac: zodList, funny: COUPLETS.funny };
+    const CAT_NAME = { classic: '傳統', zodiac: '生肖', funny: '搞笑' };
+    let cat = 'zodiac', page = 0;
+    const card = (c, cx, i) => {
+      const y0 = 214, W = 104, H = 214;
+      return `<g id="card${i}" class="fest-hit" data-i="${i}" style="cursor:pointer">
+        <rect x="${cx - W / 2 + 2}" y="${y0 + 4}" width="${W}" height="${H}" rx="10" fill="#000" opacity=".3"/>
+        <rect x="${cx - W / 2}" y="${y0}" width="${W}" height="${H}" rx="10" fill="#FFF6E4" stroke="#F3C64A" stroke-width="2.5"/>
+        <g transform="translate(${cx} ${y0 + 22})">${redPaper(84, 22, 'cx-hengpi')}${hText(c.top, 0, 5, c.top.length > 4 ? 15 : 18, 13)}</g>
+        <g transform="translate(${cx + 28} ${y0 + 116})">${redPaper(22, 146, 'cx-couplet')}${vText(c.up, 0, -51, 19, 14)}</g>
+        <g transform="translate(${cx - 28} ${y0 + 116})">${redPaper(22, 146, 'cx-couplet')}${vText(c.down, 0, -51, 19, 14)}</g>
+        <g transform="translate(${cx} ${y0 + 112}) rotate(45)"><rect x="-11" y="-11" width="22" height="22" fill="#D8352E" stroke="#F3C64A" stroke-width="1"/></g>
+        <text x="${cx}" y="${y0 + 117}" text-anchor="middle" class="fest-cp" style="font-size:13px">福</text>
+        <text x="${cx}" y="${y0 + H + 22}" text-anchor="middle" class="fest-sign cx-tag">${c.tag || ''}</text>
+      </g>`;
+    };
+    function showPick() {
+      const L = LISTS[cat], n = Math.ceil(L.length / 3); page %= n;
+      const three = L.slice(page * 3, page * 3 + 3);
+      st.set(`${door}<rect width="360" height="645" fill="#1A0804" opacity=".62"/>
+        <text x="180" y="190" text-anchor="middle" class="fest-sign cx-title">挑一副春聯</text>
+        ${three.map((c, i) => card(c, 64 + i * 116, i)).join('')}`);
+      three.forEach((c, i) => st.$('#card' + i).addEventListener('click', () => { st.sfx.pop(); paste(c); }));
+      st.buttons([...Object.keys(CAT_NAME).map((k) => ({ label: CAT_NAME[k], primary: k === cat, on: () => { cat = k; page = 0; st.sfx.pop(); showPick(); } })),
+        ...(n > 1 ? [{ label: '換一批', on: () => { page++; st.sfx.pop(); showPick(); } }] : [])]);
+    }
+    st.progress(0, 5);
+    showPick();
+    st.say(`除夕要貼春聯！先挑一副：<b>生肖</b>有今年${ZOD[NY.z]}年的${myZ >= 0 ? `、也有你屬${ZOD[myZ]}的` : ''}，還有傳統的和<b>搞笑</b>的。點一副就開始貼。`, 'temple');
+
+    /* ---------- 貼春聯 ---------- */
+    function paper(k) {
+      const s = SLOT[k];
+      if (k === 'fu') {
+        if (FU_ART) return `<g id="fuTxt" transform="rotate(180)"><image href="${artUrl('cx-fu')}" x="-46" y="-46" width="92" height="92"/></g>`;
+        return `<g transform="rotate(45)">${redPaper(60, 60, '')}</g><text id="fuTxt" y="12" text-anchor="middle" class="fest-fu">福</text>`;
+      }
+      if (k === 'top') return `${redPaper(s.w, s.h, 'cx-hengpi')}${hText(cp.top, 0, 9, cp.top.length > 4 ? 26 : 30, cp.top.length > 4 ? 20 : 22)}`;
+      return `${redPaper(s.w, s.h, 'cx-couplet')}${vText(cp[k], 0, -s.h / 2 + 28, 31)}`;
+    }
+    function paste(chosen) {
+      cp = chosen; phase = 'paste';
+      st.set(`${door}
       ${Object.entries(SLOT).map(([k, s]) => `<rect id="slot-${k}" x="${s.at[0] - s.w / 2}" y="${s.at[1] - s.h / 2}" width="${s.w}" height="${s.h}" fill="none" stroke="#FFF4D8" stroke-width="2.5" stroke-dasharray="7 6" opacity=".75" ${k === 'fu' ? `transform="rotate(45 ${s.at[0]} ${s.at[1]})"` : ''}/>`).join('')}
       ${Object.keys(SLOT).map((k) => `<g id="p-${k}" class="fest-hit" data-k="${k}" filter="url(#fToy)">${paper(k)}</g>`).join('')}`);
-    const els = Object.fromEntries(Object.keys(SLOT).map((k) => [k, st.$('#p-' + k)]));
-    for (const k in els) place(els[k], ...REST[k], restScale[k]);
-    st.progress(0, 5);
-    st.say(`除夕貼春聯！按住紅紙拖到門上虛線的位置。<b>上聯貼右邊、下聯貼左邊</b>（面對大門看），橫批在上面，福字貼門中間。`, 'temple');
-    for (const k in els) {
-      st.hold(els[k], {
-        magnet: () => (phase === 'paste' && held === k ? [...SLOT[k].at, 60] : null),
-        onStart() { if (phase !== 'paste' || placed.has(k)) return; held = k; st.zoom(SLOT[k].at[0], Math.max(SLOT[k].at[1], 260), 280); },
-        onMove(x, y) { if (held !== k) return; pos = [x, y]; place(els[k], x, y, k === 'fu' ? .9 : .7); },
-        onUp() {
-          if (held !== k) { if (phase === 'fu' && k === 'fu') flip(); return; }
-          held = null; st.reset();
-          if (D(pos, SLOT[k].at) < 34) {
-            placed.add(k); flyTo(st, els[k], pos, SLOT[k].at, 200, .8, 1);
-            st.$('#slot-' + k).setAttribute('opacity', '0'); st.sfx.pop(); st.burst('star', ...SLOT[k].at, 8);
-            st.progress(placed.size, 5);
-            if (placed.size === 4) allUp();
-            else st.say(`${SLOT[k].name}貼好了。還有 ${4 - placed.size} 張。`, 'temple');
-          } else {
-            const near = Object.entries(SLOT).find(([kk, s]) => kk !== k && D(pos, s.at) < 60);
-            if (near && (k === 'up' || k === 'down')) st.say(`這張是<b>${SLOT[k].name}</b>，要貼${k === 'up' ? '右' : '左'}邊喔（面對大門看）。上聯最後一個字是仄聲，下聯最後一個字是平聲。`, 'temple');
-            flyTo(st, els[k], pos, REST[k], 320, .7, restScale[k]);
-          }
-        },
-      });
+      const els = Object.fromEntries(Object.keys(SLOT).map((k) => [k, st.$('#p-' + k)]));
+      for (const k in els) place(els[k], ...REST[k], restScale[k]);
+      st.say(`你選了「<b>${cp.top}</b>」。按住紅紙拖到門上虛線的位置。<b>上聯「${cp.up}」貼右邊</b>、下聯貼左邊（面對大門看），橫批在上面，福字貼門中間。`, 'temple');
+      for (const k in els) {
+        st.hold(els[k], {
+          magnet: () => (phase === 'paste' && held === k ? [...SLOT[k].at, 60] : null),
+          onStart() { if (phase !== 'paste' || placed.has(k)) return; held = k; st.zoom(SLOT[k].at[0], Math.max(SLOT[k].at[1], 260), 280); },
+          onMove(x, y) { if (held !== k) return; pos = [x, y]; place(els[k], x, y, k === 'fu' ? .9 : .7); },
+          onUp() {
+            if (held !== k) { if (phase === 'fu' && k === 'fu') flip(); return; }
+            held = null; st.reset();
+            if (D(pos, SLOT[k].at) < 34) {
+              placed.add(k); flyTo(st, els[k], pos, SLOT[k].at, 200, .8, 1);
+              st.$('#slot-' + k).setAttribute('opacity', '0'); st.sfx.pop(); st.burst('star', ...SLOT[k].at, 8);
+              st.progress(placed.size, 5);
+              if (placed.size === 4) allUp();
+              else st.say(`${SLOT[k].name}貼好了。還有 ${4 - placed.size} 張。`, 'temple');
+            } else {
+              const near = Object.entries(SLOT).find(([kk, s]) => kk !== k && D(pos, s.at) < 60);
+              if (near && (k === 'up' || k === 'down')) st.say(`這張是<b>${SLOT[k].name}</b>，要貼${k === 'up' ? '右' : '左'}邊喔（面對大門看）。上聯最後一個字是仄聲，下聯最後一個字是平聲。`, 'temple');
+              flyTo(st, els[k], pos, REST[k], 320, .7, restScale[k]);
+            }
+          },
+        });
+      }
+      st.buttons([{ label: '幫我貼好', on: () => { for (const k in els) if (!placed.has(k)) { placed.add(k); place(els[k], ...SLOT[k].at); st.$('#slot-' + k).setAttribute('opacity', '0'); } st.progress(4, 5); allUp(); } },
+        { label: '重選春聯', on: () => { placed = new Set(); phase = 'pick'; showPick(); } }]);
     }
-    st.buttons([{ label: '幫我貼好', on: () => { for (const k in els) if (!placed.has(k)) { placed.add(k); place(els[k], ...SLOT[k].at); st.$('#slot-' + k).setAttribute('opacity', '0'); } st.progress(4, 5); allUp(); } }]);
     function flip() {
       fuFlip = !fuFlip; st.sfx.pop();
-      st.$('#fuTxt').setAttribute('transform', fuFlip ? 'rotate(180 0 -2)' : '');
+      const t = st.$('#fuTxt');
+      if (FU_ART) t.setAttribute('transform', fuFlip ? '' : 'rotate(180)');
+      else t.setAttribute('transform', fuFlip ? 'rotate(180 0 -2)' : '');
       st.say(fuFlip ? '福字倒過來，「福<b>到</b>了」！大門正門也有人習慣正貼，都可以。' : '換回正貼。', 'temple');
     }
     function allUp() {
       phase = 'fu';
       st.burst('paper', 180, 300, 30, () => ({ vy: rand(-140, -60), vx: rand(-80, 80), g: 160, life: 1.6, color: pick(['#E0443E', '#F3C64A']) })); st.sfx.chime();
-      st.say('春聯貼好了，門口喜氣洋洋。<b>點福字</b>可以倒過來貼。好了就按「圍爐」。', 'temple');
+      st.say(`「${cp.top}」貼好了，門口喜氣洋洋。<b>點福字</b>可以倒過來貼。好了就按「圍爐」。`, 'temple');
       st.buttons([{ label: '倒貼福字', on: flip }, { label: '圍爐', primary: true, on: dinner }]);
     }
-    // 圍爐：長年菜用筷子往上拉，越長越長壽
+
+    /* ---------- 圍爐：用筷子把一整根長年菜（芥菜）從湯裡夾起來，越拉越長壽 ---------- */
     function dinner() {
       if (phase === 'veg' || phase === 'end') return;
       phase = 'veg'; st.buttons([]); st.reset(0);
       // 背景圖的圓桌：桌面橢圓中心 (178, 418)，後緣 y≈385、前緣 y≈450。年菜擺在桌上，長年菜在正前方
       const hasBg = hasArt('bg-chuxi-dinner');
       const BOWL = hasBg ? [180, 452] : [180, 548];
-      let top = BOWL[1] - 40, tx = 180, lastY = null;
+      const B0 = [BOWL[0], BOWL[1] - 58]; // 湯面
+      const TOP = 132; // 拉到這裡就算完成（招牌下面）
+      let top = B0[1] - 34, tx = 180, vx = 0, lastX = 180;
       const DISHES = hasBg ? [[bzFishUrl, 100, 404, 96, 48, '年年有餘'], [bzChickenUrl, 262, 404, 90, 53, '全雞'], [bzFotiaoUrl, 56, 446, 78, 58, '佛跳牆'], [bzKongUrl, 304, 446, 84, 46, '控肉']] : [];
+      // 湯面上捲成一圈的菜葉
+      const coil = [[-20, -1, 18, -14], [0, 2, 20, 10], [20, -1, 17, 160], [-8, -4, 14, 200], [12, 3, 13, 30]].map(([dx, dy, s, r]) =>
+        `<path d="M${-s} 0 q${s * .3} ${-s * .55} ${s} ${-s * .42} q${s * .7} ${s * .1} ${s} ${s * .42} q${-s * .45} ${s * .45} ${-s} ${s * .3} q${-s * .55} ${-s * .05} ${-s} ${-s * .3}z" transform="translate(${dx} ${dy}) rotate(${r}) scale(1 .42)" fill="${r % 20 ? '#3C7A2C' : '#2F6624'}" stroke="#24521C" stroke-width="1.6"/>`).join('');
       st.set(`${backdrop('chuxi-dinner', { wall: ['#5A2A20', '#3A1A14'], table: 330, tableColor: ['#B8302A', '#8A2420'], extra: `<ellipse cx="180" cy="470" rx="200" ry="120" fill="#C8463A"/>${[[60, 400, '#F3C64A'], [300, 400, '#E8A06A'], [70, 560, '#9AC46A'], [300, 560, '#F2E2C0']].map(([x, y, c]) => `<g transform="translate(${x} ${y})"><ellipse rx="42" ry="16" fill="#FFF"/><ellipse rx="32" ry="10" fill="${c}"/></g>`).join('')}` })}
-        <defs><linearGradient id="vegStem" x1="0" x2="1"><stop offset="0" stop-color="#9ACB6A"/><stop offset=".5" stop-color="#D8EFA8"/><stop offset="1" stop-color="#7AB04E"/></linearGradient>
-          <linearGradient id="chopG" x1="0" x2="1"><stop offset="0" stop-color="#8A1A14"/><stop offset=".5" stop-color="#D8443A"/><stop offset="1" stop-color="#7A1410"/></linearGradient></defs>
+        <defs>
+          <linearGradient id="cxBlade" x1="0" x2="1"><stop offset="0" stop-color="#245A1E"/><stop offset=".45" stop-color="#3F8A30"/><stop offset=".6" stop-color="#4E9A3A"/><stop offset="1" stop-color="#25601F"/></linearGradient>
+          <linearGradient id="cxRib" x1="0" x2="1"><stop offset="0" stop-color="#9FCB72"/><stop offset=".5" stop-color="#E2F3BE"/><stop offset="1" stop-color="#8CBE60"/></linearGradient>
+          <linearGradient id="chopG" x1="0" x2="1"><stop offset="0" stop-color="#8A1A14"/><stop offset=".5" stop-color="#D8443A"/><stop offset="1" stop-color="#7A1410"/></linearGradient>
+          <radialGradient id="cxSoup"><stop offset="0" stop-color="#F4D58A"/><stop offset=".8" stop-color="#D9A94E"/><stop offset="1" stop-color="#B9842E"/></radialGradient>
+        </defs>
         ${DISHES.map(([url, x, y, w, h]) => `<g transform="translate(${x} ${y})">${sitImg(url, w, h, .4)}</g>`).join('')}
         <g transform="translate(${BOWL[0]} ${BOWL[1]})">${sitArt('dz-bowl', 104, 76, bowl, .42)}</g>
-        <ellipse cx="${BOWL[0]}" cy="${BOWL[1] - 60}" rx="36" ry="8" fill="#5E9A3A"/>
-        ${[-22, -8, 8, 22].map((dx, i) => `<ellipse cx="${BOWL[0] + dx}" cy="${BOWL[1] - 63 + (i % 2) * 3}" rx="13" ry="5" fill="${i % 2 ? '#7EBE52' : '#5A9A38'}" transform="rotate(${dx} ${BOWL[0] + dx} ${BOWL[1] - 63})"/>`).join('')}
-        <path id="vegS" fill="none" stroke="#4E8A30" stroke-width="10" stroke-linecap="round"/>
-        <path id="veg" fill="none" stroke="url(#vegStem)" stroke-width="7" stroke-linecap="round"/>
-        <g id="leaves"></g>
-        <g id="chop" filter="url(#fToy)"><path d="M-5 0 L-11 -96 M5 0 L11 -96" stroke="url(#chopG)" stroke-width="5.5" stroke-linecap="round"/><path d="M-10.3 -84 L-11 -96 M10.3 -84 L11 -96" stroke="#F3C64A" stroke-width="6" stroke-linecap="round"/></g>
-        <g transform="translate(180 74)"><rect x="-62" y="-24" width="124" height="42" rx="8" fill="#B8302A" stroke="#F3C64A" stroke-width="2"/><text y="8" text-anchor="middle" class="fest-sign" style="font-size:24px">長年菜</text></g>`);
-      const veg = st.$('#veg'), vegS = st.$('#vegS'), leaves = st.$('#leaves'), chop = st.$('#chop');
-      const B0 = [BOWL[0], BOWL[1] - 60];
-      // 一整根芥菜：莖從碗裡被筷子拉上來，兩邊交錯長出皺皺的葉子
-      const leaf = (x, y, side, sz) => `<path d="M${x} ${y} q${side * sz * .5} ${-sz * .55} ${side * sz * 1.25} ${-sz * .2} q${-side * sz * .1} ${sz * .5} ${-side * sz * .55} ${sz * .62} q${-side * sz * .35} ${sz * .05} ${-side * sz * .7} ${-sz * .42}z" fill="${side > 0 ? '#5FA83E' : '#4E9632'}" stroke="#3A7A26" stroke-width="1"/><path d="M${x} ${y} q${side * sz * .5} ${-sz * .25} ${side * sz * 1.05} ${-sz * .18}" stroke="#CFE9A0" stroke-width="1.2" fill="none"/>`;
+        <ellipse cx="${B0[0]}" cy="${B0[1]}" rx="37" ry="8.5" fill="url(#cxSoup)"/>
+        <g transform="translate(${B0[0]} ${B0[1]})">${coil}</g>
+        <ellipse cx="${B0[0] - 14}" cy="${B0[1] - 2}" rx="6" ry="1.6" fill="#FFF6D0" opacity=".7"/><ellipse cx="${B0[0] + 22}" cy="${B0[1] + 3}" rx="4" ry="1.2" fill="#FFF6D0" opacity=".6"/>
+        <g id="steam" opacity=".55">${[-20, 0, 20].map((dx, i) => `<path d="M${B0[0] + dx} ${B0[1] - 6} q-8 -14 0 -26 q8 -12 0 -26" fill="none" stroke="#FFF" stroke-width="4" stroke-linecap="round"><animate attributeName="opacity" values="0;.8;0" dur="2.6s" begin="${i * .8}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -18" dur="2.6s" begin="${i * .8}s" repeatCount="indefinite"/></path>`).join('')}</g>
+        <ellipse id="ripple" cx="${B0[0]}" cy="${B0[1]}" rx="8" ry="2.2" fill="none" stroke="#FFF3C8" stroke-width="1.4" opacity=".8"/>
+        <g id="vegG"></g>
+        <g id="drops"></g>
+        <g id="chop" filter="url(#fToy)"><path d="M-4 2 L-13 -96 M4 2 L13 -96" stroke="url(#chopG)" stroke-width="5.5" stroke-linecap="round"/><path d="M-11.9 -84 L-13 -96 M11.9 -84 L13 -96" stroke="#F3C64A" stroke-width="6" stroke-linecap="round"/></g>
+        <g transform="translate(180 74)"><rect x="-70" y="-26" width="140" height="46" rx="8" fill="#B8302A" stroke="#F3C64A" stroke-width="2"/><text y="8" text-anchor="middle" class="fest-sign" style="font-size:24px">長年菜</text></g>
+        <g transform="translate(180 116)"><rect x="-52" y="-14" width="104" height="24" rx="12" fill="#2A0E08" opacity=".55"/><text id="age" y="4" text-anchor="middle" class="fest-sign" style="font-size:14px;fill:#FFE08A">長命 0 歲</text></g>`);
+      const vegG = st.$('#vegG'), chop = st.$('#chop'), ageEl = st.$('#age'), drops = st.$('#drops');
+      const f1 = (v) => v.toFixed(1);
+      // 封閉的平滑曲線（Catmull-Rom），葉子邊緣圓圓皺皺，不會尖尖的
+      const smooth = (P) => {
+        const n = P.length, g = (i) => P[(i + n) % n];
+        let d = `M${f1(P[0][0])} ${f1(P[0][1])}`;
+        for (let i = 0; i < n; i++) {
+          const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+          d += `C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
+        }
+        return d + 'Z';
+      };
+      // 一整根煮軟的芥菜：中間淡綠的粗莖（菜梗），兩側深綠、皺皺的葉片，從湯裡垂下來掛在筷子上
+      // 有 Gemini 圖（fest/cx-veg.webp：一整根長年菜直直垂下，最上面是筷子夾的地方）就用圖：
+      // 圖跟著筷子往上走，湯面以下用 clipPath 切掉，看起來像從湯裡被拉出來
+      const VEG_ART = hasArt('cx-veg'), VH = B0[1] - TOP + 46, VW = VH / 4.5;
+      if (VEG_ART) vegG.insertAdjacentHTML('beforebegin', `<clipPath id="cxClip"><rect x="0" y="0" width="360" height="${B0[1] + 2}"/></clipPath>`);
       const draw = () => {
-        const mx = (B0[0] + tx) / 2 + Math.sin(top / 40) * 12, my = (B0[1] + top) / 2;
-        const d = `M${B0[0]} ${B0[1]} Q${mx.toFixed(1)} ${my.toFixed(1)} ${tx.toFixed(1)} ${top.toFixed(1)}`;
-        veg.setAttribute('d', d); vegS.setAttribute('d', d);
-        const n = Math.floor((B0[1] - top) / 26);
-        leaves.innerHTML = Array.from({ length: n }, (_, i) => {
-          const k = (i + .6) / Math.max(1, n + .4), u = 1 - k;
-          const x = u * u * B0[0] + 2 * u * k * mx + k * k * tx, y = u * u * B0[1] + 2 * u * k * my + k * k * top;
-          return leaf(x, y, i % 2 ? 1 : -1, 32 - k * 9);
-        }).join('');
+        const len = B0[1] - top;
+        if (VEG_ART) {
+          vegG.innerHTML = `<g clip-path="url(#cxClip)"><g transform="rotate(${f1(clamp(-vx * 1.6, -10, 10))} ${f1(tx)} ${f1(top)})"><image href="${artUrl('cx-veg')}" x="${f1(tx - VW / 2)}" y="${f1(top - 8)}" width="${f1(VW)}" height="${f1(VH)}" preserveAspectRatio="xMidYMin meet"/></g></g>`;
+          place(chop, tx, top);
+          ageEl.textContent = `長命 ${Math.round(clamp((B0[1] - 34 - top) / (B0[1] - 34 - TOP), 0, 1) * 100)} 歲`;
+          return;
+        }
+        // 三次曲線：湯面往上、筷子往下垂，手左右晃時菜身會甩成 S 形
+        const P1 = [B0[0] - vx * 1.5 + Math.sin(top / 31) * 6, B0[1] - len * .35];
+        const P2 = [tx - vx * 3.2 + Math.sin(top / 23) * 9, top + len * .4];
+        const N = Math.max(14, Math.round(len / 4));
+        const C = [];
+        for (let i = 0; i <= N; i++) {
+          const k = i / N, u = 1 - k; // k=0 湯面，k=1 筷子
+          const x = u * u * u * B0[0] + 3 * u * u * k * P1[0] + 3 * u * k * k * P2[0] + k * k * k * tx;
+          const y = u * u * u * B0[1] + 3 * u * u * k * P1[1] + 3 * u * k * k * P2[1] + k * k * k * top;
+          const dx = 3 * u * u * (P1[0] - B0[0]) + 6 * u * k * (P2[0] - P1[0]) + 3 * k * k * (tx - P2[0]);
+          const dy = 3 * u * u * (P1[1] - B0[1]) + 6 * u * k * (P2[1] - P1[1]) + 3 * k * k * (top - P2[1]);
+          const m = Math.hypot(dx, dy) || 1;
+          C.push([x, y, -dy / m, dx / m, len * k]);
+        }
+        // 菜梗兩側的薄葉片（窄，連起一片片葉子）
+        const thin = (sd) => C.map(([x, y, nx, ny, s], i) => { const w = (5 + Math.sin(s / 5) * 1.6) * Math.min(1, i / 3 + .3); return [x + nx * w * sd, y + ny * w * sd]; });
+        const Lb = thin(1), Rb = thin(-1).reverse();
+        const blade = [...Lb, ...Rb].map((p, i) => `${i ? 'L' : 'M'}${f1(p[0])} ${f1(p[1])}`).join('') + 'Z';
+        // 一片片皺葉：左右交錯，煮軟了往下垂；邊緣三個波浪
+        const lobes = [];
+        for (let s = 10, j = 0; s < len - 8; s += 15, j++) {
+          const i = Math.min(C.length - 1, Math.round(s / len * N)), [x, y, nx, ny] = C[i];
+          const sd = j % 2 ? 1 : -1, sz = 15 + ((j * 7) % 5) + Math.min(6, s / 30);
+          // 葉尖往外、往下垂（重力）
+          let ax = nx * sd * .85, ay = ny * sd * .85 + .55; const am = Math.hypot(ax, ay); ax /= am; ay /= am;
+          const tipx = x + ax * sz * 1.35, tipy = y + ay * sz * 1.35, px = -ay, py = ax;
+          const e = (f, w, r) => [x + ax * sz * 1.35 * f + px * w * r, y + ay * sz * 1.35 * f + py * w * r];
+          const W = sz * .62, rf = (q) => 1 + Math.sin(q * 2.3 + j * 1.7) * .16;
+          const up = [e(.18, W * .75, rf(1)), e(.42, W, rf(2)), e(.66, W * .95, rf(3)), e(.88, W * .6, rf(4))];
+          const dn = [e(.88, -W * .55, rf(5)), e(.66, -W * .9, rf(6)), e(.42, -W * .95, rf(7)), e(.18, -W * .65, rf(8))];
+          const d = smooth([[x, y], ...up, [tipx, tipy], ...dn]);
+          const shade = ['#3A7530', '#47843A', '#3F7C33', '#4C8C3E'][j % 4];
+          lobes.push(`<path d="${d}" fill="${shade}" stroke="#244E1C" stroke-width="1.2" stroke-linejoin="round"/><path d="M${f1(x)} ${f1(y)} Q${f1(e(.5, W * .15, 1)[0])} ${f1(e(.5, W * .15, 1)[1])} ${f1(e(.85, 0, 1)[0])} ${f1(e(.85, 0, 1)[1])}" stroke="#8DBB66" stroke-width="1.1" fill="none" opacity=".6"/><path d="M${f1(e(.3, W * .45, 1)[0])} ${f1(e(.3, W * .45, 1)[1])} Q${f1(e(.5, W * .6, 1)[0])} ${f1(e(.5, W * .6, 1)[1])} ${f1(e(.65, W * .4, 1)[0])} ${f1(e(.65, W * .4, 1)[1])}" stroke="#FFF" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/>`);
+        }
+        const rib = C.map((p, i) => `${i ? 'L' : 'M'}${f1(p[0])} ${f1(p[1])}`).join('');
+        const [cx0, cy0] = C[C.length - 1];
+        const side = tx >= 180 ? 1 : -1; // 菜尾掛過筷子，垂在另一邊
+        vegG.innerHTML = `
+          <path d="${blade}" fill="#1E4A18" transform="translate(3 4)" opacity=".3"/>
+          ${lobes.filter((_, j) => j % 2).join('')}
+          <path d="${blade}" fill="url(#cxBlade)" stroke="#1D4A16" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="${rib}" fill="none" stroke="#7FAE52" stroke-width="8" stroke-linecap="round"/>
+          <path d="${rib}" fill="none" stroke="url(#cxRib)" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="${rib}" fill="none" stroke="#FFF" stroke-width="1.3" stroke-linecap="round" opacity=".6" transform="translate(-1.3 0)"/>
+          ${lobes.filter((_, j) => !(j % 2)).join('')}
+          <path d="M${f1(cx0 - 8)} ${f1(cy0 + 2)} q${10 * side + 4} -14 ${20 * side} -2 q${6 * side} 8 ${4 * side} 24 q${-8 * side} -6 ${-11 * side} -9 q${-8 * side} -4 ${-13 * side} -13z" fill="#3C8530" stroke="#1D4A16" stroke-width="1.2"/>
+          <path d="M${f1(cx0 - 3)} ${f1(cy0 - 1)} q${9 * side} -7 ${16 * side} 2" fill="none" stroke="#CFE9A0" stroke-width="2" stroke-linecap="round"/>`;
         place(chop, tx, top);
+        const age = Math.round(clamp((B0[1] - 34 - top) / (B0[1] - 34 - TOP), 0, 1) * 100);
+        ageEl.textContent = `長命 ${age} 歲`;
+      };
+      let dropT = 0;
+      const drip = () => { // 湯汁從菜上滴回碗裡
+        if (Date.now() - dropT < 140) return; dropT = Date.now();
+        const y0 = top + (B0[1] - top) * rand(.45, .8), x0 = tx + (B0[0] - tx) * .6 + rand(-10, 10);
+        const d = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        d.setAttribute('rx', '2'); d.setAttribute('ry', '2.8'); d.setAttribute('fill', '#F6DE9A'); d.setAttribute('opacity', '.85');
+        drops.appendChild(d);
+        st.tween(420, (t) => { d.setAttribute('cx', x0); d.setAttribute('cy', y0 + (B0[1] - y0) * t * t); }, () => d.remove());
       };
       draw();
-      st.say('除夕圍爐，長年菜要<b>整根不切</b>。手指按住往上慢慢拉，筷子會夾著菜往上，拉到上面的字就好。', 'temple');
+      st.say('除夕圍爐，長年菜要<b>整根不切</b>，吃了長命百歲。手指按住往上慢慢拉，筷子會把菜從湯裡夾起來，拉到「長命 100 歲」。', 'temple');
+      const finish = () => {
+        phase = 'end'; top = TOP; draw();
+        st.burst('star', tx, top, 18); st.sfx.chime(); st.progress(5, 5);
+        st.floatText('長命百歲', 180, 160, '#FFE08A');
+        st.later(700, () => o.done('長年菜拉得好長，祝全家長命百歲、年年有餘。吃完年夜飯記得守歲。'));
+      };
       st.touch({
-        down(p) { lastY = p.y; },
         move(p) {
           if (phase !== 'veg') return;
           const want = p.y - st.lift();
           if (want < top) {
             const step = top - want;
             if (step > 26) { st.say('慢慢拉，菜才不會斷。', 'temple'); top -= 26; } else top = want;
+            drip();
           }
-          top = Math.max(110, top); tx = clamp(p.x, 120, 240);
+          top = Math.max(TOP, top);
+          const nx = clamp(p.x, 120, 240); vx = vx * .7 + (nx - lastX) * .3; lastX = tx = nx;
           draw();
-          if (top <= 120) {
-            phase = 'end';
-            st.burst('star', tx, top, 18); st.sfx.chime(); st.progress(5, 5);
-            st.floatText('長長久久', 180, 140, '#FFE08A');
-            st.later(600, () => o.done('長年菜拉得好長，祝全家長命百歲、年年有餘。吃完年夜飯記得守歲。'));
-          }
+          if (top <= TOP + 2) finish();
         },
-        up() { lastY = null; },
+        up() { vx = 0; if (phase === 'veg') draw(); },
       });
-      st.buttons([{ label: '幫我拉', on: () => { const run = () => { if (phase !== 'veg') return; top -= 12; draw(); if (top <= 120) { top = 120; phase = 'end'; st.progress(5, 5); st.sfx.chime(); st.floatText('長長久久', 180, 140, '#FFE08A'); st.later(500, () => o.done('長年菜拉得好長，祝全家長命百歲、年年有餘。')); } else st.later(40, run); }; run(); } }]);
+      st.buttons([{ label: '幫我拉', on: () => { const run = () => { if (phase !== 'veg') return; top -= 10; drip(); tx = 180 + Math.sin(top / 40) * 26; vx = Math.cos(top / 40) * 4; if (top <= TOP + 2) finish(); else { draw(); st.later(40, run); } }; run(); } }]);
     }
   },
 };
