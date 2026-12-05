@@ -73,16 +73,20 @@ export function initNpc({ svg, chars, me, halls, dayKey, sfx, hit }) {
     const sides = H.npcLeftOnly ? [0] : rnd() < 0.5 ? [0, 1] : [1, 0];
     const base = H.base - 56; // 跪在地板上：神桌前面、比玩家後面一點（以前貼在桌腳那條線，看起來像浮在半空）
     for (let i = 0; i < n; i++) {
-      const c = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; if (!c) break;
-      const left = sides[i] === 0, s = 0.74 * (c.scale || 1), w = 130 * s, ht = 142 * s;
+      const left = sides[i] === 0;
+      // 人物原圖都側身朝左：左邊那位要翻過來朝右，才會面向神桌；翻了會穿幫的角色（衣服有字等）只排右邊
+      const ok = left ? pool.filter((c) => c.flip !== false) : pool;
+      const c = ok[Math.floor(rnd() * ok.length)]; if (!c) break;
+      pool.splice(pool.indexOf(c), 1);
+      const s = 0.74 * (c.scale || 1), w = 130 * s, ht = 142 * s;
       const x = left ? 62 : 298;
       const el = document.createElementNS(NS, 'g');
       el.setAttribute('class', 'npc');
       el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', `香客：${c.name}`);
       el.innerHTML = `<ellipse cx="${x}" cy="${base - 2}" rx="${w * 0.42}" ry="6" fill="#1A0A04" opacity=".26"/>
         <ellipse cx="${x}" cy="${base - 2}" rx="${w * 0.26}" ry="3" fill="#1A0A04" opacity=".3"/>
-        <image href="${c.kneel}" x="${x - w / 2}" y="${base - ht}" width="${w}" height="${ht}" preserveAspectRatio="xMidYMax meet" filter="url(#lit)"
-          ${left ? `transform="translate(${2 * x} 0) scale(-1 1)"` : ''} style="opacity:.96"/>`;
+        <g${left ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}><image href="${c.kneel}" x="${x - w / 2}" y="${base - ht}" width="${w}" height="${ht}" preserveAspectRatio="xMidYMax meet" filter="url(#lit)" style="opacity:.96"/></g>`;
+      // 翻轉放在外層 <g>：圖片本身有「跪著呼吸」的 CSS 動畫，transform 寫在 <image> 上會被動畫蓋掉（以前左邊的人沒翻成功就是這個原因）
       g.appendChild(el);
       const p = { c, x, top: base - ht, el, t: 0 };
       people.push(p);
