@@ -87,3 +87,12 @@ body.no-haze .heat-haze { display: none; }
 .set-h:first-child { margin-top: 0; }
 .set-now { display: block; margin-top: 3px; color: var(--jade, #2E8F86); }
 .set-now:empty { display: none; }
+
+/* ---- 7 廟方公佈欄 ---- */
+.board { display: flex; flex-direction: column; gap: 8px; }
+.board-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #FFF6E4; border: 1px solid #E8D2A8; }
+.board-item p { margin: 0; line-height: 1.5; font-size: 14.5px; color: #3A2418; }
+.board-tag { flex: none; padding: 2px 8px; border-radius: 6px; background: #B8352B; color: #FFF6E4; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.board-item.urgent { background: #FFE9E2; border-color: #E8262E; }
+[data-real="board"] { position: relative; }
+[data-real="board"].new::after { content: '新'; position: absolute; top: 2px; right: 6px; font-size: 10px; font-weight: 800; color: #fff; background: #E8262E; border-radius: 8px; padding: 0 4px; line-height: 15px; }

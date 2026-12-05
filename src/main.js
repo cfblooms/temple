@@ -108,6 +108,7 @@ import { initLight, timeLine } from './real/light.js';
 import { initHaze } from './real/haze.js';
 import { initBells } from './real/bells.js';
 import { initWeather } from './real/weather.js';
+import { notices, boardHtml, memoLine, weekNo } from './real/board.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -912,6 +913,8 @@ async function confirmStick() {
   if (key === 'sheng') session.confirming = false;
   if (key === 'sheng') {
     stats.rite(hall);
+    // 廟公記得你上次求的籤（隔天回來會問後來怎麼樣）
+    state.qianMemo = { date: dayKey(), god: HALLS[hall].god, no: draft.no, wish: draft.wish || '', level: QIAN_LISTS[hall]?.find((x) => x.no === draft.no)?.level || '' };
     sfx.chime();
     if (daily) {
       const qf = QIAN_LISTS[hall]?.find((x) => x.no === draft.no);
@@ -1472,7 +1475,23 @@ if (state.lastCheckin !== dayKey()) say(`歡迎來參拜${state.name !== '香客
 else say('又見面了。今天想問什麼？擲筊可以隨時問神明。');
 const fl = festMod.greetLine(); if (fl) say(`${$('#sayText').innerHTML}<br>${fl}`);
 const tl = timeLine(light.phase()); if (tl && !fl) say(`${$('#sayText').innerHTML}<br>${tl}`);
+if (state.memoAsked !== dayKey()) { const ml = memoLine(state.qianMemo, dayKey(), cn, esc); if (ml) { state.memoAsked = dayKey(); save(); say(`${$('#sayText').innerHTML}<br>${ml}`); } }
 }
+// 廟方公佈欄：放在殿內「更多」裡，每週一換新內容
+function openBoard() {
+  const b = notices({ fests: FESTS, lunar, fahuiLine: fahuiNews(state, dayKey()).line, wx: weather?.now() });
+  openSheet('廟方公佈欄', boardHtml(b, esc));
+  state.boardSeen = b.wk; save(); paintBoardDot();
+}
+const paintBoardDot = () => document.querySelectorAll('[data-real="board"]').forEach((x) => x.classList.toggle('new', state.boardSeen !== weekNo()));
+document.querySelectorAll('.bar-pop').forEach((pop) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.real = 'board';
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.5" fill="#C8783E" stroke="#7A4A24" stroke-width="1.2"/><rect x="5.5" y="6.5" width="6" height="4" fill="#FFF6E4"/><rect x="13" y="6.5" width="5.5" height="7.5" fill="#FFF6E4"/><rect x="5.5" y="11.5" width="6" height="2.5" fill="#F4C55A"/><path d="M7 17v4M17 17v4" stroke="#7A4A24" stroke-width="1.8"/><circle cx="8.5" cy="6.5" r=".9" fill="#E8262E"/><circle cx="15.7" cy="6.5" r=".9" fill="#E8262E"/></svg><span>公佈欄</span>';
+  b.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = true; pop.previousElementSibling?.setAttribute('aria-expanded', 'false'); openBoard(); });
+  pop.append(b);
+});
+paintBoardDot();
 
 /* ---------- 全廟地圖 ---------- */
 // x / y 是標籤中心在地圖上的百分比，w 是寬度百分比（要蓋住原圖上的標籤）
