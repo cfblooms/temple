@@ -21,6 +21,8 @@ export const furnaceSvg = (sheet, stack) => { sheet = sheet || sheetUrl; stack =
     <radialGradient id="heatG"><stop offset="0" stop-color="#FFB850" stop-opacity=".7"/><stop offset="1" stop-color="#FFB850" stop-opacity="0"/></radialGradient>
     <linearGradient id="jfG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFE27A"/><stop offset=".6" stop-color="#FF8A2E"/><stop offset="1" stop-color="#E8452A"/></linearGradient>
     <filter id="jtoy" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#3A0E08" flood-opacity=".35"/></filter>
+    <radialGradient id="hazeG" cx=".5" cy=".62" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="hazeMask" maskContentUnits="userSpaceOnUse"><rect x="84" y="92" width="132" height="128" fill="url(#hazeG)"/></mask>
     <clipPath id="mouthClip"><path d="M128 228 V200 Q150 176 172 200 V228 Z"/></clipPath>
   </defs>
   <rect width="300" height="350" rx="18" fill="#4A1E16"/>
@@ -28,6 +30,11 @@ export const furnaceSvg = (sheet, stack) => { sheet = sheet || sheetUrl; stack =
   <circle id="heat" cx="150" cy="205" r="90" fill="url(#heatG)" opacity=".5"/>
   <!-- 金爐（Gemini 公仔圖），爐口在 (150, 205) -->
   <image href="${furnaceUrl}" x="40" y="8" width="220" height="280" filter="url(#jtoy)"/>
+  <!-- 熱氣：爐口上方同一張圖的複本微微扭動，看起來像空氣被烤得晃（設定可關，見 real/haze.js） -->
+  <g class="heat-haze" mask="url(#hazeMask)" pointer-events="none" aria-hidden="true">
+    <g class="heat-wave"><image href="${furnaceUrl}" x="40" y="8" width="220" height="280"/></g>
+    <g class="heat-wave b"><image href="${furnaceUrl}" x="40" y="8" width="220" height="280"/></g>
+  </g>
   <g clip-path="url(#mouthClip)"><g id="fire" transform="translate(150 226)">
     ${flame(-12, 22, 9, 0, 'a')}${flame(10, 26, 9, -.2, 'b')}${flame(-1, 34, 12, -.35, 'c')}
   </g></g>
