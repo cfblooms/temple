@@ -1,6 +1,7 @@
 import { TEST, testSaveKey, initTestPanel } from './testmode.js'; // 試玩模式（?test=1），要最先載入：日期平移
 import './style.css';
 import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按下回饋）
+import './readable.css'; // 文字可讀性：紅底白字加深、照片上的小字加描邊
 import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
@@ -161,7 +162,7 @@ const fest = L && !L.leap ? FESTS.find(([m, a, b]) => L.mon === m && L.day >= a 
 let festive = !!fest;
 // 每座殿：背景、人偶跪的高度（拜墊）、香爐的上下位移。點燭、上香、擲筊、抽籤共用同一套。
 const HALLS = {
-  main: { name: '正殿', god: '媽祖', face: godMazu, bg: hallBg, fest: hallFest, base: 545, burnerDy: 14, noZoom: true }, // 新背景（媽祖＋千里眼順風耳）照月老閣的近景構圖，不放大；拜墊畫在背景上，人跪的高度 545
+  main: { name: '正殿', god: '媽祖', face: godMazu, bg: hallBg, fest: hallFest, base: 545, burnerDy: 14, noZoom: true, candles: [[26, 4], [-26, 4]] }, // 新背景（媽祖＋千里眼順風耳）照月老閣的近景構圖，不放大；拜墊畫在背景上，人跪的高度 545
   cai: { name: '財神聚寶閣', god: '財神', face: godCai, bg: caiBg, fest: caiFest, base: 536, burnerDy: 0 },
   yue: { name: '月老閣', god: '月老', face: godYue, bg: yueBg, fest: yueFest, base: 593, burnerDy: 14 },
   tudi: { name: '福德祠', god: '土地公', face: godTudi, bg: tudiBg, fest: tudiFest, base: 536, burnerDy: 0 },
@@ -386,8 +387,9 @@ function rite(h = hall) {
 }
 
 /* ---------- 手上的工具：打火機、三炷香 ---------- */
-const WICK = { L: [106, 345], R: [258, 345] };   // 燭芯
-const FIRE = { L: [106, 335], R: [258, 335] };   // 燭火
+const WICK0 = { L: [106, 345], R: [258, 345] }, FIRE0 = { L: [106, 335], R: [258, 335] };
+const WICK = { L: [...WICK0.L], R: [...WICK0.R] };   // 燭芯（每個殿可以用 HALLS[k].candles 挪位置）
+const FIRE = { L: [...FIRE0.L], R: [...FIRE0.R] };   // 燭火
 let BURNER = [182, 356];                         // 香爐口（換殿時會變）
 let lit = { L: false, R: false };
 const tool = { kind: null, x: 0, y: 0, down: false, hold: 0, sticksLit: false, then: null, smoke: 0 };
@@ -1202,7 +1204,7 @@ function ringQing() {
 /* ---------- 獻供：供桌拉近，自己把供品一樣一樣擺上去 ---------- */
 // slot = 擺在供桌上的位置（場景座標），els = 場景裡對應的圖
 const OFFERS = [
-  { id: 'flowers', name: '鮮花', mean: '表敬意', img: flowersUrl, els: ['offFlowerL', 'offFlowerR'], slots: [[131, 368], [233, 368]] },
+  { id: 'flowers', name: '鮮花', mean: '表敬意', img: flowersUrl, els: ['offFlowerL', 'offFlowerR'], slots: [[109, 368], [257, 368]] },
   { id: 'fruit', name: '水果', mean: '求平安', img: fruitUrl, els: ['offFruit'], slots: [[139, 373]] },
   { id: 'tea', name: '清茶', mean: '清心', img: teaUrl, els: ['offTea'], slots: [[180, 378]] },
   { id: 'cakes', name: '糕餅', mean: '圓滿', img: cakesUrl, els: ['offCakes'], slots: [[222, 374]] },
@@ -1584,7 +1586,7 @@ const AREAS = [
   { id: 'caishen', name: '財神聚寶閣', x: 87.2, y: 31.3, w: 16, main: true, info: '財神聚寶閣：摸摸大金元寶，今日財氣 +88。' },
   { id: 'board', name: '媽祖遶境看板', x: 76.7, y: 61.1, w: 14, h: 4.4, main: true, info: '媽祖遶境看板：三月瘋媽祖，跟著神轎路線，用走路步數換算隨香公里數。' },
   { id: 'banquet', name: '流水席辦桌', x: 50.1, y: 77.7, w: 20.5, main: true, info: '流水席紅圓桌：拜完一起吃平安宴。' },
-  { id: 'jinting', name: '環保金亭', x: 68.6, y: 79.1, w: 12.5, h: 4.4, main: true, info: '環保金亭：把寫好的祈願疏文化成青煙，上達天聽。' },
+  { id: 'jinting', name: '環保金亭', x: 64.4, y: 74.4, w: 12.5, h: 4.4, main: true, info: '環保金亭：把寫好的祈願疏文化成青煙，上達天聽。' },
   { id: 'pond', name: '許願放生池', x: 86.2, y: 81.1, w: 12, main: true, info: '許願放生池：每天餵魚、放小烏龜、放蓮花水燈，池子會一天天變熱鬧。' },
   { id: 'fahui', name: '法會報名處', x: 19, y: 47.5, w: 15, main: true, info: '法會報名處：報名水懺、梁皇寶懺、禮斗法會，寫上家人的名字。' },
   { id: 'jieqian', name: '廟公解籤處', x: 64, y: 53, w: 14, main: true, info: '廟公解籤處：問事、抽籤，請廟公阿伯用白話解給你聽。' },
@@ -1717,6 +1719,13 @@ function switchHall(h) {
   for (const id of ['mainOnlyA', 'mainOnlyB', 'mainOnlyC']) S(id).style.display = h === 'main' ? '' : 'none';
   S('avatarG').setAttribute('transform', `translate(0 ${dy})`);
   S('burnerG').setAttribute('transform', `translate(0 ${H.burnerDy})`);
+  // 蠟燭：預設在供桌兩端；背景兩旁有神像擋住的殿（正殿千里眼、順風耳）往內挪到香爐兩側
+  ['L', 'R'].forEach((k, i) => {
+    const [cx, cy] = H.candles?.[i] || [0, 0];
+    S('candle' + k).setAttribute('transform', `translate(${cx} ${cy})`);
+    WICK[k] = [WICK0[k][0] + cx, WICK0[k][1] + cy]; FIRE[k] = [FIRE0[k][0] + cx, FIRE0[k][1] + cy];
+    S('wickRing' + k).setAttribute('cx', WICK[k][0]); S('wickRing' + k).setAttribute('cy', WICK[k][1]);
+  });
   paintShrine(); $('#basketBtn').hidden = false;
   for (const k of ['L', 'R']) { S('flame' + k).setAttribute('opacity', lit[k] ? '1' : '0'); if (!lit[k]) S('glow' + k).setAttribute('opacity', '0'); }
   if (lit.L || lit.R) startFlicker();
@@ -1824,7 +1833,7 @@ const STALLS = {
   zx: { name: '伴讀自習室', short: '自習室', mod: initStudy(xapi) },
   xd: { name: '睡前熄燈室', short: '熄燈室', mod: initSleep(xapi) },
   rj: { name: '媽祖遶境看板', short: '遶境看板', mod: initBoard(xapi) },
-  sm: { name: '朱紅牌樓山門', short: '山門', mod: initGate({ ...xapi, goHall: () => SHOW.main(), daily: () => daily }) },
+  sm: { name: '朱紅牌樓山門', short: '山門', mod: initGate({ ...xapi, goHall: () => { SHOW.main(); const w = $('#sceneWrap'); w.classList.remove('scene-in'); void w.offsetWidth; w.classList.add('scene-in'); setTimeout(() => w.classList.remove('scene-in'), 600); }, daily: () => daily }) },
   wa: { name: '淨身石槽', short: '淨身', mod: initWash(xapi) },
 };
 // 圖片載不到時，iPhone 會畫一個藍色問號方塊。最常見的原因：切到別的 App（例如 Claude）時，iOS 把正在下載的圖砍掉，
@@ -1865,7 +1874,7 @@ const retryFailed = () => { for (const el of failedImgs) { failedImgs.delete(el)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(retryFailed, 300); });
 addEventListener('online', retryFailed);
 addEventListener('pageshow', (e) => { if (e.persisted) retryFailed(); });
-if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}), fortune: () => showFortune(), incense: () => incenseNow() }; // 測試用
+if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}), fortune: () => showFortune(), lit: () => lightCandlesNow(), offer: () => ['flowers', 'fruit', 'tea', 'cakes'].forEach((id) => placeOffer(id)), incense: () => incenseNow() }; // 測試用
 let stall = null;
 function leaveStall() {
   if (stall) STALLS[stall].mod.leave();
@@ -1881,7 +1890,8 @@ function showStall(k) {
   $('#jgHost').hidden = true; jg.reset();
   for (const s of Object.keys(STALLS)) { $(`#${s}Host`).hidden = s !== k; $(`#${s}Bar`).hidden = s !== k; }
   $('#sceneHost').hidden = true; $('#basketBtn').hidden = true;
-  $('#sceneWrap').classList.remove('wide'); applyView(view);
+  // 攤位和殿一樣滿版（以前是左右留白的圓角卡片，切來切去像兩種遊戲）；多出來的比例裁掉一點上緣
+  $('#sceneWrap').classList.add('wide'); $(`#${k}Host > svg`)?.setAttribute('preserveAspectRatio', 'xMidYMax slice'); applyView(view);
   $('#mapView').hidden = true; $('#sceneWrap').hidden = false; $('#btnMap').hidden = false; $('#routeBar').hidden = true;
   sfx.bowl(); sfx.setAmbience('yard'); paintGods();
   STALLS[k].mod.enter();
@@ -1909,7 +1919,11 @@ daily.chip.addEventListener('click', () => {
     closeSheet();
     if (name === 'gate') { showStall('sm'); return; } // 摸石獅要去山門
     if (stall || (name === 'tiger' && hall !== 'main')) (name === 'tiger' ? showHall : SHOW[hall])();
-    setTimeout(() => act(name), stall ? 400 : 60);
+    setTimeout(() => {
+      // 問安：在哪一殿就跟那一殿的神明問安（不用特地跑回正殿）
+      const god = name === 'deity' && hall !== 'main' && document.querySelector(`#${hall}Host [data-${hall}="deity"]`);
+      if (god) god.dispatchEvent(new MouseEvent('click', { bubbles: true })); else act(name);
+    }, stall ? 400 : 60);
   });
   // 收起來的參拜流程提示，可以在這裡再打開
   if (state.guide?.off) {
@@ -1917,6 +1931,10 @@ daily.chip.addEventListener('click', () => {
     $('#riteOn').addEventListener('click', () => { guide.reset(); closeSheet(); paintRite(); say('參拜流程提示打開了：點燭 → 上香 → 抽籤 → 擲筊確認，畫面上方會告訴你在第幾步。'); });
   }
 });
+// 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）
+const GREET_HIT = '[role="button"][aria-label^="向"][aria-label$="問安"]';
+$('#sceneWrap').addEventListener('click', (e) => { if (e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
+$('#sceneWrap').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
 npc = initNpc({ svg, chars: CHARS, me: () => charById(state.char), halls: HALLS, dayKey, sfx, emit, walk: () => state.fxWalk !== false, hit: () => {
   daily.hit('npc');
   state.npcTalk = (state.npcTalk || 0) + 1; save();
