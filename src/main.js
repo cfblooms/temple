@@ -165,7 +165,7 @@ const HALLS = {
   // 母娘、彌勒的背景照月老閣的構圖生，不用放大
   mu: { name: '瑤池宮', god: '母娘', face: godMu, bg: muBg, fest: muFest, base: 593, burnerDy: 14, noZoom: true },
   ml: { name: '歡喜堂', god: '彌勒', face: godMile, bg: mlBg, fest: mlFest, base: 593, burnerDy: 14, noZoom: true },
-  tg: { name: '凌霄寶殿', god: '天公', face: godTian, bg: tgBg, fest: tgFest, base: 536, burnerDy: 0 },
+  tg: { name: '凌霄寶殿', god: '天公', face: godTian, bg: tgBg, fest: tgFest, base: 545, burnerDy: 14, noZoom: true }, // 新背景照月老閣的構圖生，不用放大；拜墊畫在背景上，比月老高一些，所以人跪的高度 545
 };
 // 月老閣的鏡頭比較近（神像大、供桌大），其他殿的背景以供桌桌面 (182, 380) 為中心放大到同樣的比例
 const ZOOM = 1.38, ANCHOR = [182, 380];

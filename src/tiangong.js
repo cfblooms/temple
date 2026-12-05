@@ -77,8 +77,8 @@ export const TG_SVG = (bg) => `
     <radialGradient id="kContact"><stop offset="0" stop-color="#1A0A12" stop-opacity=".55"/><stop offset="1" stop-color="#1A0A12" stop-opacity="0"/></radialGradient>
   </defs>
   <image id="kBg" href="${bg}" x="0" y="0" width="360" height="645" style="display:none"/>
-  <circle transform="translate(182 380) scale(1.38) translate(-182 -380)" id="kHaloC" cx="182" cy="300" r="60" fill="url(#kHalo)" opacity=".12" style="mix-blend-mode:screen"/>
-  <rect transform="translate(182 380) scale(1.38) translate(-182 -380)" class="hit" data-tg="deity" role="button" tabindex="0" aria-label="向天公伯問安" x="140" y="252" width="84" height="112" rx="22" fill="transparent"/>
+  <circle id="kHaloC" cx="182" cy="300" r="60" fill="url(#kHalo)" opacity=".12" style="mix-blend-mode:screen"/>
+  <rect class="hit" data-tg="deity" role="button" tabindex="0" aria-label="向天公伯問安" x="140" y="252" width="84" height="112" rx="22" fill="transparent"/>
 
   <!-- 敬天：轉身面向天空（廟口、天公爐） -->
   <g id="kSky" data-tg="sky" style="display:none">
