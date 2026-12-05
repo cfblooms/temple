@@ -564,7 +564,26 @@ function lightCandlesNow() { tool.quiet = true; lightOne('L'); lightOne('R'); to
 
 /* ---------- 上香 ---------- */
 const BURN = 180; // 秒
-const STICKS = [[172, 214, 162, 168], [180, 214, 180, 162], [188, 214, 198, 168]];
+// 各殿香爐（畫在背景圖裡）的爐口：[中心 x, 爐口上緣 y, 爐口半寬]，場景座標；平日、節慶背景同位置（2026-12-05 量）
+const POTS = {
+  main: [184.5, 359.5, 14.5], cai: [181, 351, 16], yue: [180, 364, 12], tudi: [180, 351.5, 17], wen: [181.5, 350.5, 16],
+  ji: [180.5, 353, 16], san: [181.5, 351.5, 15.5], gy: [182, 351, 16], gg: [181.5, 352, 15.5], zs: [180.5, 352, 17],
+  ts: [181.5, 359.5, 11.5], tg: [183, 360, 13], mu: [180, 363.5, 10], ml: [180, 365, 10],
+};
+// 三炷香：香腳插在爐口中間（被爐口線切掉），往上微微張開；長度跟著香爐大小走。[腳 x, 腳 y, 頂 x, 頂 y]（burnerG 內的座標）
+let STICKS = [];
+function layoutIncense(h) {
+  const [cx, rim, rx] = POTS[h] || POTS.main, dy = HALLS[h].burnerDy, y0 = rim - dy, L = rx * 3.1;
+  STICKS = [-1, 0, 1].map((d) => [cx + d * rx * .1, y0 + 3, cx + d * rx * .5, y0 - L * (d ? .93 : 1)]);
+  S('incClipR').setAttribute('y', (y0 - 200).toFixed(1)); S('incClipR').setAttribute('height', '200.8'); // 爐口線以下都看不到
+  const w = Math.min(2.2, Math.max(1.3, rx * .12)).toFixed(2);
+  STICKS.forEach(([x1, y1, x2, y2], i) => {
+    const fx = x1 + (x2 - x1) * .3, fy = y1 + (y2 - y1) * .3; // 下面三成是紅色香腳
+    S('foot' + i).setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} L${fx.toFixed(1)} ${fy.toFixed(1)}`);
+    S('foot' + i).setAttribute('stroke-width', w); S('stick' + i).setAttribute('stroke-width', w); S('tip' + i).setAttribute('r', (w * .8).toFixed(2));
+  });
+  BURNER = [cx, rim + 8];
+}
 function startIncense() {
   if (session.incenseUntil > Date.now()) { say('香還在燒，心意神明收到了。可以抽籤或擲筊問事。'); return; }
   if (!session.lit) { startLighter(startIncense, '香要從燭火點，先拿打火機把兩支蠟燭點亮。<b>按住畫面</b>打火，移到蠟燭芯上，或按「點一下點燭」。'); return; }
@@ -589,7 +608,7 @@ function plantIncense() {
   rite().until = session.incenseUntil; save();
   routeDone(hall);
   sfx.pop(); sfx.buzz(8); bow();
-  burst('spark', 182, 305 + HALLS[hall].burnerDy, 10);
+  burst('spark', BURNER[0], STICKS[1][3] + HALLS[hall].burnerDy, 10);
   runIncense();
   say('三炷清香插進香爐，青煙裊裊往上飄。可以抽籤問事，拜完也可以去廟埕的金爐<b>燒金紙</b>。');
   // 每座殿當天第一次上香，福氣幣 +5（鼓勵到各殿走走）
@@ -612,10 +631,10 @@ function runIncense() {
     if (prayIn <= 0) { prayIn = 10 + Math.random() * 8; if (!document.hidden) prayEyes(2400 + Math.random() * 800); }
     const left = (session.incenseUntil - Date.now()) / 1000;
     if (left <= 0) { S('incense').style.display = 'none'; markNext(); return false; }
-    const k = 0.25 + 0.75 * (left / BURN); // 香越燒越短
+    const k = 0.4 + 0.6 * (left / BURN); // 香越燒越短（燒到紅色香腳上面就停）
     STICKS.forEach(([x1, y1, x2, y2], i) => {
-      const x = x1 + (x2 - x1) * k, y = y1 + (y2 - y1) * k;
-      S('stick' + i).setAttribute('d', `M${x1} ${y1} L${x.toFixed(1)} ${y.toFixed(1)}`);
+      const x = x1 + (x2 - x1) * k, y = y1 + (y2 - y1) * k, fx = x1 + (x2 - x1) * .3, fy = y1 + (y2 - y1) * .3;
+      S('stick' + i).setAttribute('d', `M${fx.toFixed(1)} ${fy.toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)}`);
       S('tip' + i).setAttribute('cx', x.toFixed(1)); S('tip' + i).setAttribute('cy', y.toFixed(1));
       S('tip' + i).setAttribute('opacity', (0.7 + 0.3 * Math.sin(t * 6 + i)).toFixed(2));
     });
@@ -623,19 +642,30 @@ function runIncense() {
     if (acc > (REDUCED_MOTION ? 0.6 : 0.16)) {
       acc = 0;
       const i = Math.floor(Math.random() * 3), [x1, y1, x2, y2] = STICKS[i];
-      emit('smoke', 2 + x1 + (x2 - x1) * k, 140 + dy + y1 + (y2 - y1) * k - 2);
+      emit('smoke', x1 + (x2 - x1) * k, dy + y1 + (y2 - y1) * k - 2);
     }
   });
 }
 function incenseNow() { if (session.incenseUntil > Date.now()) return startIncense(); lightCandlesNow(); plantIncense(); }
 
 /* ---------- 燒金紙 ---------- */
+// 各殿常見的金紙（台灣一般習慣，各地不同；畫面上用同一款金紙圖）
+const SHOU = ['壽金', '（拜一般神明最常用）'];
+const PAPER = {
+  tg: ['天公金', '（拜天公用，比較大張，也叫頂極金）'],
+  tudi: ['福金', '（也叫土地公金，小張的）'],
+  main: SHOU, cai: SHOU, yue: SHOU, wen: SHOU, ji: SHOU, san: SHOU, gg: SHOU, zs: SHOU, mu: SHOU,
+  gy: ['壽金', '（觀音是佛教菩薩，有些人只上香、不燒金紙）'], ml: ['壽金', '（彌勒是佛教菩薩，有些人只上香、不燒金紙）'],
+  ts: ['壽金', '（有些廟會另外準備太歲金）'],
+};
 let stopJoss = null;
 function openJoss() {
   if (session.busy) return;
   const N = 5;
   const pre = session.incenseUntil > Date.now() ? '' : '通常是點燭、上香拜完以後，才把金紙拿去金爐化掉。';
+  const P = PAPER[hall] || PAPER.main;
   const body = openSheet('廟埕金爐・化金紙', `
+    <p class="hint">剛剛拜的是${HALLS[hall].god}，一般常見是燒<b>${P[0]}</b>${P[1]}。各地習慣不太一樣，到廟裡可以問廟方。</p>
     <p class="hint">${pre}把金紙<b>一張一張</b>拖進爐口（點一下也可以），不要整疊丟，才燒得完整。</p>
     <div class="joss-stage">${FURNACE_SVG}</div>
     <p class="joss-count" id="jossCount" aria-live="polite">手上還有 ${N} 張金紙</p>`, () => { stopJoss && stopJoss(); stopJoss = null; });
@@ -1536,7 +1566,7 @@ function switchHall(h) {
   const st = { lit: { L: r.L, R: r.R }, sLit: r.L && r.R, until: r.until };
   lit = st.lit; session.lit = st.sLit; session.incenseUntil = st.until;
   const H = HALLS[h], dy = H.base - 536;
-  BURNER = [182, 356 + H.burnerDy];
+  layoutIncense(h);
   $('#hallBg').setAttribute('href', hallImg());
   $('#hallBg').setAttribute('transform', bgTransform(H));
   for (const id of ['#halo', '#deity']) document.querySelector(id)?.setAttribute('transform', bgTransform(H));
@@ -1691,7 +1721,7 @@ const retryFailed = () => { for (const el of failedImgs) { failedImgs.delete(el)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(retryFailed, 300); });
 addEventListener('online', retryFailed);
 addEventListener('pageshow', (e) => { if (e.persisted) retryFailed(); });
-if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}), fortune: () => showFortune() }; // 測試用
+if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}), fortune: () => showFortune(), incense: () => incenseNow() }; // 測試用
 let stall = null;
 function leaveStall() {
   if (stall) STALLS[stall].mod.leave();
