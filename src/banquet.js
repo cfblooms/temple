@@ -88,7 +88,10 @@ const svgOf = () => `
   <!-- 出菜口 -->
   <g transform="translate(${TRAY[0]} ${TRAY[1]})">
     <ellipse cx="0" cy="6" rx="40" ry="7" fill="url(#bzShadow)"/>
-    <rect x="-38" y="-6" width="76" height="12" rx="3" fill="#C0C0C8" stroke="#8A8A92"/>
+    <!-- 不鏽鋼出菜台：上亮下暗的金屬漸層＋邊緣反光，不要平面灰條 -->
+    <defs><linearGradient id="bzTrayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F4F8"/><stop offset=".45" stop-color="#C9CAD2"/><stop offset="1" stop-color="#8E909A"/></linearGradient></defs>
+    <rect x="-38" y="-6" width="76" height="12" rx="4" fill="url(#bzTrayG)" stroke="#6E7079" stroke-width=".8"/>
+    <path d="M-34 -3.6h68" stroke="#FFF" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
   </g>
   <image href="${chefUrl}" x="${TRAY[0] - 34}" y="${TRAY[1] - 150}" width="68" height="137"/>
   <text x="${TRAY[0]}" y="${TRAY[1] - 154}" text-anchor="middle" class="bz-tag">總舖師出菜</text>
