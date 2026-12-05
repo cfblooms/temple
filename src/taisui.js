@@ -91,8 +91,8 @@ export const TS_SVG = (bg) => `
     <radialGradient id="vGlow"><stop offset="0" stop-color="#FFE6A0" stop-opacity=".95"/><stop offset="1" stop-color="#FFB050" stop-opacity="0"/></radialGradient>
   </defs>
   <image id="vBg" href="${bg}" x="0" y="0" width="360" height="645" preserveAspectRatio="xMidYMid slice" style="display:none"/>
-  <circle transform="translate(182 380) scale(1.38) translate(-182 -380)" id="vHaloC" cx="180" cy="285" r="58" fill="url(#vHalo)" opacity=".15" style="mix-blend-mode:screen"/>
-  <rect transform="translate(182 380) scale(1.38) translate(-182 -380)" class="hit" data-ts="deity" role="button" tabindex="0" aria-label="向太歲星君問安" x="142" y="245" width="78" height="115" rx="22" fill="transparent"/>
+  <circle id="vHaloC" cx="180" cy="285" r="58" fill="url(#vHalo)" opacity=".15" style="mix-blend-mode:screen"/>
+  <rect class="hit" data-ts="deity" role="button" tabindex="0" aria-label="向太歲星君問安" x="142" y="245" width="78" height="115" rx="22" fill="transparent"/>
 
   <!-- 光明燈櫃（拜墊右邊） -->
   <ellipse cx="${CAB_IMG[0] + CAB_IMG[2] / 2 - 4}" cy="${CAB_IMG[1] + CAB_IMG[3] - 2}" rx="${CAB_IMG[2] * .62}" ry="9" fill="url(#vContact)" opacity=".95"/>
