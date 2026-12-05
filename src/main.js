@@ -257,14 +257,14 @@ const zoomed = () => view.w < 359;
 // 殿內（不含攤位）畫面在手機上可以比 360:645 寬一點：多出來的寬度用「從上面裁掉一點天花板」換，底下的地板、跪墊、道具都不動
 const HALL_SVGS = '#sceneHost > svg, #caiHost > svg, #yueHost > svg, #tudiHost > svg, #wenHost > svg, #jiHost > svg, #sanHost > svg, #gyHost > svg, #ggHost > svg, #zsHost > svg, #tsHost > svg, #muHost > svg, #mlHost > svg, #tgHost > svg, #jgHost > svg';
 function fitHallSvgs() { document.querySelectorAll(HALL_SVGS).forEach((el) => el.setAttribute('preserveAspectRatio', 'xMidYMax slice')); }
-const LIFT = 16;
+const VIEW_LIFT = 16;
 function applyView(v) {
   // 畫面比 360:645 寬時上面會被裁掉一截；拉近時把鏡頭往上挪一半裁掉的量，要看的東西才會在看得到的那塊正中間（全景時不挪，裁掉的是天花板）
   const r = $('#sceneWrap').getBoundingClientRect();
   if (r.width) {
     const hidden = Math.max(0, v.w * (VH - r.height / r.width)), k = Math.max(0, Math.min(1, (360 - v.w) / 140));
     // 手機上天花板被裁很多時，全景再往上多露 16 單位（少裁天花板、改裁拜墊前面一點空地），神像頭頂不會頂到上面的神明列
-    const lift = hidden > 60 ? LIFT * (1 - k) : 0;
+    const lift = hidden > 60 ? VIEW_LIFT * (1 - k) : 0;
     v = { ...v, y: v.y - hidden * k / 2 - lift };
   }
   const box = `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${(v.w * VH).toFixed(2)}`;
