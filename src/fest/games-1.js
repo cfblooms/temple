@@ -381,7 +381,25 @@ const jar = (w, h) => `<ellipse cy="${h * .38}" rx="${w * .42}" ry="${h * .08}" 
   <path d="M${-w * .38} ${-h * .18}Q${-w * .5} ${h * .4} 0 ${h * .4}Q${w * .5} ${h * .4} ${w * .38} ${-h * .18}Z" fill="#C88A4A" stroke="#8A5A2E" stroke-width="2"/>
   <ellipse cy="${-h * .2}" rx="${w * .34}" ry="${h * .08}" fill="#E8A030" stroke="#8A5A2E" stroke-width="2"/>
   <rect x="${-w * .18}" y="${-h * .02}" width="${w * .36}" height="${h * .22}" fill="#E0443E"/><text y="${h * .16}" text-anchor="middle" class="fest-small" fill="#FFE29A">糖</text>`;
-const brush = () => `<rect x="-20" y="-10" width="40" height="80" fill="#000" opacity="0"/><path d="M0 0 L-5 -2 L-4 10 L4 10 L5 -2Z" fill="#F3E2C0" stroke="#8A6234" stroke-width="1"/><circle id="brushTip" cy="-1" r="4.4" fill="#E8A030" opacity="0"/><rect x="-3" y="10" width="6" height="58" rx="3" fill="#B0703E"/>`;
+// 塗麥芽糖的小刷子：刷毛朝上，刷毛頂端 (0,0) 就是沾糖、塗嘴巴的那一點。
+// 有 Gemini 圖 ss-brush 就用圖（直式，刷毛在上、竹柄在下），沒有就用手繪：竹柄＋紅線綁＋米白刷毛。
+const brush = () => {
+  const hit = `<rect x="-22" y="-14" width="44" height="112" fill="#000" opacity="0"/>`;
+  const honey = `<g id="brushTip" opacity="0"><path d="M-8.5 -1 Q-9 -8 0 -9 Q9 -8 8.5 -1 Q8 9 5 13 Q4 19 2.6 22 Q1.6 25 .4 22 Q-.4 18 -2 14 Q-8 10 -8.5 -1Z" fill="#E89A28" opacity=".92"/><path d="M-4.5 -5 Q-1 -7.5 3 -6" stroke="#FFE7A8" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="1.5" cy="24" r="1.8" fill="#E89A28"/></g>`;
+  if (hasArt('ss-brush')) return `<g transform="scale(1.3)">${hit}<g transform="translate(0 46)">${art('ss-brush', 44, 104, '')}</g>${honey}</g>`;
+  // 刷毛：一束米白細毛，往上收成圓頭
+  const hairs = [-7, -5, -3, -1, 1, 3, 5, 7].map((x) => `<path d="M${x * .8} 22 Q${x * 1.15} 10 ${x * .55} ${-3 + Math.abs(x) * .55}" stroke="${Math.abs(x) % 4 === 1 ? '#D8BF92' : '#B89A6A'}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".8"/>`).join('');
+  const nodes = [44, 66].map((y) => `<path d="M-4.4 ${y} Q0 ${y + 2.2} 4.4 ${y}" stroke="#7A5422" stroke-width="1.4" fill="none"/><path d="M-4.4 ${y + 1.6} Q0 ${y + 3.6} 4.4 ${y + 1.6}" stroke="#F3E2A8" stroke-width=".8" fill="none" opacity=".7"/>`).join('');
+  return `<g transform="scale(1.3)">${hit}<ellipse cy="96" rx="9" ry="2.6" fill="#000" opacity=".14"/>
+    <rect x="-4.4" y="22" width="8.8" height="72" rx="4.4" fill="url(#bsBamboo)" stroke="#6E4A1C" stroke-width="1"/>${nodes}
+    <circle cy="88" r="1.5" fill="#5A3A14"/><path d="M0 92 Q-4 98 -2 104 M0 92 Q4 98 2 104" stroke="#C8382E" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M-10 22 Q-11.5 6 -7 -2 Q0 -9 7 -2 Q11.5 6 10 22Z" fill="url(#bsHair)" stroke="#9A7A4A" stroke-width="1"/>${hairs}
+    <path d="M-5 1 Q-2 -4 3 -3" stroke="#FFF8E6" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8"/>
+    <rect x="-10.5" y="20" width="21" height="7" rx="2.4" fill="#C8382E" stroke="#7A1E12" stroke-width="1"/><path d="M-10 23.5 H10" stroke="#F3C64A" stroke-width="1.2"/>
+    ${honey}
+    <defs><linearGradient id="bsBamboo" x1="0" x2="1"><stop offset="0" stop-color="#B88A3E"/><stop offset=".45" stop-color="#E8C878"/><stop offset="1" stop-color="#9A6A2A"/></linearGradient>
+    <linearGradient id="bsHair" x1="0" x2="1"><stop offset="0" stop-color="#D9BE8C"/><stop offset=".45" stop-color="#FBF0D6"/><stop offset="1" stop-color="#C4A472"/></linearGradient></defs></g>`;
+};
 const duster = () => {
   if (hasArt('ss-duster')) return `<rect x="-26" y="-60" width="52" height="144" fill="#000" opacity="0"/><g transform="translate(0 -5)">${art('ss-duster', 57, 130, '')}</g>`;
   // 雞毛撢子：木柄＋一束放射狀的雞毛（橘、褐、米白），底部紅線綁紮，柄尾有紅穗
@@ -396,7 +414,7 @@ const songshen = {
   play(st, o) {
     const ZJ_DY = hasArt('ss-zaojun') ? -14 : 4; // Gemini 灶君圖的嘴巴比畫面中心高一點
     const PRINT = [180, 200], MOUTH = [180, 200 + ZJ_DY], JAR = [72, 430], JAR_MOUTH = [72, 378];
-    const BR_REST = [292, 400], DU_REST = [296, 478];
+    const BR_REST = [300, 306], DU_REST = [296, 478];
     const DUST = [[44, 440], [128, 434], [204, 440], [268, 436], [326, 442], [116, 300], [246, 120]];
     let phase = 'paint', honey = 0, cov = 0, tip = [...BR_REST], dust = DUST.map(() => 1), last = null;
     st.set(`${backdrop('songshen', { wall: ['#EFD8B8', '#D9B48A'], table: 420, extra: `<rect x="0" y="380" width="360" height="44" fill="#A56A3E"/>` })}
