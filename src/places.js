@@ -386,6 +386,94 @@ const LION_F = [
 const CAL_YI = ['早點睡', '喝溫開水', '整理抽屜', '跟家人吃飯', '散步十分鐘', '曬太陽', '回一封拖很久的訊息', '說謝謝', '換新床單', '吃一頓熱的', '學一件小事', '洗個熱水澡', '請朋友喝飲料', '收拾桌面', '存一點錢', '把衣服晾好', '去看海', '聽一首老歌', '伸懶腰', '早上吃早餐', '寫下三件感謝的事', '下班準時走', '幫植物澆水', '慢慢吃飯', '跟自己說辛苦了'];
 const CAL_JI = ['深夜滑購物網站', '空腹喝咖啡', '跟自己生氣', '熬夜追劇', '話說太滿', '翹腳太久', '把心事悶著', '一直滑手機', '為小事吵架', '比較別人的人生', '亂答應事情', '吃太飽才睡', '忘記喝水', '衝動剁手', '低頭走路不看路'];
 
+/* ---------- 山門一鏡到底：跨過門檻後往上滑，走過廟埕（先拜天公爐）到正殿大門，推開門就進殿 ----------
+   背景圖到了放 src/assets/pl/sm-court.webp（廟埕）、sm-door.webp（正殿大門），就會自動換掉程式畫的暫代版。 */
+const SM_VP = [180, 330]; // 往前走時畫面放大的中心（遠方的殿門）
+const SM_BURNER = [180, 430]; // 廟埕天公爐的位置（有圖時也用這裡當點的範圍）
+// 跨門檻的鞋子（從上往下看，鞋尖朝上），上面一個往上的小箭頭
+const SHOE = `<path class="sm-foot-arrow" d="M0 -54l-10 11h6v9h8v-9h6z" fill="#F3C64A" stroke="#7A4A22" stroke-width="1.5" stroke-linejoin="round"/>
+  <ellipse cx="0" cy="2" rx="18" ry="28" fill="#F4EDE0" stroke="#8C7A6A" stroke-width="2"/>
+  <path d="M-14 -2Q-15 -24 0 -25Q15 -24 14 -2Q13 18 0 22Q-13 18 -14 -2Z" fill="#D9443A" stroke="#8A2420" stroke-width="1.5"/>
+  <path d="M-6 -13h12M-6 -6h12M-6 1h12" stroke="#FFF4E0" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="0" cy="13" rx="7" ry="5" fill="#7A2A22"/>`;
+// 程式畫的廟埕：遠方正殿、天公爐、金爐、燈籠架、往殿門集中的石板地
+const courtCode = () => `${BG('#BFE0F2', '#F6E6C8', 'smCourtBg')}
+  <rect x="0" y="330" width="360" height="315" fill="#C9B998"/>
+  ${[-260, -150, -60, 20, 100, 200, 290, 420, 560].map((x) => `<path d="M${x} 645L${(180 + (x - 180) * .25).toFixed(1)} 330" stroke="#B3A27E" stroke-width="2"/>`).join('')}
+  ${[360, 400, 460, 540].map((y) => `<path d="M0 ${y}h360" stroke="#B3A27E" stroke-width="${(1 + (y - 330) / 90).toFixed(1)}"/>`).join('')}
+  <g transform="translate(180 0)">
+    <path d="M-120 196Q0 172 120 196L134 178Q0 146 -134 178Z" fill="#2E6A4A" stroke="#1E4A32" stroke-width="2"/>
+    <path d="M-138 176Q0 140 138 176" stroke="#F3C64A" stroke-width="4" fill="none"/>
+    <path d="M-138 176q-10 -14 -2 -24M138 176q10 -14 2 -24" stroke="#F3C64A" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="0" cy="150" r="7" fill="#E0443E" stroke="#F3C64A" stroke-width="2"/>
+    <path d="M-60 158q16 -12 30 0M30 158q16 -12 30 0" stroke="#3E8AC8" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="-110" y="196" width="220" height="134" fill="#B8302A"/>
+    <rect x="-110" y="196" width="220" height="12" fill="#E0443E"/>
+    ${[-100, -56, 40, 84].map((x) => `<rect x="${x}" y="208" width="16" height="122" fill="#9A2622" stroke="#6A1A16" stroke-width="1.5"/><path d="M${x + 2} 220q12 10 0 20t0 20t0 20t0 20" stroke="#C9C1B1" stroke-width="3" fill="none" opacity=".7"/>`).join('')}
+    <rect x="-34" y="226" width="68" height="104" fill="#7A2A1E" stroke="#F3C64A" stroke-width="2"/>
+    <rect x="-3" y="228" width="6" height="100" fill="#FFE29A" opacity=".9"/>
+    <rect x="-40" y="320" width="80" height="10" fill="#5A2A1A"/>
+  </g>
+  <g transform="translate(56 392)"><ellipse cx="0" cy="30" rx="30" ry="6" fill="#000" opacity=".15"/>
+    <rect x="-22" y="-20" width="44" height="50" rx="4" fill="#C8302A" stroke="#7A1E1A" stroke-width="2"/>
+    <path d="M-30 -20L0 -46L30 -20Z" fill="#B88A2A" stroke="#7A5A1A" stroke-width="2"/><circle cx="0" cy="-48" r="4" fill="#F3C64A"/>
+    <rect x="-11" y="0" width="22" height="18" rx="3" fill="#3A1A10"/><path d="M-6 16q6 -16 12 0" fill="#FF9A3A"/><text x="0" y="-6" text-anchor="middle" class="sm-court-t">金爐</text></g>
+  <g transform="translate(312 300)"><path d="M-26 0v120M26 0v120M-30 0h60" stroke="#7A4A22" stroke-width="4"/>
+    ${[-14, 14].map((x) => [24, 66].map((y) => `<path d="M${x} ${y - 16}v4" stroke="#7A4A22" stroke-width="1.5"/><ellipse cx="${x}" cy="${y}" rx="11" ry="13" fill="#E0443E" stroke="#B88A2A" stroke-width="1.5"/><rect x="${x - 5}" y="${y + 12}" width="10" height="3" fill="#F3C64A"/>`).join('')).join('')}</g>`;
+const burnerCode = () => `<ellipse cx="0" cy="62" rx="70" ry="10" fill="#000" opacity=".18"/>
+  <rect x="-62" y="44" width="124" height="18" rx="3" fill="#A89E8A" stroke="#6A645A" stroke-width="2"/>
+  <path d="M-40 26l-8 22M40 26l8 22M0 30v18" stroke="#5A3A1A" stroke-width="8" stroke-linecap="round"/>
+  <path d="M-52 -14Q-52 34 0 34Q52 34 52 -14Z" fill="#8A6A2A" stroke="#4A3410" stroke-width="2.5"/>
+  <rect x="-58" y="-22" width="116" height="10" rx="4" fill="#A8843A" stroke="#4A3410" stroke-width="2"/>
+  <path d="M-58 -18q-14 -2 -14 -18q8 0 14 8M58 -18q14 -2 14 -18q-8 0 -14 8" stroke="#4A3410" stroke-width="2.5" fill="#A8843A"/>
+  <path d="M-30 -22l-20 -30h100l-20 30Z" fill="#9A7630" stroke="#4A3410" stroke-width="2"/>
+  <circle cx="0" cy="-58" r="8" fill="#B88A2A" stroke="#4A3410" stroke-width="2"/>
+  <rect x="-22" y="-6" width="44" height="22" rx="3" fill="#6A4A1A"/><text x="0" y="10" text-anchor="middle" class="sm-court-t gold">天公爐</text>`;
+// 正殿大門的一扇門：程式畫的 Q 版門神（左秦叔寶白臉、右尉遲恭黑臉）
+const leafCode = (side) => {
+  const L = side === 'l', x0 = L ? 70 : 180, face = L ? '#F6D9C0' : '#5A3A2E', beard = L ? '#2A1A12' : '#1A0E0A', weap = L ? '#B8BCC4' : '#C8A040';
+  const cx = x0 + 55;
+  return `<rect x="${x0}" y="150" width="110" height="330" fill="#B8302A" stroke="#6A1A16" stroke-width="2"/>
+    ${[0, 1, 2, 3, 4].map((r) => [0, 1, 2].map((c) => `<circle cx="${x0 + 22 + c * 33}" cy="${168 + r * 74}" r="4" fill="#F3C64A" stroke="#9A7020" stroke-width="1"/>`).join('')).join('')}
+    <g transform="translate(${cx} 320)">
+      <path d="M-34 70L-28 4Q0 -8 28 4L34 70Z" fill="#3E6A9A" stroke="#1E3A5A" stroke-width="2"/>
+      <path d="M-28 10h56M-30 30h60M-32 50h64" stroke="#F3C64A" stroke-width="3"/>
+      <circle cx="0" cy="30" r="9" fill="#F3C64A" stroke="#9A7020" stroke-width="1.5"/>
+      <path d="M${L ? 30 : -30} 50L${L ? 40 : -40} -70" stroke="${weap}" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="${L ? 30 : -30}" cy="48" r="7" fill="${face}" stroke="#4A2A1A" stroke-width="1.5"/>
+      <circle cx="0" cy="-24" r="26" fill="${face}" stroke="#4A2A1A" stroke-width="2"/>
+      <path d="M-14 -32l9 3M14 -32l-9 3" stroke="#1A0E0A" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="-8" cy="-24" r="3" fill="#1A0E0A"/><circle cx="8" cy="-24" r="3" fill="#1A0E0A"/>
+      <path d="M-14 -12Q0 18 14 -12Q8 -6 0 -8Q-8 -6 -14 -12Z" fill="${beard}"/>
+      <path d="M-30 -36Q0 -74 30 -36Z" fill="#F3C64A" stroke="#9A7020" stroke-width="2"/>
+      <path d="M0 -62q-4 -14 6 -22" stroke="#E0443E" stroke-width="6" fill="none" stroke-linecap="round"/>
+    </g>
+    <circle cx="${L ? x0 + 96 : x0 + 14}" cy="320" r="7" fill="none" stroke="#F3C64A" stroke-width="3"/>`;
+};
+const doorCode = () => `<rect width="360" height="645" fill="#8A2A20"/>
+  <rect x="0" y="40" width="360" height="40" fill="#5A1A12"/>
+  <rect x="120" y="92" width="120" height="44" rx="4" fill="#1E3A6A" stroke="#F3C64A" stroke-width="3"/><text x="180" y="122" text-anchor="middle" class="sm-plaque">正殿</text>
+  ${[52, 308].map((x) => `<path d="M${x} 80v14" stroke="#5A3A1A" stroke-width="2"/><ellipse cx="${x}" cy="118" rx="24" ry="26" fill="#E0443E" stroke="#B88A2A" stroke-width="2"/><path d="M${x - 24} 118h48" stroke="#B88A2A" stroke-width="1.5"/><rect x="${x - 8}" y="142" width="16" height="6" fill="#F3C64A"/>`).join('')}
+  ${[14, 304].map((x) => `<rect x="${x}" y="150" width="42" height="355" fill="#A8A090" stroke="#6A645A" stroke-width="2"/><path d="M${x + 6} 170q30 20 0 40t0 40t0 40t0 40t0 40t0 40t0 40" stroke="#6A8A6A" stroke-width="6" fill="none" opacity=".8"/>`).join('')}
+  <defs><radialGradient id="smInGlow" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#FFE9A8"/><stop offset=".6" stop-color="#E0A040"/><stop offset="1" stop-color="#7A3A1A"/></radialGradient></defs>
+  <rect x="70" y="150" width="220" height="330" fill="url(#smInGlow)"/>
+  <path d="M120 400h120v20h-120z M160 300q20 -40 40 0v100h-40z" fill="#7A3A1A" opacity=".35"/>
+  <g id="smLeafl">${leafCode('l')}</g><g id="smLeafr">${leafCode('r')}</g>
+  <rect x="60" y="480" width="240" height="26" rx="3" fill="#6A2418" stroke="#3A120C" stroke-width="2"/>
+  <rect x="0" y="506" width="360" height="139" fill="#B8AC94"/><path d="M0 540h360M0 590h360M90 506v139M180 506v139M270 506v139" stroke="#A0947C" stroke-width="2"/>`;
+const walkSvg = () => `<g id="smWalk" style="display:none">
+    <g id="smCourt">${A('sm-court') ? `<image href="${A('sm-court')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : courtCode()}
+      <g id="smBurner" class="place-hit" transform="translate(${SM_BURNER[0]} ${SM_BURNER[1]})" tabindex="0" role="button" aria-label="對天公爐拜一拜">${A('sm-court') ? '' : burnerCode()}
+        <ellipse id="smBurnerRing" cx="0" cy="0" rx="78" ry="78" fill="none" stroke="#F3C64A" stroke-width="4" opacity="0"/>
+        <rect x="-80" y="-90" width="160" height="170" fill="#000" opacity="0"/></g></g>
+    <g id="smDoorS" opacity="0" style="display:none">${A('sm-door') ? `<image href="${A('sm-door')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : doorCode()}</g>
+    <rect id="smGlow" width="360" height="645" fill="#FFE9B0" opacity="0" pointer-events="none"/>
+    <g id="smUp" class="place-hit sm-up" transform="translate(180 586)" tabindex="0" role="button" aria-label="往前走">
+      <rect x="-70" y="-40" width="140" height="64" rx="14" fill="#000" opacity="0"/>
+      <g class="sm-up-arrows">${[0, 1, 2].map((i) => `<path d="M-14 ${-6 - i * 12}l14 -12l14 12" stroke="#FFF4E0" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${1 - i * .25}"/>`).join('')}</g>
+      <text y="14" text-anchor="middle" class="sm-up-t">往上滑，往前走</text></g>
+  </g>`;
+
 export function initGate(api) {
   const { $, state, save, say, sfx, burst, emit, openSheet, dayKey, cam, me, goHall, daily, lunar } = api;
   const sm = state.sm || (state.sm = { last: '', streak: 0, total: 0 });
@@ -431,7 +519,7 @@ export function initGate(api) {
       <text x="0" y="${cy(.66)}" text-anchor="middle" class="sm-cal-d">${n}</text><text x="0" y="${cy(.9)}" text-anchor="middle" class="sm-cal-s">宜・忌</text>`;
   const pigeonCode = `<ellipse cx="0" cy="0" rx="9" ry="6" fill="#B8BCC4"/><circle cx="7" cy="-5" r="4.4" fill="#9AA0AA"/><path d="M10 -5l4 1.2-4 1.2z" fill="#E0A440"/><circle cx="8" cy="-6" r="1" fill="#222"/><path d="M-3 -3q-6 -4 -9 2q5 2 9 0z" fill="#8C929C"/><path d="M-1 6v3M3 6v3" stroke="#D07060" stroke-width="1.2"/>`;
 
-  const svg = mount($('#smHost'), `${bgOr('sm', `${BG('#BFE0F2', '#F6E6C8', 'smBg')}
+  const svg = mount($('#smHost'), `<g id="smGate">${bgOr('sm', `${BG('#BFE0F2', '#F6E6C8', 'smBg')}
     <circle cx="300" cy="80" r="26" fill="#FFF3C0"/>
     <rect x="0" y="470" width="360" height="175" fill="#C8B89A"/><path d="M0 500h360M0 540h360M0 590h360M60 470v175M150 470v175M240 470v175M320 470v175" stroke="#B0A080" stroke-width="2"/>
       <path d="M0 132 Q180 92 360 132 L360 156 L0 156Z" fill="#2E6A4A"/><path d="M-6 132 Q180 86 366 132" stroke="#F3C64A" stroke-width="5" fill="none"/>
@@ -453,7 +541,8 @@ export function initGate(api) {
       <rect id="smPigeonHit" class="place-hit" x="86" y="586" width="188" height="44" fill="#000" opacity="0" role="button" aria-label="廟埕的鴿子"/></g>
     ${lionG('f')}${lionG('m')}
     <g id="smMe" transform="translate(180 560)"><ellipse cx="0" cy="34" rx="30" ry="6" fill="#000" opacity=".18"/><circle r="30" fill="#FFF4E0" stroke="#E0A440" stroke-width="3"/><clipPath id="smMeC"><circle r="27"/></clipPath><image id="smMeImg" x="-27" y="-27" width="54" height="54" clip-path="url(#smMeC)" preserveAspectRatio="xMidYMid slice"/></g>
-    <g id="smFoot" class="place-hit" style="display:none" tabindex="0" role="button" aria-label="抬腳跨過門檻"><ellipse cx="0" cy="0" rx="16" ry="24" fill="#3B2A22"/><ellipse cx="0" cy="-8" rx="11" ry="13" fill="#5A4234"/><rect x="-30" y="-36" width="60" height="72" fill="#000" opacity="0"/></g>
+    <g id="smFoot" class="place-hit" style="display:none" tabindex="0" role="button" aria-label="抬腳跨過門檻">${SHOE}<rect x="-34" y="-58" width="68" height="96" fill="#000" opacity="0"/></g>
+    </g>${walkSvg()}
     <text id="smTip" x="180" y="506" text-anchor="middle" class="place-small"></text>`, 'sm-svg');
   const S = (id) => svg.querySelector('#' + id);
   let phase = 'door', foot = [ME[0], 520], inSill = 0, slips = 0;
@@ -471,16 +560,19 @@ export function initGate(api) {
     S('smCal').classList.toggle('sm-new', !calToday());
     for (const k of ['m', 'f']) S('smLion' + k).classList.toggle('sm-new', !lt[k]);
   }
-  const tipDoor = () => { S('smTip').textContent = '進廟要從哪一個門走？點一下門'; };
+  const learned = () => (sm.total || 0) >= 3; // 跨過 3 天之後，龍門自己亮，不用再考
+  const tip = (t, x = 180, y = 506) => { const el = S('smTip'); el.textContent = t; el.setAttribute('x', x); el.setAttribute('y', y); };
+  const tipDoor = () => tip(learned() ? '點亮著的龍門進廟' : '進廟要從哪一個門走？點一下門');
 
   function reset() {
-    phase = 'door'; slips = 0; inSill = 0; cam?.reset?.(0);
-    S('smMeImg').setAttribute('href', me().face); put(S('smMe'), 180, 560);
+    phase = 'door'; slips = 0; inSill = 0; cam?.reset?.(0); walkReset();
+    S('smMeImg').setAttribute('href', me().face); put(S('smMe'), 180, 560); S('smMe').setAttribute('opacity', '1');
     S('smFoot').style.display = 'none'; tipDoor(); paintToday();
+    svg.querySelector('.sm-door[data-door="dragon"]').classList.toggle('sm-door-go', learned());
     const lt = lionDay(), todo = [!lt.m || !lt.f ? '<b>摸摸門口的石獅</b>' : '', !calToday() ? '<b>撕一頁農民曆</b>' : ''].filter(Boolean);
     say(todo.length
       ? `來到山門了。進廟前，先${todo.join('、')}，看看今天的好運落在哪；再點<b>龍門</b>進廟。`
-      : '來到山門了。石獅摸過、農民曆也撕了，<b>進廟要走哪一個門？</b>點一下門。', 'temple');
+      : learned() ? '來到山門了。石獅摸過、農民曆也撕了，點亮著的<b>龍門</b>進廟吧。' : '來到山門了。石獅摸過、農民曆也撕了，<b>進廟要走哪一個門？</b>點一下門。', 'temple');
   }
 
   /* ---------- 門、門檻 ---------- */
@@ -490,8 +582,9 @@ export function initGate(api) {
     if (id === 'tiger') { sfx.knock(); say('<b>虎門</b>是出廟時走的（龍進虎出）。進廟要走另一邊。', 'temple'); return; }
     phase = 'sill'; sfx.pop();
     tween(500, (k) => put(S('smMe'), 180 + (ME[0] - 180) * k, 560));
-    say('對！<b>龍門</b>進、虎門出。接著抬腳<b>跨過門檻</b>：按住腳往上拉，要一下子跨過去，<b>不要踩在門檻上</b>。', 'temple');
-    S('smTip').textContent = '按住腳，快快往上跨過門檻';
+    svg.querySelector('.sm-door-go')?.classList.remove('sm-door-go');
+    say(learned() ? '從<b>龍門</b>進。按住鞋子往上一拉，<b>跨過門檻</b>。' : '對！<b>龍門</b>進、虎門出。接著抬腳<b>跨過門檻</b>：按住鞋子往上拉，要一下子跨過去，<b>不要踩在門檻上</b>。', 'temple');
+    tip('按住鞋子往上跨', ME[0], 614);
     setTimeout(() => { S('smFoot').style.display = ''; foot = [...FOOT_REST]; put(S('smFoot'), ...foot); cam?.zoom?.(ME[0], 470, 230); }, 520);
   }
   svg.querySelectorAll('.sm-door').forEach((el) => {
@@ -519,15 +612,112 @@ export function initGate(api) {
     say('哎呀，<b>踩到門檻</b>了。門檻是神明的肩膀，要一步<b>跨過去</b>。再試一次，往上拉快一點。', 'temple');
   }
   function crossed() {
-    phase = 'in'; S('smFoot').style.display = 'none'; cam?.reset?.(500);
-    tween(700, (k) => put(S('smMe'), ME[0], 560 - k * 180, 0, 1 - k * .4)).then(() => {
-      burst('spark', ME[0], 360, reduce ? 4 : 18); sfx.chime();
+    phase = 'in'; S('smFoot').style.display = 'none'; cam?.reset?.(300); tip('');
+    sfx.steps?.(2);
+    tween(500, (k) => { put(S('smMe'), ME[0], 560 - k * 140, 0, 1 - k * .4); S('smMe').setAttribute('opacity', (1 - k).toFixed(2)); }).then(() => {
+      burst('spark', ME[0], 380, reduce ? 4 : 18); sfx.chime();
       const first = streakOf(sm, dayKey); save();
-      if (first) wallet.earn(3, '跨過山門', ME[0], 330);
-      S('smTip').textContent = '';
-      const lt = lionDay(), miss = !lt.m && !lt.f ? '（門口的石獅還沒摸，按<b>再跨一次</b>回來摸也行）' : '';
-      say(`跨進山門了${slips ? '' : '，一次就成功'}！從這裡開始，就從日常走進廟裡。${first ? '福氣 +3。' : ''}按<b>進正殿</b>去參拜吧。${miss}`, 'temple');
+      if (first) wallet.earn(3, '跨過山門', ME[0], 340);
+      say(`跨進山門了${slips ? '' : '，一次就成功'}！${first ? '福氣 +3。' : ''}<b>手指往上滑</b>，往廟裡走。`, 'temple');
+      walkStart();
     });
+  }
+
+  /* ---------- 一鏡到底：山門 → 廟埕（拜天公爐）→ 正殿大門 → 推門進殿 ---------- */
+  // 用畫面放大＋淡入淡出做出「往前走」的感覺；人是第一人稱，不畫自己
+  const W = { gate: S('smGate'), court: S('smCourt'), door: S('smDoorS'), walk: S('smWalk'), up: S('smUp'), glow: S('smGlow') };
+  const zoomAt = (el, sc, [cx, cy] = SM_VP, dy = 0) => el.setAttribute('transform', sc === 1 && !dy ? '' : `translate(${cx} ${cy + dy}) scale(${sc.toFixed(3)}) translate(${-cx} ${-cy})`);
+  let wPhase = '', wBusy = false, courtS = 1, bows = 0, smokeT = 0, wRun = 0;
+  const showUp = (on) => { W.up.style.display = on ? '' : 'none'; };
+  function walkReset() {
+    wRun++; wPhase = ''; wBusy = false; courtS = 1; bows = 0; clearInterval(smokeT);
+    W.walk.style.display = 'none'; zoomAt(W.gate, 1); W.gate.setAttribute('opacity', '1');
+    zoomAt(W.court, 1); W.court.setAttribute('opacity', '1');
+    W.door.style.display = 'none'; W.door.setAttribute('opacity', '0'); zoomAt(W.door, 1); W.glow.setAttribute('opacity', '0');
+    for (const k of ['l', 'r']) S('smLeaf' + k)?.setAttribute('transform', '');
+    S('smBurnerRing').setAttribute('opacity', '0'); S('smBurner').classList.remove('sm-bow-me');
+  }
+  // 廟埕的天公爐一直冒煙（照目前放大的倍數算位置）
+  const burnerAt = () => [SM_VP[0] + (SM_BURNER[0] - SM_VP[0]) * courtS, SM_VP[1] + (SM_BURNER[1] - SM_VP[1]) * courtS];
+  function puffs() { clearInterval(smokeT); const run = wRun; smokeT = setInterval(() => { if (run !== wRun || !wPhase.startsWith('court')) return clearInterval(smokeT); const [x, y] = burnerAt(); emit('smoke', x + (Math.random() - .5) * 20 * courtS, y - 70 * courtS, { size: 2.5 * courtS }); }, reduce ? 900 : 260); }
+  function walkStart() {
+    wPhase = 'gate'; W.walk.style.display = ''; W.court.setAttribute('opacity', '0'); showUp(true);
+    tip('');
+  }
+  // 往上滑一次＝往前走一步
+  async function step() {
+    if (wBusy || !wPhase || wPhase === 'bow') { if (wPhase === 'bow') nudgeBow(); return; }
+    wBusy = true; showUp(false); sfx.steps?.(3); const run = wRun;
+    const ms = reduce ? 200 : 750;
+    if (wPhase === 'gate') {
+      // 穿過山門：山門放大淡出，廟埕從遠處淡入
+      await tween(ms, (k) => { zoomAt(W.gate, 1 + k * 1.6); W.gate.setAttribute('opacity', (1 - k).toFixed(2)); zoomAt(W.court, .85 + k * .15); W.court.setAttribute('opacity', k.toFixed(2)); });
+      if (run !== wRun) return;
+      W.gate.setAttribute('opacity', '0'); wPhase = 'court'; courtS = 1; puffs();
+      say('這裡是<b>廟埕</b>。中間那座大香爐是<b>天公爐</b>，進殿前先拜天公。再往前走一步。', 'temple');
+      showUp(true);
+    } else if (wPhase === 'court') {
+      // 走到天公爐前面
+      await tween(ms, (k) => { courtS = 1 + k * .3; zoomAt(W.court, courtS); });
+      if (run !== wRun) return;
+      wPhase = 'bow'; bows = 0; S('smBurnerRing').setAttribute('opacity', '.9'); S('smBurner').classList.add('sm-bow-me');
+      say('到天公爐前了。轉身<b>面向天空</b>，點一下天公爐，<b>拜三拜</b>。', 'temple');
+    } else if (wPhase === 'court2') {
+      // 走過廟埕到正殿大門
+      W.door.style.display = '';
+      await tween(ms * 1.2, (k) => { zoomAt(W.court, courtS + k * 1.4); W.court.setAttribute('opacity', (1 - k).toFixed(2)); zoomAt(W.door, .8 + k * .2); W.door.setAttribute('opacity', k.toFixed(2)); });
+      if (run !== wRun) return;
+      clearInterval(smokeT); wPhase = 'door';
+      say('<b>正殿</b>到了。門上的是<b>門神</b>：左邊白臉的秦叔寶、右邊黑臉的尉遲恭，幫神明守門。<b>往上滑</b>，推開殿門。', 'temple');
+      showUp(true);
+    } else if (wPhase === 'door') {
+      // 推開殿門：門往兩邊打開，裡面的燭光整個亮起來，直接接到殿內
+      wPhase = 'open'; sfx.door?.(false);
+      await tween(reduce ? 300 : 1100, (k) => {
+        S('smLeafl')?.setAttribute('transform', `translate(70 0) scale(${(1 - k * .88).toFixed(3)} 1) translate(-70 0)`);
+        S('smLeafr')?.setAttribute('transform', `translate(290 0) scale(${(1 - k * .88).toFixed(3)} 1) translate(-290 0)`);
+        zoomAt(W.door, 1 + k * k * .9); W.glow.setAttribute('opacity', Math.max(0, (k - .45) / .55).toFixed(2));
+      });
+      if (run !== wRun) return;
+      sfx.chime(); wPhase = ''; wBusy = false;
+      goHall(); return;
+    }
+    wBusy = false;
+  }
+  function nudgeBow() { say('先<b>點一下天公爐</b>拜三拜，再往前走。', 'temple'); }
+  async function bow() {
+    if (wPhase !== 'bow' || wBusy) return;
+    wBusy = true; bows++; const run = wRun;
+    sfx.knock?.(0, .5);
+    // 拜一下：畫面往下低頭再抬起來
+    await tween(reduce ? 120 : 520, (k) => zoomAt(W.court, courtS, SM_VP, -Math.sin(k * Math.PI) * 46));
+    if (run !== wRun) return;
+    const [x, y] = burnerAt();
+    for (let i = 0; i < (reduce ? 2 : 6); i++) emit('smoke', x + (Math.random() - .5) * 40, y - 60 * courtS, { size: 3 });
+    emit('text', x, y - 120, { text: ['一拜', '二拜', '三拜'][bows - 1], color: '#FFF4E0', life: .9, vy: -26 });
+    wBusy = false;
+    if (bows < 3) return;
+    wPhase = 'court2'; S('smBurnerRing').setAttribute('opacity', '0'); S('smBurner').classList.remove('sm-bow-me');
+    sfx.chime(); burst('spark', x, y - 90, reduce ? 4 : 16);
+    say('拜過天公了，跟天公說聲<b>我來了</b>。<b>往上滑</b>，走到正殿。', 'temple');
+    showUp(true);
+  }
+  {
+    let y0 = null, x0 = 0, t0 = 0;
+    W.walk.addEventListener('pointerdown', (e) => { if (!wPhase) return; e.preventDefault(); y0 = e.clientY; x0 = e.clientX; t0 = performance.now(); try { W.walk.setPointerCapture(e.pointerId); } catch {} });
+    const up = (e) => {
+      if (y0 == null) return; const dy = e.clientY - y0, dx = e.clientX - x0; y0 = null;
+      if (dy < -30 && Math.abs(dy) > Math.abs(dx)) { step(); return; }
+      if (Math.hypot(dx, dy) < 12 && performance.now() - t0 < 600) {
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+        if (wPhase === 'bow' && hit?.closest('#smBurner')) bow();
+        else if (hit?.closest('#smUp')) step();
+        else if (wPhase === 'bow') nudgeBow();
+      }
+    };
+    W.walk.addEventListener('pointerup', up); W.walk.addEventListener('pointercancel', () => { y0 = null; });
+    W.up.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(); } });
+    S('smBurner').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bow(); } });
   }
 
   /* ---------- 摸石獅：手指在石獅身上來回搓，圈圈滿了就算 ---------- */
@@ -656,7 +846,7 @@ export function initGate(api) {
       <p><b>農民曆</b>：老一輩出門前會翻一下今天宜什麼、忌什麼。這裡的是生活版，看看就好。</p>
       <p class="hint">跨過山門 ${sm.total} 次，連續 ${sm.streak} 天；兩隻石獅都摸過 ${sm.lionDays || 0} 天；農民曆撕了 ${sm.calN || 0} 頁。</p>`);
   });
-  return { enter: reset, leave() { cam?.reset?.(0); } };
+  return { enter: reset, leave() { cam?.reset?.(0); walkReset(); } };
 }
 
 /* ================= 淨身石槽：楊柳枝沾抹草水 ================= */
