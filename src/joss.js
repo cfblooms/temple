@@ -5,12 +5,12 @@ import stackUrl from './assets/joss-stack.webp';
 // 廟埕金爐：把金紙一張一張拖進爐口化掉。自成一格的小 SVG 場景，自己跑粒子。
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const paper = (id, x, y, r = 0, img = sheetUrl) => `<g id="${id}" transform="translate(${x} ${y}) rotate(${r})"><image href="${img}" x="-29" y="-30" width="58" height="60"/></g>`;
+const paper = (id, x, y, r = 0, img = sheetUrl) => `<g id="${id}" transform="translate(${x} ${y}) rotate(${r})"><image href="${img}" x="-30" y="-30" width="60" height="61"/></g>`;
 
 const flame = (x, h, w, d, cls) => `<path class="jf ${cls}" style="animation-delay:${d}s" d="M${x} 0 C${x + w} ${-h * .45} ${x + w * .4} ${-h * .8} ${x} ${-h} C${x - w * .4} ${-h * .8} ${x - w} ${-h * .45} ${x} 0 Z"/>`;
 
 // sheet / stack 可以換成別的紙錢（例如補財庫的庫錢）
-export const furnaceSvg = (sheet = sheetUrl, stack = stackUrl) => `
+export const furnaceSvg = (sheet, stack) => { sheet = sheet || sheetUrl; stack = stack || stackUrl; return `
 <svg viewBox="0 0 300 350" class="joss-svg" role="img" aria-label="廟埕金爐">
   <defs>
     <linearGradient id="foilG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B8"/><stop offset=".5" stop-color="#F2C24E"/><stop offset="1" stop-color="#C98E22"/></linearGradient>
@@ -21,6 +21,8 @@ export const furnaceSvg = (sheet = sheetUrl, stack = stackUrl) => `
     <radialGradient id="heatG"><stop offset="0" stop-color="#FFB850" stop-opacity=".7"/><stop offset="1" stop-color="#FFB850" stop-opacity="0"/></radialGradient>
     <linearGradient id="jfG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFE27A"/><stop offset=".6" stop-color="#FF8A2E"/><stop offset="1" stop-color="#E8452A"/></linearGradient>
     <filter id="jtoy" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#3A0E08" flood-opacity=".35"/></filter>
+    <radialGradient id="hazeG" cx=".5" cy=".62" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="hazeMask" maskContentUnits="userSpaceOnUse"><rect x="84" y="92" width="132" height="128" fill="url(#hazeG)"/></mask>
     <clipPath id="mouthClip"><path d="M128 228 V200 Q150 176 172 200 V228 Z"/></clipPath>
   </defs>
   <rect width="300" height="350" rx="18" fill="#4A1E16"/>
@@ -28,15 +30,20 @@ export const furnaceSvg = (sheet = sheetUrl, stack = stackUrl) => `
   <circle id="heat" cx="150" cy="205" r="90" fill="url(#heatG)" opacity=".5"/>
   <!-- 金爐（Gemini 公仔圖），爐口在 (150, 205) -->
   <image href="${furnaceUrl}" x="40" y="8" width="220" height="280" filter="url(#jtoy)"/>
+  <!-- 熱氣：爐口上方同一張圖的複本微微扭動，看起來像空氣被烤得晃（設定可關，見 real/haze.js） -->
+  <g class="heat-haze" mask="url(#hazeMask)" pointer-events="none" aria-hidden="true">
+    <g class="heat-wave"><image href="${furnaceUrl}" x="40" y="8" width="220" height="280"/></g>
+    <g class="heat-wave b"><image href="${furnaceUrl}" x="40" y="8" width="220" height="280"/></g>
+  </g>
   <g clip-path="url(#mouthClip)"><g id="fire" transform="translate(150 226)">
     ${flame(-12, 22, 9, 0, 'a')}${flame(10, 26, 9, -.2, 'b')}${flame(-1, 34, 12, -.35, 'c')}
   </g></g>
   <g id="burning"></g>
   <g id="embers" pointer-events="none"></g>
   <!-- 金紙疊 -->
-  <g id="stack"><image href="${stack}" x="112" y="282" width="78" height="62" id="p3"/><g id="p2"></g><g id="p1"></g></g>
+  <g id="stack"><image href="${stack}" x="107" y="281" width="86" height="62" id="p3"/><g id="p2"></g><g id="p1"></g></g>
   <g id="jossTop" class="joss-top" role="button" tabindex="0" aria-label="拿一張金紙放進金爐">${paper('pTop', 150, 300, 0, sheet)}</g>
-</svg>`;
+</svg>`; };
 export const FURNACE_SVG = furnaceSvg();
 
 export function bindJoss(root, { total = 5, lift = 46, onBurn, onDone }) { // lift：拿起來的紙浮在手指上方，不會被手指擋住

@@ -1,0 +1,61 @@
+/* ==========================================================================
+   文字可讀性（1205）
+   手機 390x700、淺色／深色模式逐畫面量文字和背景的對比，補到 WCAG 4.5:1。
+   只加深字色／底色，或替疊在照片上的字加一圈描邊；不改大小與位置。
+   這個檔在 polish.css 之後載入。
+   ========================================================================== */
+
+/* ---------- 1. 紅底白字（逛廟、更多的數字、主按鈕、選中的選項、廟公名牌、地圖主殿、節慶膠囊） ----------
+   原本朱紅 #E0544A / 漸層上緣 #EC6A55 配白字只有 3.3～3.5:1，加深到 4.7:1 以上 */
+:root {
+  --red-fill: #C53D33;
+  --cinnabar: linear-gradient(180deg, #CC463A 0%, #B5332A 100%);
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --red: #C53D33; } } /* 米色底上的紅字 3.2 → 4.4:1 */
+:root[data-theme="light"] { --red: #C53D33; }
+.btn:not(.ghost):not(.gold), .chip[aria-pressed="true"], .say-who:not(.cat):not(.god), .icon-btn.map-btn,
+.more-btn > i, .area.main, .fest-chip.today, .fest-btn.primary, .shop-fav, .god .xh-lv, .god.on span {
+  background-color: var(--red-fill); color: #FFF8EE;
+}
+.fest-btn.primary, .shop-fav, .god .xh-lv { background: var(--red-fill); }
+.say-who.cat { background: #B85A12; color: #FFF8EE; }
+
+/* ---------- 2. 疊在照片上的 SVG 小字：淺色字配深描邊、深色字配米白描邊 ---------- */
+.fest-tip { stroke: rgb(50 16 8 / .85); stroke-width: 3.5px; }
+.xr-tag, .bz-tag { stroke: rgb(36 10 6 / .9); stroke-width: 3.5px; }
+.place-small, .place-sign, .jx-hint, .tg-back,
+.fest-small[fill^="#3"], .fest-small[fill^="#5"], .fest-small[fill^="#7"], .fest-small[fill^="#9"], .fest-small[fill="#C8382E"] {
+  paint-order: stroke; stroke: rgb(255 248 236 / .9); stroke-width: 3.5px; stroke-linejoin: round;
+}
+.fest-small[fill^="#F"], .fest-small[fill^="#E"], .ys-booth text[id^="nBest-"] {
+  paint-order: stroke; stroke: rgb(40 12 6 / .8); stroke-width: 3px; stroke-linejoin: round;
+}
+.ts-cab-title { paint-order: stroke; stroke: rgb(30 8 4 / .95); stroke-width: 3.5px; stroke-linejoin: round; }
+.place-small { fill: #4A2A18; }
+.jx-hint { fill: #5A3A20; }
+.xd-svg .place-small, .xd-svg .place-sign { stroke: rgb(20 12 40 / .85); }
+.rj-km { fill: #FFF4E0; paint-order: stroke; stroke: #6A1A14; stroke-width: 4px; stroke-linejoin: round; }
+.ys-sign { fill: #A82018; }
+.sm-cal-h.gold { fill: #FFE7A0; paint-order: stroke; stroke: rgb(90 12 8 / .9); stroke-width: 2.5px; stroke-linejoin: round; }
+.fh-empty { fill: #FFE6DA; opacity: 1; }
+.fh-empty.dark { fill: #6A3A10; }
+
+/* ---------- 3. 面板裡的灰字 ---------- */
+/* 供品店上方是 sheet 本身的底（深色模式會變深），所以跟著主題字色走；卡片和印章列是固定米白底，用深棕 */
+.shop-bag, .shop-tip { color: var(--muted); }
+.shop-bal { color: var(--ink); }
+.shop-item small, .stamp-row small { color: #7A4E30; }
+/* 擲筊「按住・往上滑」疊在模糊的殿內畫面上 */
+.jt-swipe { text-shadow: 0 1px 3px rgb(30 10 4 / .9), 0 0 6px rgb(30 10 4 / .7); }
+
+/* ---------- 4. 深色模式：面板裡的紅字、灰字 ----------
+   深色底上 #DB4B3F 紅字只有 3.4～4.0:1，換成亮一點的朱紅 #F07A6E（5～6.8:1） */
+:root { --red-text-dark: #F07A6E; }
+.amu, .gg-badge:not(.on) { color: var(--muted); }
+.tudi-steps span.on b { background: #94661F; }
+.ts-zod .chip i { background: var(--red-fill); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.lunar b, .stick-no, .explain h3, .day-btn b, .ku-lv b, .ku-add b, .jx-h, .jx-book .cur, .jx-sum b, .tg-list b, .ys-big b, .gg-badge.on) { color: var(--red-text-dark); }
+}
+:root[data-theme="dark"] :is(.lunar b, .stick-no, .explain h3, .day-btn b, .ku-lv b, .ku-add b, .jx-h, .jx-book .cur, .jx-sum b, .tg-list b, .ys-big b, .gg-badge.on) { color: var(--red-text-dark); }
+.jx-book { color: var(--muted); } /* 還沒抄到的經文：原本 #C9BCA8 只有 1.6:1，看不清楚要抄什麼 */

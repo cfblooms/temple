@@ -5,6 +5,7 @@ import festUrl from './assets/gy/gy-festival.webp';
 import vaseUrl from './assets/gy/vase.webp';
 import willowUrl from './assets/gy/willow.webp';
 import lotusUrl from './assets/gy/lotus.webp';
+const POND_ART = Object.values(import.meta.glob('./assets/gy/pond.webp', { eager: true, import: 'default' }))[0];
 
 import { wallet } from './wallet.js';
 
@@ -45,13 +46,13 @@ const NAMES = Array.from({ length: 60 }, (_, i) => { const n = i + 1, d = '一�
 
 /* ---------- 場景 ---------- */
 // 參考點：觀音臉 (180,290)、供桌桌面 y≈378、拜墊中心 (184,525)
-const VASE = [62, 562, 31, 64]; // 淨瓶：中心 x、y、寬、高
+const VASE = [34, 584, 31, 64]; // 淨瓶：中心 x、y、寬、高（放在左前角，枝葉才不會蓋到左邊跪著的香客）
 const MOUTH = [VASE[0] + 1, VASE[1] - VASE[3] / 2 + 6]; // 瓶口
 const W_W = 72, W_H = 81; // 楊柳枝大小；原點在枝條上端（手拿的地方）
 const LIFT = 92; // 拿著時，枝條上端在手指上方這麼高，葉子才不會被手指擋住
 const LAMP = [199, 349, 46, 36];
 // 殿前蓮池：每天化開的烏雲變成蓮花，留在池子裡，一天天開滿
-const POND = [300, 604, 54, 20], POND_MAX = 30;
+const POND = [284, 591, 48, 14], POND_MAX = 30;
 const pondSlot = (i) => { const a = i * 2.39996, r = Math.sqrt((i + .5) / POND_MAX); return [POND[0] + Math.cos(a) * r * POND[2] * .82, POND[1] + Math.sin(a) * r * POND[3] * .7]; };
 const cloudSvg = (w) => `
   <g class="gy-cloud" data-word="${w}">
@@ -85,9 +86,9 @@ export const GY_SVG = (bg) => `
 
   <!-- 殿前蓮池（右前方） -->
   <g id="gPond" class="gy-pond" data-gy="pond" role="button" tabindex="0" aria-label="蓮池">
-    <ellipse cx="${POND[0]}" cy="${POND[1] + 3}" rx="${POND[2] + 4}" ry="${POND[3] + 4}" fill="#B9A58A"/>
+    ${POND_ART ? `<image href="${POND_ART}" x="${POND[0] - 70}" y="${POND[1] - 13}" width="140" height="43"/>` : `    <ellipse cx="${POND[0]}" cy="${POND[1] + 3}" rx="${POND[2] + 4}" ry="${POND[3] + 4}" fill="#B9A58A"/>
     <ellipse cx="${POND[0]}" cy="${POND[1]}" rx="${POND[2]}" ry="${POND[3]}" fill="#6FB9C2"/>
-    <ellipse cx="${POND[0] - 12}" cy="${POND[1] - 7}" rx="${POND[2] * .55}" ry="${POND[3] * .35}" fill="#BFE9EC" opacity=".55"/>
+    <ellipse cx="${POND[0] - 12}" cy="${POND[1] - 7}" rx="${POND[2] * .55}" ry="${POND[3] * .35}" fill="#BFE9EC" opacity=".55"/>`}
     <g id="gPondLotus"></g>
   </g>
 
@@ -215,7 +216,7 @@ export function initGuanyin(api) {
 
   /* ----- 楊柳枝：拿起來搖 ----- */
   const willow = S('gWillow'), tilt = S('gWillowTilt');
-  const REST = [...MOUTH], REST_ANG = 205; // 插在瓶子裡：枝條上端朝下插進瓶口，葉子朝上
+  const REST = [...MOUTH], REST_ANG = 118; // 插在瓶子裡：枝條上端朝下插進瓶口，葉子朝上
   let pos = [...REST], ang = REST_ANG, wdrag = null;
   const placeW = () => {
     willow.setAttribute('transform', `translate(${pos[0].toFixed(1)} ${pos[1].toFixed(1)})`);

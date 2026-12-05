@@ -1,0 +1,184 @@
+/* ==========================================================================
+   介面質感統一（1205）
+   一套共用的圓角、陰影、描金線和按鈕質感，套在按鈕列、頂部列、廟公泡泡、
+   神明列、小膠囊、彈出面板、sheet、籤詩和地圖標籤上。
+   只改外觀（底色、邊框顏色、陰影、按下回饋），不改任何元件的高度與間距，
+   所以殿內畫面大小和之前完全一樣（390x700：場景 390x595）。
+   這個檔在 style.css 之後載入，同權重的規則會蓋過舊的。
+   ========================================================================== */
+
+/* ---------- 1. 視覺規則（tokens） ---------- */
+:root {
+  /* 圓角：小標籤 8、按鈕／磚塊 12、卡片／小面板 16、底部 sheet 22、膠囊全圓 */
+  --r-xs: 8px; --r-sm: 12px; --r-md: 16px; --r-lg: 22px; --r-pill: 999px;
+  /* 描金線：所有淺底元件的邊框都用這一條 */
+  --gold-line: #E6C68C;
+  --gold-deep: #C98A1E;
+  /* 表面：米白紙，從上到下微微變暖，像上過一層漆的木牌 */
+  --surface: linear-gradient(180deg, #FFFCF5 0%, #FFF3E0 100%);
+  --surface-on: linear-gradient(180deg, #FFF6DC 0%, #FBE3AE 100%);
+  /* 朱紅主按鈕、金色次按鈕 */
+  --cinnabar: linear-gradient(180deg, #EC6A55 0%, #D63F31 100%);
+  --gilt: linear-gradient(180deg, #F6D27A 0%, #DDA13C 100%);
+  /* 陰影三層：按鈕（貼著）、浮起（膠囊、泡泡、小面板）、sheet（最高） */
+  --sh-btn: inset 0 1px 0 rgb(255 255 255 / .75), inset 0 -2px 0 rgb(150 80 30 / .10), 0 1px 3px rgb(90 35 10 / .14);
+  --sh-btn-press: inset 0 2px 4px rgb(120 50 20 / .18);
+  --sh-float: 0 1px 2px rgb(60 15 10 / .16), 0 6px 16px rgb(60 15 10 / .20);
+  --sh-sheet: 0 -10px 32px rgb(40 10 5 / .28);
+  --sh-red: inset 0 1px 0 rgb(255 220 200 / .45), inset 0 -2px 0 rgb(110 20 10 / .25), 0 2px 6px rgb(160 40 20 / .28);
+  --sh-gold: inset 0 1px 0 rgb(255 250 220 / .7), inset 0 -2px 0 rgb(130 70 10 / .22), 0 2px 6px rgb(150 90 20 / .25);
+  --ease-out: cubic-bezier(.2, .8, .3, 1);
+  --ease-spring: cubic-bezier(.3, 1.35, .5, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --gold-line: #6E5230;
+    --surface: linear-gradient(180deg, #34241D 0%, #291B15 100%);
+    --surface-on: linear-gradient(180deg, #4A3420 0%, #3A2616 100%);
+    --sh-btn: inset 0 1px 0 rgb(255 225 180 / .08), inset 0 -2px 0 rgb(0 0 0 / .25), 0 1px 3px rgb(0 0 0 / .35);
+    --sh-btn-press: inset 0 2px 4px rgb(0 0 0 / .4);
+    --sh-float: 0 1px 2px rgb(0 0 0 / .3), 0 6px 16px rgb(0 0 0 / .35);
+  }
+}
+:root[data-theme="dark"] {
+  --gold-line: #6E5230;
+  --surface: linear-gradient(180deg, #34241D 0%, #291B15 100%);
+  --surface-on: linear-gradient(180deg, #4A3420 0%, #3A2616 100%);
+  --sh-btn: inset 0 1px 0 rgb(255 225 180 / .08), inset 0 -2px 0 rgb(0 0 0 / .25), 0 1px 3px rgb(0 0 0 / .35);
+  --sh-btn-press: inset 0 2px 4px rgb(0 0 0 / .4);
+  --sh-float: 0 1px 2px rgb(0 0 0 / .3), 0 6px 16px rgb(0 0 0 / .35);
+}
+
+/* ---------- 2. 按下回饋：所有按鈕一樣「往下壓一點、稍微變暗」 ---------- */
+:is(.bar button, .route-step, .btn, .chip, .icon-btn, .god, .char, .fest-chip, .quest-chip, .basket-chip, .fu, .purse .fish, .match-card, .san-snack, .zs-flower, .tap-easy, .jt-row button, .toggle) {
+  transition: transform .14s var(--ease-out), box-shadow .14s, filter .14s, background-color .2s, border-color .2s;
+}
+:is(.bar button, .route-step, .btn, .chip, .char, .match-card, .san-snack, .zs-flower):active { transform: translateY(1px) scale(.97); filter: brightness(.97); }
+:is(.icon-btn, .god, .fest-chip, .quest-chip, .basket-chip, .fu, .purse .fish, .tap-easy, .jt-row button):active { transform: scale(.93); }
+@media (hover: hover) { :is(.bar button, .route-step, .btn, .chip):hover { filter: brightness(1.03); } }
+
+/* ---------- 3. 動作列：米白漆木牌＋描金線，按下去會凹 ---------- */
+.bar button, .route-step {
+  background: var(--surface); border-color: var(--gold-line); box-shadow: var(--sh-btn);
+}
+.bar button:active, .route-step:active { box-shadow: var(--sh-btn-press); }
+.bar button svg { filter: drop-shadow(0 1px 0 rgb(255 255 255 / .6)); }
+/* 下一步：金框＋慢慢呼吸的光暈（原本是不動的框，不太看得出來） */
+.bar button.next, .route-step.next {
+  border-color: var(--gold-deep); background: var(--surface-on);
+  box-shadow: var(--sh-btn), 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent);
+  animation: nextGlow 2s ease-in-out infinite;
+}
+@keyframes nextGlow {
+  50% { box-shadow: var(--sh-btn), 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent), 0 0 12px color-mix(in srgb, var(--gold) 55%, transparent); }
+}
+.more-btn > i { box-shadow: 0 1px 3px rgb(120 20 10 / .35), inset 0 1px 0 rgb(255 255 255 / .3); background: var(--cinnabar); }
+.more-btn[aria-expanded="true"] { background: var(--surface-on); border-color: var(--gold-deep); color: inherit; box-shadow: var(--sh-btn-press); }
+/* 「更多」面板：跟按鈕同一套質感，下緣加一個小三角指向更多 */
+.bar-pop {
+  border-radius: var(--r-md); border-color: var(--gold-line); background: var(--surface);
+  box-shadow: var(--sh-float); animation: popUp .22s var(--ease-spring);
+  transform-origin: 90% 100%;
+}
+.bar-pop::after {
+  content: ''; position: absolute; right: calc(10% - 7px); bottom: -7px; width: 12px; height: 12px;
+  background: #FFF3E0; border: solid var(--gold-line); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); border-bottom-right-radius: 3px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bar-pop::after { background: #291B15; } }
+:root[data-theme="dark"] .bar-pop::after { background: #291B15; }
+@keyframes popUp { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+/* ---------- 4. 頂部列 ---------- */
+.me { border-color: var(--gold-line); box-shadow: var(--sh-btn); }
+.me img { box-shadow: 0 0 0 1.5px var(--gold-deep); }
+.purse { border-color: var(--gold-line); background: linear-gradient(180deg, #FFF9E6, #FCEBC0); box-shadow: var(--sh-btn); }
+.purse .fish { border-left-color: rgb(201 138 30 / .3); }
+.fu-coin { box-shadow: inset 0 -1px 0 rgb(120 60 0 / .35), 0 1px 2px rgb(120 60 0 / .3); }
+.icon-btn.map-btn { background: var(--cinnabar); border-color: #C2392C; box-shadow: var(--sh-red); text-shadow: 0 1px 0 rgb(110 20 10 / .35); }
+.icon-btn:not(.map-btn):not(.snd-btn) { border-color: var(--gold-line); background: var(--surface); box-shadow: var(--sh-btn); }
+
+/* ---------- 5. 廟公泡泡：描金線＋浮起陰影，名牌像小印章 ---------- */
+.say { border-color: var(--gold-line); }
+.say-who { border-radius: 5px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), inset 0 -1px 0 rgb(0 0 0 / .15); letter-spacing: .04em; }
+.say-who:not(.cat):not(.god) { background: var(--cinnabar); }
+@media (max-width: 600px), (pointer: coarse) {
+  .say, .app:has(#mapView:not([hidden])) .say {
+    border-color: #E2BE7C; border-radius: var(--r-md);
+    box-shadow: inset 0 0 0 3px rgb(255 248 236 / .98), inset 0 0 0 4px rgb(226 190 124 / .45), var(--sh-float);
+  }
+}
+/* 有 sheet 打開時，泡泡和小任務通知退到半透明黑幕後面，不再蓋住 sheet 標題 */
+body:has(#sheet:not([hidden])) :is(.say, .quest-toast) { z-index: 19 !important; }
+
+/* ---------- 6. 神明列：金框頭像、名字放在小黑底上（不靠文字陰影也看得清楚） ---------- */
+.god { text-shadow: none; }
+.god span {
+  margin-top: -5px; position: relative; padding: 0 5px; border-radius: var(--r-pill);
+  background: rgb(40 16 8 / .62); color: #FFF4E0; font-size: 10.5px; line-height: 15px;
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
+.god img { border: 2px solid #FFF1D6; box-shadow: 0 0 0 1px rgb(201 138 30 / .55), 0 2px 6px rgb(0 0 0 / .35); }
+.god.on img { border-color: #FFE7A6; box-shadow: 0 0 0 2px var(--gold-deep), 0 0 10px rgb(255 205 110 / .75), 0 2px 6px rgb(0 0 0 / .35); }
+.god.on span { background: var(--cinnabar); }
+.god-sep { background: linear-gradient(180deg, transparent, rgb(255 230 180 / .8), transparent); }
+
+/* ---------- 7. 場景上的小膠囊（節慶、今日任務、供品籃）：同一種浮起米白膠囊 ---------- */
+.fest-chip, .quest-chip, .basket-chip {
+  background: rgb(255 249 238 / .95); color: #5A2414;
+  box-shadow: inset 0 0 0 1px var(--gold-line), var(--sh-float);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.fest-chip.today { background: var(--cinnabar); color: #FFF4E0; box-shadow: var(--sh-red); }
+.quest-chip.all { background: var(--gilt); color: #5A2A0A; box-shadow: var(--sh-gold); }
+/* 小通知：深色漆底＋描金細線 */
+.quest-toast { border-radius: var(--r-md); background: linear-gradient(180deg, rgb(70 32 18 / .95), rgb(48 20 10 / .95)); box-shadow: inset 0 0 0 1px rgb(230 190 110 / .45), 0 8px 22px rgb(30 8 2 / .35); }
+.rite { box-shadow: inset 0 0 0 1px rgb(230 190 110 / .35), 0 3px 10px rgb(0 0 0 / .22); }
+.tap-easy { box-shadow: inset 0 1px 0 rgb(255 230 170 / .25), 0 3px 10px rgb(0 0 0 / .25); }
+
+/* ---------- 8. 底部 sheet：上緣一條描金線＋拉把，標題下一條淡金線 ---------- */
+.sheet {
+  border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: inset 0 1.5px 0 var(--gold-line), var(--sh-sheet);
+  animation: sheetUp .32s var(--ease-out);
+}
+.sheet::before { content: ''; position: absolute; top: 6px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: var(--line); }
+@keyframes sheetUp { from { transform: translateY(60px); opacity: 0; } }
+.sheet-head { position: relative; padding-bottom: 8px; }
+.sheet-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--gold-line), color-mix(in srgb, var(--gold-line) 30%, transparent) 70%, transparent); }
+.sheet-head h2 { color: inherit; }
+.sheet-head h2::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 10px 0 2px; vertical-align: .3em; background: var(--red); transform: rotate(45deg); border-radius: 1px; }
+#sheetClose { width: 32px; height: 32px; border: 0; background: var(--chip); color: var(--muted); box-shadow: none; font-size: 13px; }
+
+/* ---------- 9. 按鈕、選項 ---------- */
+.btn { border-radius: var(--r-sm); background: var(--cinnabar); box-shadow: var(--sh-red); text-shadow: 0 1px 0 rgb(110 20 10 / .3); letter-spacing: .04em; }
+.btn:active { box-shadow: inset 0 2px 5px rgb(90 15 5 / .35); }
+.btn.gold { background: var(--gilt); box-shadow: var(--sh-gold); text-shadow: 0 1px 0 rgb(255 240 200 / .5); }
+.btn.ghost { background: var(--surface); border-color: var(--gold-line); box-shadow: var(--sh-btn); text-shadow: none; }
+.btn:disabled { filter: grayscale(.5); opacity: .55; box-shadow: none; }
+.chip { border-color: var(--gold-line); }
+.chip[aria-pressed="true"] { background: var(--cinnabar); border-color: #C2392C; box-shadow: var(--sh-red); }
+.field input[type="text"], .yue-wish, .wen-input { border-color: var(--gold-line); box-shadow: inset 0 1px 3px rgb(90 35 10 / .08); transition: border-color .2s, box-shadow .2s; }
+.field input[type="text"]:focus, .yue-wish:focus, .wen-input:focus { outline: none; border-color: var(--gold-deep); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 30%, transparent); }
+.toggle[aria-checked="true"] { background: var(--cinnabar); }
+.char { border-width: 2px; }
+.char img { box-shadow: 0 0 0 1px rgb(201 138 30 / .35); }
+.char[aria-checked="true"] { border-color: var(--gold-deep); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); }
+.stat { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold-line) 60%, transparent); }
+
+/* ---------- 10. 籤詩：紙張微漸層＋內側細金框，像真的籤紙 ---------- */
+.slip {
+  border-radius: var(--r-xs);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, #FFF8E6), var(--bg));
+  box-shadow: inset 0 0 0 4px var(--bg), inset 0 0 0 5px color-mix(in srgb, var(--gold) 45%, transparent), 0 4px 14px rgb(80 25 10 / .12);
+}
+.slip-side .lv { background: var(--cinnabar); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25); }
+.card-img { border-radius: var(--r-sm); box-shadow: 0 1px 2px rgb(60 15 10 / .2), 0 10px 26px rgb(60 15 10 / .22); }
+
+/* ---------- 11. 地圖標籤：米白牌子＋描金細框，主殿用朱紅 ---------- */
+.area { box-shadow: inset 0 0 0 .25cqw #E2BE7C, 0 .3cqw .8cqw rgb(60 25 10 / .35); }
+.area.main { background: var(--cinnabar); box-shadow: inset 0 0 0 .25cqw rgb(255 220 160 / .6), 0 .3cqw .8cqw rgb(60 25 10 / .35); }
+@keyframes beckon { 50% { box-shadow: inset 0 0 0 .25cqw rgb(255 220 160 / .6), 0 0 0 1.2cqw rgb(255 210 120 / .5), 0 .3cqw .8cqw rgb(60 25 10 / .35); } }
+.map-wrap { box-shadow: 0 0 0 1.5px var(--gold-line), 0 6px 24px rgb(60 15 10 / .2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar button.next, .route-step.next { animation: none; }
+}

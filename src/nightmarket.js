@@ -22,8 +22,8 @@ export const SNACKS = [
   { id: 'ys-cotton', name: '棉花糖', tix: 4, emoji: '🍭', bg: '#FFE0F2', mean: '甜甜軟軟', fav: ['san', 'yue'], tags: ['veg'] },
   { id: 'ys-eggcake', name: '雞蛋糕', tix: 5, emoji: '🧇', bg: '#FFE6B0', mean: '圓圓滿滿', fav: ['tudi'], tags: [] },
   { id: 'ys-qq', name: '地瓜球', tix: 5, emoji: '🍠', bg: '#FFD8A8', mean: 'Q 彈好運', fav: ['ml'], tags: ['veg'] },
-  { id: 'ys-sausage', name: '烤香腸', tix: 6, emoji: '🌭', bg: '#FFC8A8', mean: '香氣十足', fav: ['ji'], tags: ['pudu'] },
-  { id: 'ys-dachang', name: '大腸包小腸', tix: 8, emoji: '🥪', bg: '#F6D8B0', mean: '大小通吃', fav: ['gg'], tags: ['pudu'] },
+  { id: 'ys-sausage', name: '烤香腸', tix: 6, emoji: '🌭', bg: '#FFC8A8', mean: '香氣十足', fav: ['ji'], tags: ['pudu', 'meat'] },
+  { id: 'ys-dachang', name: '大腸包小腸', tix: 8, emoji: '🥪', bg: '#F6D8B0', mean: '大小通吃', fav: ['gg'], tags: ['pudu', 'meat'] },
   { id: 'ys-boba', name: '珍珠奶茶', tix: 8, emoji: '🧋', bg: '#E8D2B8', mean: '圓圓都中', fav: ['wen'], tags: ['veg'] },
 ].map((s) => ({ ...s, img: art(s.id.slice(3)) || emojiImg(s.emoji, s.bg) }));
 // 供品店也賣（比較貴，夜市換最划算）
@@ -85,20 +85,20 @@ const svgOf = () => `
 
   <!-- 大廳：三個攤位 -->
   <g id="nLobby">
-    ${[['ring', 66, '套圈圈', '#E8402A', '⭕'], ['fish', 180, '撈金魚', '#2E8ACC', '🐟'], ['pop', 294, '射氣球', '#9A4AD8', '🎈']].map(([k, x, n, c, e]) => `
+    ${[['ring', 66, '套圈圈', '#E8402A', '⭕', 'ring'], ['fish', 180, '撈金魚', '#2E8ACC', '🐟', 'fish-red'], ['pop', 294, '射氣球', '#9A4AD8', '🎈', 'balloon']].map(([k, x, n, c, e, a]) => `
     <g class="ys-booth" data-ys="${k}" role="button" tabindex="0" aria-label="${n}" transform="translate(${x} 330)">
       <ellipse cx="0" cy="96" rx="46" ry="7" fill="url(#nShadow)"/>
       <circle cx="0" cy="-40" r="56" fill="url(#nGlow)"/>
       <path d="M-50 -70h100l-8 26h-84z" fill="${c}"/><path d="M-50 -70h100" stroke="#FFF4E0" stroke-width="3" stroke-dasharray="8 8"/>
       <rect x="-42" y="-44" width="84" height="130" rx="6" fill="#FFF4E0" opacity=".95"/>
-      <text x="0" y="16" text-anchor="middle" font-size="44">${e}</text>
+      ${art(a) ? `<image href="${art(a)}" x="-30" y="-30" width="60" height="60" preserveAspectRatio="xMidYMid meet"/>` : `<text x="0" y="16" text-anchor="middle" font-size="44">${e}</text>`}
       <text x="0" y="60" text-anchor="middle" class="ys-booth-n">${n}</text>
       <text id="nFree-${k}" x="0" y="78" text-anchor="middle" class="ys-booth-f"></text>
       <text id="nBest-${k}" x="0" y="-52" text-anchor="middle" font-size="11" font-weight="700" fill="#FFF4E0"></text>
     </g>`).join('')}
     <g class="ys-booth" data-ys="snack" role="button" tabindex="0" aria-label="點心攤換點心" transform="translate(180 540)">
       <rect x="-90" y="-26" width="180" height="52" rx="14" fill="#FFE08A" stroke="#C8302A" stroke-width="3"/>
-      <text x="-56" y="12" text-anchor="middle" font-size="28">🍡</text>
+      ${art('tanghulu') ? `<image href="${art('tanghulu')}" x="-78" y="-22" width="44" height="44" preserveAspectRatio="xMidYMid meet"/>` : '<text x="-56" y="12" text-anchor="middle" font-size="28">🍡</text>'}
       <text x="14" y="-2" text-anchor="middle" class="ys-booth-n">彩券換點心</text>
       <text id="nTixL" x="14" y="16" text-anchor="middle" class="ys-booth-f dark"></text>
     </g>

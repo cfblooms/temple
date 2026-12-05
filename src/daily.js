@@ -61,7 +61,7 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
   /* ---------- 每日輕任務：每天三選一，完成一件就能領今日印章 ---------- */
   // 依「第一階段每日輕任務規劃」：1 項超輕＋1 項參拜＋1 項探索；不看擲筊／抽籤結果；漏一天不扣任何東西。
   const TASKS = {
-    greet: { kind: 'light', name: '向今天的神明問安', how: '點一下神像', sec: '約 20 秒', act: 'deity' },
+    greet: { kind: 'light', name: '向一位神明問安', how: '任何一殿點一下神像，問候一位就算', sec: '約 20 秒', act: 'deity' },
     tiger: { kind: 'light', name: '摸摸虎爺，看看祂今天的反應', how: '點一下供桌下的虎爺', sec: '約 20 秒', act: 'tiger' },
     lion: { kind: 'light', name: '摸摸山門的石獅', how: '逛廟 → 山門，摸一隻就算', sec: '約 20 秒', act: 'gate' },
     card: { kind: 'light', name: '看一眼今日祈福卡', how: '打開祈福卡', sec: '約 20 秒', act: 'card' },

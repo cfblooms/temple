@@ -27,7 +27,7 @@ const animeEye = (cx, cy, irisId, rx = 5.6, ry = 7) => `
 
 // 龍鳳燭：立在供桌上，燭芯在 (x, 345)
 const candle = (x, id, url) => `
-  <g class="hit" data-hit="candle" role="button" tabindex="0" aria-label="點燭">
+  <g id="candle${id}" class="hit" data-hit="candle" role="button" tabindex="0" aria-label="點燭">
     <circle id="glow${id}" cx="${x}" cy="336" r="32" fill="url(#glowG)" opacity="0"/>
     <image href="${url}" x="${x - 12.5}" y="343" width="25" height="40" filter="url(#lit)"/>
     <g id="flame${id}" opacity="0" transform="translate(${x} 346) scale(.65)">
@@ -114,10 +114,10 @@ export const SCENE_SVG = (bg) => `
   ${candle(106, 'L', candleUrl)}${candle(258, 'R', candleRUrl)}
 
   <g id="mainOnlyB">
-  <!-- 供品：後排鮮花，前排水果、糕餅、清茶 -->
+  <!-- 供品：鮮花在最外側（五供：花、燭、爐、燭、花），前排水果、糕餅、清茶 -->
   <g id="offerings" class="hit" data-hit="offer" role="button" tabindex="0" aria-label="獻供">
     <rect x="120" y="355" width="125" height="40" fill="transparent"/>
-    ${offer('offFlowerL', flowersUrl, 120, 345, 22, 40)}${offer('offFlowerR', flowersRUrl, 222, 345, 22, 40)}
+    ${offer('offFlowerL', flowersUrl, 98, 345, 22, 40)}${offer('offFlowerR', flowersRUrl, 246, 345, 22, 40)}
     ${offer('offFruit', fruitUrl, 123, 354, 31, 35)}${offer('offTea', teaUrl, 164, 364, 32, 23)}${offer('offCakes', cakesUrl, 205, 357, 34, 31)}
   </g>
 
@@ -126,11 +126,11 @@ export const SCENE_SVG = (bg) => `
   <g id="burnerG">
   <g class="hit" data-hit="incense" role="button" tabindex="0" aria-label="上香">
     <rect x="160" y="335" width="45" height="45" fill="transparent"/>
-    <g transform="translate(2 140)"><g id="incense" style="display:none">
-      <path id="stick0" d="M172 212 L162 166" stroke="#C0603E" stroke-width="2.4" stroke-linecap="round"/>
-      <path id="stick1" d="M180 212 L180 160" stroke="#C0603E" stroke-width="2.4" stroke-linecap="round"/>
-      <path id="stick2" d="M188 212 L198 166" stroke="#C0603E" stroke-width="2.4" stroke-linecap="round"/>
-      <circle id="tip0" cx="162" cy="166" r="2.4" fill="#FF6A3A"/><circle id="tip1" cx="180" cy="160" r="2.4" fill="#FF6A3A"/><circle id="tip2" cx="198" cy="166" r="2.4" fill="#FF6A3A"/>
+    <!-- 香插在香爐裡：香腳畫到爐口線以下，被 incClip 切掉，看起來是插進香灰；座標在換殿時依各殿香爐重算（main.js POTS） -->
+    <clipPath id="incClip"><rect id="incClipR" x="100" y="0" width="160" height="360"/></clipPath>
+    <g clip-path="url(#incClip)"><g id="stubs" pointer-events="none"></g><g id="incense" style="display:none">
+      ${[0, 1, 2].map((i) => `<path id="foot${i}" stroke="#D03A2C" stroke-width="2" stroke-linecap="butt"/><path id="stick${i}" stroke="#7A3A26" stroke-width="2" stroke-linecap="round"/>`).join('')}
+      ${[0, 1, 2].map((i) => `<circle id="tip${i}" r="1.6" fill="#FF6A3A"/>`).join('')}
     </g></g>
   </g>
 
@@ -165,7 +165,8 @@ export const SCENE_SVG = (bg) => `
   </g>
   <!-- 人偶跪在拜墊上 -->
   <g id="avatarG">
-  <use href="#avatarImg" filter="url(#cast)" pointer-events="none" aria-hidden="true" transform="translate(0 534) matrix(1 0 -1.3 .26 0 0) translate(0 -534)"/>
+  <!-- 影子：短一點、淡一點，太長會像地上多一根黑棍子 -->
+  <use href="#avatarImg" filter="url(#cast)" pointer-events="none" aria-hidden="true" opacity=".6" transform="translate(0 534) matrix(1 0 -.7 .2 0 0) translate(0 -534)"/>
   <ellipse cx="184" cy="533" rx="44" ry="7" fill="url(#contact)"/>
   <image id="avatarImg" filter="url(#lit)" x="117" y="396" width="130" height="142" preserveAspectRatio="xMidYMax meet"/>
   </g>

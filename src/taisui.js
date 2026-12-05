@@ -70,7 +70,7 @@ const NAMES = Array.from({ length: 60 }, (_, i) => { const n = i + 1, d = '一�
 /* ---------- 場景 ---------- */
 // 參考點：太歲臉 (180,285)、供桌桌面 y≈378、拜墊中心 (184,525)
 // 光明燈櫃：靠右邊柱子、站在供桌旁的地板上（不是浮在拜墊旁），比原本大一點
-const CAB_K = 1.15, CAB = [254, 417, 26 * CAB_K, 26 * CAB_K]; // 左上 x、y、每格寬、高（3×3）
+const CAB_K = .82, CAB = [283, 450, 26 * CAB_K, 26 * CAB_K]; // 左上 x、y、每格寬、高（3×3）。太歲殿換近景背景後縮小、貼右邊牆角，才不會蓋住供桌
 const CAB_IMG = [CAB[0] - 5.3 * CAB_K, CAB[1] - 30.2 * CAB_K, 88.6 * CAB_K, 121.7 * CAB_K]; // 櫃子圖 x、y、寬、高
 const MINE = [1, 1]; // 你的燈：中間那格
 const NICHE = [CAB[0] + CAB[2] * (MINE[0] + .5), CAB[1] + CAB[3] * (MINE[1] + .5)];
@@ -91,8 +91,8 @@ export const TS_SVG = (bg) => `
     <radialGradient id="vGlow"><stop offset="0" stop-color="#FFE6A0" stop-opacity=".95"/><stop offset="1" stop-color="#FFB050" stop-opacity="0"/></radialGradient>
   </defs>
   <image id="vBg" href="${bg}" x="0" y="0" width="360" height="645" preserveAspectRatio="xMidYMid slice" style="display:none"/>
-  <circle transform="translate(182 380) scale(1.38) translate(-182 -380)" id="vHaloC" cx="180" cy="285" r="58" fill="url(#vHalo)" opacity=".15" style="mix-blend-mode:screen"/>
-  <rect transform="translate(182 380) scale(1.38) translate(-182 -380)" class="hit" data-ts="deity" role="button" tabindex="0" aria-label="向太歲星君問安" x="142" y="245" width="78" height="115" rx="22" fill="transparent"/>
+  <circle id="vHaloC" cx="180" cy="285" r="58" fill="url(#vHalo)" opacity=".15" style="mix-blend-mode:screen"/>
+  <rect class="hit" data-ts="deity" role="button" tabindex="0" aria-label="向太歲星君問安" x="142" y="245" width="78" height="115" rx="22" fill="transparent"/>
 
   <!-- 光明燈櫃（拜墊右邊） -->
   <ellipse cx="${CAB_IMG[0] + CAB_IMG[2] / 2 - 4}" cy="${CAB_IMG[1] + CAB_IMG[3] - 2}" rx="${CAB_IMG[2] * .62}" ry="9" fill="url(#vContact)" opacity=".95"/>

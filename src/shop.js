@@ -31,14 +31,14 @@ export const ITEMS = [
   { id: 'xicandy', name: '喜糖', price: 20, mean: '甜甜蜜蜜', img: xiCandyUrl, fav: ['yue'], tags: ['veg'], w: 32 },
   { id: 'mochi', name: '麻糬', price: 20, mean: '黏住好運', img: mochiUrl, fav: ['tudi'], tags: ['veg'], w: 30 },
   { id: 'veggies', name: '聰明菜', price: 20, mean: '聰明伶俐', img: veggiesUrl, fav: ['wen'], tags: ['veg'], w: 26 },
-  { id: 'buns', name: '包子粽子', price: 25, mean: '包中', img: bunsUrl, fav: ['wen'], tags: ['pudu'], w: 32 },
-  { id: 'wine', name: '米酒', price: 30, mean: '敬一杯', img: wineUrl, fav: ['ji'], tags: ['pudu'], w: 20 },
+  { id: 'buns', name: '包子粽子', price: 25, mean: '包中', img: bunsUrl, fav: ['wen'], tags: ['pudu', 'meat'], w: 32 },
+  { id: 'wine', name: '米酒', price: 30, mean: '敬一杯', img: wineUrl, fav: ['ji'], tags: ['pudu', 'wine'], w: 20 },
   { id: 'yogurt', name: '養樂多', price: 15, mean: '健康長大', img: yogurtUrl, fav: ['san'], tags: ['pudu'], w: 15 },
   { id: 'candyjar', name: '糖果罐', price: 20, mean: '童心歡喜', img: candyJarUrl, fav: ['san'], tags: ['pudu', 'veg'], w: 22 },
   { id: 'lotus', name: '蓮花燈', price: 30, mean: '心如蓮花', img: lotusUrl, fav: ['gy'], tags: ['veg'], w: 30 },
-  { id: 'chicken', name: '全雞', price: 60, mean: '三牲・起家', img: jiUrl, fav: ['gg'], tags: ['pudu'], w: 32 },
+  { id: 'chicken', name: '全雞', price: 60, mean: '三牲・起家', img: jiUrl, fav: ['gg'], tags: ['pudu', 'meat'], w: 32 },
   { id: 'gui', name: '紅龜粿', price: 20, mean: '平安長壽', img: guiUrl, fav: ['zs'], tags: ['pudu', 'veg'], w: 28 },
-  { id: 'fish', name: '全魚', price: 50, mean: '年年有餘', img: fishUrl, fav: ['ts'], tags: ['pudu'], w: 34 },
+  { id: 'fish', name: '全魚', price: 50, mean: '年年有餘', img: fishUrl, fav: ['ts'], tags: ['pudu', 'meat'], w: 34 },
   { id: 'cane', name: '甘蔗', price: 25, mean: '節節高升', img: caneUrl, fav: ['tg'], tags: ['veg'], w: 12, tall: true },
   { id: 'gu', name: '香菇', price: 20, mean: '素齋', img: guUrl, fav: ['tg'], tags: ['pudu', 'veg'], w: 28 },
   { id: 'jinzhen', name: '金針', price: 15, mean: '素齋', img: jinzhenUrl, fav: [], tags: ['pudu', 'veg'], w: 30 },
@@ -49,6 +49,9 @@ export const ITEMS = [
 // 其他功能要加自己的商品（例如補財庫的庫錢）：在自己的模組裡呼叫 registerItems([{ id, name, price, mean, img, fav: [], tags: [], w }])
 // 不用改這個檔案，id 重複的會被略過。tags 可以自訂（例如 'kuqian'），店裡照樣會列出來。
 export function registerItems(list) { list.forEach((it) => { if (!ITEMS.some((x) => x.id === it.id)) ITEMS.push({ fav: [], tags: [], w: 28, ...it }); }); }
+// 佛教的觀音、彌勒一般供素（不供肉、酒）；天公頂桌也供素，葷的放下桌給從神。各廟做法不同，這裡取最常見的說法
+export const VEG_HALLS = { gy: '觀音菩薩', ml: '彌勒佛', tg: '天公' };
+export const notForHall = (it, hallId) => !!VEG_HALLS[hallId] && (it.tags.includes('meat') || it.tags.includes('wine'));
 export const itemById = (id) => ITEMS.find((x) => x.id === id);
 export const favOf = (hallId) => ITEMS.filter((x) => x.fav.includes(hallId));
 

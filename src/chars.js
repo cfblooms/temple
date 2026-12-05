@@ -14,8 +14,11 @@ const LIST = [
   ['boss', '大老闆'], ['mama', '孕媽咪'],
 ];
 
+// 左右翻轉會穿幫的角色（衣服、帽子有字，或道具翻了意思會反）：殿裡當路人時只用原本方向
+const NOFLIP = new Set(['pilgrim', 'finance']);
+
 export const CHARS = LIST.map(([id, name, scale = 1]) => ({
-  id, name, scale,
+  id, name, scale, flip: !NOFLIP.has(id),
   face: faces[`./assets/chars/${id}-face.webp`],
   kneel: kneels[`./assets/chars/${id}-kneel.webp`],
   pray: prays[`./assets/chars/${id}-pray.webp`],
