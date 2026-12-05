@@ -1,6 +1,7 @@
 import { TEST, testSaveKey, initTestPanel } from './testmode.js'; // 試玩模式（?test=1），要最先載入：日期平移
 import './style.css';
 import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按下回饋）
+import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
 import { FORTUNES, CATEGORIES, DAILY, cn } from './fortunes.js';
@@ -1931,3 +1932,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === windo
   const reg = () => setTimeout(() => navigator.serviceWorker.register('/sw.js').catch(() => {}), navigator.serviceWorker.controller ? 0 : 5000);
   if (document.readyState === 'complete') reg(); else addEventListener('load', reg, { once: true });
 }
+
+// 全部按鈕建好之後，換上統一風格的圖示（icons.js）
+applyIcons();
