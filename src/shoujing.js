@@ -42,7 +42,7 @@ const TIPS = [
   '洗個熱水澡，從頭沖到腳，想像今天的驚嚇都被沖走。',
   '寫下今天讓你害怕的事，寫完把紙摺起來，明天再看，通常就沒那麼可怕了。',
 ];
-const INHALE = 3200, EXHALE = 4200;
+const INHALE = 2400, EXHALE = 3200; // 吸 2.4 秒、吐 3.2 秒（原本 3.2／4.2，Sheara 嫌太久）
 
 const AV = { x: 180, base: 604, w: 150, h: 162 }; // 跪著的你
 const SHIRT_REST = [302, 610], SHIRT_AT = [104, 352];
