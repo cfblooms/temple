@@ -87,7 +87,8 @@ const frontCrowd = (y) => `<g pointer-events="none">${Array.from({ length: 9 }, 
 const GEAR = [
   { id: 'helmet', name: '全罩安全帽', at: [96, 420], size: [64, 64], draw: helmetSvg, to: [0, -122], why: '臉和眼睛最怕被炮打到' },
   { id: 'towel', name: '毛巾圍脖子', at: [96, 520], size: [62, 36], draw: towelSvg, to: [0, -84], why: '塞住領口，火花才不會鑽進衣服' },
-  { id: 'gloves', name: '棉手套', at: [268, 470], size: [62, 44], draw: glovesSvg, to: [0, HAND[1] - 4], why: '手也要包起來' },
+  // 手套：手在身體兩側很低（被前排的人擋住、又在畫面最下面），拖到身上任何地方就算戴好
+  { id: 'gloves', name: '棉手套', at: [268, 470], size: [62, 44], draw: glovesSvg, to: [0, -56], r: 62, why: '手也要包起來' },
 ];
 const TIERS = [[90, '旺到爆', '鹽水人說炮炸得越旺，今年就越旺。你撐完整座炮城，今年旺到爆！'], [60, '大旺', '炮城炸得好旺，今年事事順，運勢一路往上衝。'], [30, '很旺', '炮聲響亮，把霉運都炸跑了，今年穩穩地旺。'], [0, '小旺', '有拜有保佑，炮城點著就是好兆頭，明年再來炸更旺。']];
 
@@ -127,14 +128,15 @@ const fengpao = {
       else st.later(400, readyToLight);
     };
     GEAR.forEach((g) => {
-      const el = st.$('#gear-' + g.id), target = [180 + g.to[0], FEET + g.to[1]];
-      let pos = [...g.at];
+      const el = st.$('#gear-' + g.id), target = [180 + g.to[0], FEET + g.to[1]], R = g.r || 46;
+      let pos = [...g.at], fin = [...g.at];
       st.hold(el, {
-        magnet: () => [...target, 46],
-        onMove(x, y) { if (phase !== 'dress') return; pos = [x, y]; place(el, x, y, 1.1); },
+        magnet: () => [...target, R],
+        onMove(x, y, p) { if (phase !== 'dress') return; pos = [x, y]; fin = [p.x, p.y]; place(el, x, y, 1.1); },
         onUp() {
           if (phase !== 'dress') return;
-          if (D(pos, target) < 34) wear(g);
+          // 道具或手指（道具浮在手指上方，畫面下緣手指放不下去）其中一個到了就算
+          if (D(pos, target) < R * .8 || D(fin, target) < R * .8) wear(g);
           else { flyTo(st, el, pos, g.at, 300); st.say(`把${g.name}拖到自己的${g.id === 'helmet' ? '頭上' : g.id === 'towel' ? '脖子' : '身上'}。`, 'temple'); }
         },
       });
@@ -156,12 +158,13 @@ const fengpao = {
     st.hold(torch, {
       magnet: () => (phase === 'light' ? [FUSE[0], FUSE[1] + 52, 40] : null),
       onMove(x, y) { if (phase !== 'light') return; tpos = [x, y - 52]; place(torch, x, y); },
-      onUp() { if (phase === 'light') { flyTo(st, torch, [tpos[0], tpos[1] + 52], TORCH, 300); heat = 0; } },
+      onUp() { if (phase !== 'light') return; if (D(tpos, FUSE) < 26) { fire(); return; } flyTo(st, torch, [tpos[0], tpos[1] + 52], TORCH, 300); heat = 0; },
       liftBy: .6,
     });
+    // 火頭停在引信旁邊一下就點著（這個迴圈從遊戲開始就要一直跑，穿護具時先空轉）
     const keep = () => {
-      if (phase !== 'light') return;
-      if (D(tpos, FUSE) < 16) { heat += .05; if (Math.random() < .5) st.emit('spark', ...FUSE, { speed: 30, life: .4 }); if (heat > .6) fire(); }
+      if (lit || !st.alive) return;
+      if (phase === 'light' && D(tpos, FUSE) < 26) { heat += .05; if (Math.random() < .5) st.emit('spark', ...FUSE, { speed: 30, life: .4 }); if (heat > .35) fire(); }
       st.later(50, keep);
     };
     keep();
