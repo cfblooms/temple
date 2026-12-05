@@ -40,6 +40,7 @@ const NUMS = Array.from({ length: 60 }, (_, i) => { const n = i + 1, d = '一二
 
 /* ---------- 場景座標 ---------- */
 const BURN = [180, 470]; // 天公爐爐口中心
+const ASH = [181, 429, 46, 8]; // 爐口裡香灰面：中心 x、y、半寬、半高（照 tg/burner.webp 量）
 const STICK_REST = [302, 604];
 const SCROLL_REST = [62, 606];
 const GATE = [180, 92]; // 南天門
@@ -102,14 +103,16 @@ export const TG_SVG = (bg) => `
     ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M${i * 60 - 30} 645 L${180 + (i - 3) * 22} 520" stroke="#6A5444" stroke-width="1.2" opacity=".5"/>`).join('')}
     <rect x="0" y="500" width="360" height="8" fill="#9A7A60"/>${[20, 70, 120, 240, 290, 340].map((x) => `<rect x="${x - 4}" y="480" width="8" height="40" fill="#A88A70"/>`).join('')}
     <rect x="0" y="480" width="360" height="5" fill="#B89A80"/>
-    <!-- 天公爐（香插進爐口；香畫在爐子後面，看起來插在爐裡） -->
-    <g id="kPlanted" style="display:none">
-      <image href="${sticksUrl}" x="${BURN[0] - 18}" y="${BURN[1] - 116}" width="36" height="96"/>
-      ${[-15.5, 0, 15.5].map((dx) => `<circle cx="${BURN[0] + dx}" cy="${BURN[1] - 115}" r="2.4" fill="#FF7A3A"/>`).join('')}
-    </g>
     <ellipse cx="${BURN[0]}" cy="${BURN[1] + 64}" rx="80" ry="9" fill="url(#kContact)"/>
     <g id="kBurner" transform="translate(${BURN[0]} ${BURN[1] + 66})">
       ${art('burner') ? `<image href="${art('burner')}" x="-90" y="-143" width="180" height="143"/>` : `<g transform="translate(0 -70)">${BURNER_SVG}</g>`}
+    </g>
+    <!-- 天公爐的香：畫在爐子前面，但爐口前緣以下切掉，看起來香腳插在香灰裡 -->
+    <clipPath id="kMouthClip"><path d="M0 0 H360 V${ASH[1]} H${ASH[0] + ASH[2]} A${ASH[2]} ${ASH[3]} 0 0 1 ${ASH[0] - ASH[2]} ${ASH[1]} H0 Z"/></clipPath>
+    <g id="kPlanted" style="display:none">
+      <ellipse cx="${ASH[0]}" cy="${ASH[1] + 4}" rx="13" ry="2.6" fill="#6E6258" opacity=".55"/>
+      <g clip-path="url(#kMouthClip)"><image href="${sticksUrl}" x="${ASH[0] - 28}" y="${ASH[1] + 24 - 152}" width="56" height="152"/></g>
+      ${[-26, 0, 26].map((dx) => `<circle cx="${ASH[0] + dx}" cy="${ASH[1] + 24 - 151}" r="2.6" fill="#FF7A3A"/>`).join('')}
     </g>
     <circle id="kRing" cx="${BURN[0]}" cy="${BURN[1] - 40}" r="30" fill="none" stroke="#FFE08A" stroke-width="2.4" stroke-dasharray="6 4" opacity="0"/>
 
@@ -139,7 +142,7 @@ export const TG_SVG = (bg) => `
 </svg>`;
 
 export function initTiangong(api) {
-  const { $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam } = api;
+  const { $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, onJing } = api;
   const host = $('#tgHost');
   host.innerHTML = TG_SVG('');
   const svg = host.querySelector('svg');
@@ -185,7 +188,7 @@ export function initTiangong(api) {
   }
   function smoke() {
     clearInterval(smokeT);
-    smokeT = setInterval(() => { if (mode) emit('smoke', BURN[0] + (Math.random() - .5) * 30, BURN[1] - 102); }, reduce ? 900 : 260);
+    smokeT = setInterval(() => { if (mode) emit('smoke', ASH[0] + (Math.random() - .5) * 44, ASH[1] - 128); }, reduce ? 900 : 260);
   }
 
   /* ----- 敬天：三支香插天公爐，三拜 ----- */
@@ -196,7 +199,7 @@ export function initTiangong(api) {
     onTap: () => say('按住右下角的<b>三支香</b>拿起來，插進前面的<b>天公爐</b>。', 'god'),
     onDrop() {
       sticks.style.display = 'none'; S('kPlanted').style.display = ''; smoke();
-      sfx.pop(); sfx.buzz?.(20); burst('spark', BURN[0], BURN[1] - 95, reduce ? 3 : 12);
+      sfx.pop(); sfx.buzz?.(20); burst('spark', ASH[0], ASH[1] - 120, reduce ? 3 : 12);
       bows = 0; S('kBowN').textContent = '0 / 3'; S('kBow').style.display = '';
       say('香插好了。面向天空，按「<b>拜</b>」三下：一拜天、二拜地、三拜自己的良心。', 'god');
       cam?.reset(900);
@@ -225,6 +228,7 @@ export function initTiangong(api) {
     if (bows < 3) return;
     S('kBow').style.display = 'none';
     tg.jing = dayKey(); tg.days = (tg.days || 0) + 1; save();
+    onJing?.(); // 初一十五全廟巡禮的第一站：天公爐
     sfx.chime(); sfx.buzz?.([20, 50, 20, 50, 40]);
     const rain = (n) => { if (n <= 0 || mode !== 'jing') return; emit('spark', 40 + Math.random() * 280, 60 + Math.random() * 40); setTimeout(() => rain(n - 1), 50); };
     rain(reduce ? 6 : 36);
