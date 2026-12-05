@@ -386,7 +386,14 @@ const jar = (w, h) => `<ellipse cy="${h * .38}" rx="${w * .42}" ry="${h * .08}" 
 const brush = () => {
   const hit = `<rect x="-22" y="-14" width="44" height="112" fill="#000" opacity="0"/>`;
   const honey = `<g id="brushTip" opacity="0"><path d="M-8.5 -1 Q-9 -8 0 -9 Q9 -8 8.5 -1 Q8 9 5 13 Q4 19 2.6 22 Q1.6 25 .4 22 Q-.4 18 -2 14 Q-8 10 -8.5 -1Z" fill="#E89A28" opacity=".92"/><path d="M-4.5 -5 Q-1 -7.5 3 -6" stroke="#FFE7A8" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="1.5" cy="24" r="1.8" fill="#E89A28"/></g>`;
-  if (hasArt('ss-brush')) return `<g transform="scale(1.3)">${hit}<g transform="translate(0 46)">${art('ss-brush', 44, 104, '')}</g>${honey}</g>`;
+  // Gemini 圖：ss-brush 是沾了糖的樣子（刷頭頂端 = 圖片最上緣 = 原點）。有 ss-brush-dry（沒沾糖）就平常顯示乾的、沾到糖才疊上濕的；沒有就一直顯示沾糖版。
+  if (hasArt('ss-brush')) {
+    const W = 19.5, H = 120, img = (k) => `<g transform="translate(0 ${H / 2 - 2})">${art(k, W, H, '')}</g>`;
+    const hitA = `<rect x="-16" y="-8" width="32" height="${H + 6}" fill="#000" opacity="0"/>`;
+    return hasArt('ss-brush-dry')
+      ? `<g transform="scale(1.3)">${hitA}${img('ss-brush-dry')}<g id="brushTip" opacity="0">${img('ss-brush')}</g></g>`
+      : `<g transform="scale(1.3)">${hitA}${img('ss-brush')}<g id="brushTip" opacity="0"/></g>`;
+  }
   // 刷毛：一束米白細毛，往上收成圓頭
   const hairs = [-7, -5, -3, -1, 1, 3, 5, 7].map((x) => `<path d="M${x * .8} 22 Q${x * 1.15} 10 ${x * .55} ${-3 + Math.abs(x) * .55}" stroke="${Math.abs(x) % 4 === 1 ? '#D8BF92' : '#B89A6A'}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".8"/>`).join('');
   const nodes = [44, 66].map((y) => `<path d="M-4.4 ${y} Q0 ${y + 2.2} 4.4 ${y}" stroke="#7A5422" stroke-width="1.4" fill="none"/><path d="M-4.4 ${y + 1.6} Q0 ${y + 3.6} 4.4 ${y + 1.6}" stroke="#F3E2A8" stroke-width=".8" fill="none" opacity=".7"/>`).join('');
@@ -414,7 +421,7 @@ const songshen = {
   play(st, o) {
     const ZJ_DY = hasArt('ss-zaojun') ? -14 : 4; // Gemini 灶君圖的嘴巴比畫面中心高一點
     const PRINT = [180, 200], MOUTH = [180, 200 + ZJ_DY], JAR = [72, 430], JAR_MOUTH = [72, 378];
-    const BR_REST = [300, 306], DU_REST = [296, 478];
+    const BR_REST = hasArt('ss-brush') ? [300, 280] : [300, 306], DU_REST = [296, 478];
     const DUST = [[44, 440], [128, 434], [204, 440], [268, 436], [326, 442], [116, 300], [246, 120]];
     let phase = 'paint', honey = 0, cov = 0, tip = [...BR_REST], dust = DUST.map(() => 1), last = null;
     st.set(`${backdrop('songshen', { wall: ['#EFD8B8', '#D9B48A'], table: 420, extra: `<rect x="0" y="380" width="360" height="44" fill="#A56A3E"/>` })}
