@@ -666,7 +666,7 @@ export function initWash(api) {
   const wa = state.wash || (state.wash = { last: '', streak: 0, total: 0 });
   const TROUGH = A('wa-bg') ? [122, 497] : [180, 548], REST = [306, 560];
   // 有背景圖時：人縮小一點、往右下移，膝蓋跪在石槽右邊的石板地上（以前往右上移，看起來浮在半空中）
-  const WO = A('wa-bg') ? [70, 40] : [0, 0], WK = A('wa-bg') ? 0.82 : 1;
+  const WO = A('wa-bg') ? [96, 76] : [0, 0], WK = A('wa-bg') ? 0.66 : 1; // 跟殿裡的人差不多大，膝蓋落在石槽右前方的地面上
   const SP = SPOTS.map(([x, y]) => [180 + (x - 180) * WK + WO[0], 468 + (y - 468) * WK + WO[1]]);
   const svg = mount($('#waHost'), `${bgOr('wa', `${BG('#E2EEDC', '#C8D8B8', 'waBg')}
     <path d="M0 140 Q60 90 120 140 T240 140 T360 130 V0 H0Z" fill="#8AB878" opacity=".5"/>
