@@ -11,7 +11,7 @@ import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js'
 import * as sfx from './audio.js';
 import { renderCard } from './card.js';
 import { renderQianImage, renderAmuletImage, shareCanvas, canShareFiles, GAME, siteUrl } from './share.js';
-import { FURNACE_SVG, bindJoss } from './joss.js';
+import { furnaceSvg, bindJoss } from './joss.js';
 import { initCaishen } from './caishen.js';
 import { initYuelao } from './yuelao.js';
 import { initTudigong } from './tudigong.js';
@@ -573,10 +573,10 @@ const POTS = {
 // 三炷香：香腳插在爐口中間（被爐口線切掉），往上微微張開；長度跟著香爐大小走。[腳 x, 腳 y, 頂 x, 頂 y]（burnerG 內的座標）
 let STICKS = [];
 function layoutIncense(h) {
-  const [cx, rim, rx] = POTS[h] || POTS.main, dy = HALLS[h].burnerDy, y0 = rim - dy, L = rx * 3.1;
+  const [cx, rim, rx] = POTS[h] || POTS.main, dy = HALLS[h].burnerDy, y0 = rim - dy, L = rx * 3.6;
   STICKS = [-1, 0, 1].map((d) => [cx + d * rx * .1, y0 + 3, cx + d * rx * .5, y0 - L * (d ? .93 : 1)]);
   S('incClipR').setAttribute('y', (y0 - 200).toFixed(1)); S('incClipR').setAttribute('height', '200.8'); // 爐口線以下都看不到
-  const w = Math.min(2.2, Math.max(1.3, rx * .12)).toFixed(2);
+  const w = Math.min(2.4, Math.max(1.5, rx * .14)).toFixed(2);
   STICKS.forEach(([x1, y1, x2, y2], i) => {
     const fx = x1 + (x2 - x1) * .3, fy = y1 + (y2 - y1) * .3; // 下面三成是紅色香腳
     S('foot' + i).setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} L${fx.toFixed(1)} ${fy.toFixed(1)}`);
@@ -649,15 +649,18 @@ function runIncense() {
 function incenseNow() { if (session.incenseUntil > Date.now()) return startIncense(); lightCandlesNow(); plantIncense(); }
 
 /* ---------- 燒金紙 ---------- */
-// 各殿常見的金紙（台灣一般習慣，各地不同；畫面上用同一款金紙圖）
-const SHOU = ['壽金', '（拜一般神明最常用）'];
+// 各殿常見的金紙（台灣一般習慣，各地差異大）。[名稱, 說明, 圖的 key]
+// 生好的金紙圖放 src/assets/joss/<key>-sheet.webp、<key>-stack.webp 就會自動換上；沒有就用現在這款金紙圖
+const JOSS_ART = import.meta.glob('./assets/joss/*.webp', { eager: true, import: 'default' });
+const SHOU = ['壽金', '（拜一般神明最常用）', 'shoujin'];
 const PAPER = {
-  tg: ['天公金', '（拜天公用，比較大張，也叫頂極金）'],
-  tudi: ['福金', '（也叫土地公金，小張的）'],
+  tg: ['天金', '（拜天公用，也叫天公金、太極金，比較大張）', 'tianjin'],
+  tudi: ['福金', '（也叫土地公金；也有人用壽金、刈金一起燒）', 'fujin'],
   main: SHOU, cai: SHOU, yue: SHOU, wen: SHOU, ji: SHOU, san: SHOU, gg: SHOU, zs: SHOU, mu: SHOU,
-  gy: ['壽金', '（觀音是佛教菩薩，有些人只上香、不燒金紙）'], ml: ['壽金', '（彌勒是佛教菩薩，有些人只上香、不燒金紙）'],
-  ts: ['壽金', '（有些廟會另外準備太歲金）'],
+  ts: ['壽金', '（有些廟會另外準備太歲金）', 'shoujin'],
+  gy: ['壽金', '（觀音是佛教菩薩，有些人只上香、不燒金紙）', 'shoujin'], ml: ['壽金', '（彌勒是佛教菩薩，有些人只上香、不燒金紙）', 'shoujin'],
 };
+const jossArt = (k, part) => JOSS_ART[`./assets/joss/${k}-${part}.webp`];
 let stopJoss = null;
 function openJoss() {
   if (session.busy) return;
@@ -667,13 +670,13 @@ function openJoss() {
   const body = openSheet('廟埕金爐・化金紙', `
     <p class="hint">剛剛拜的是${HALLS[hall].god}，一般常見是燒<b>${P[0]}</b>${P[1]}。${pre}把金紙<b>一份一份</b>拖進爐口（點一下也可以），不要整大疊丟，才燒得完整。</p>
     <p class="hint"><small>各地習慣不太一樣，現在也有不少廟宇提倡減少燒金紙或由廟方集中處理，真的去廟裡時照廟方規定就好。</small></p>
-    <div class="joss-stage">${FURNACE_SVG}</div>
-    <p class="joss-count" id="jossCount" aria-live="polite">手上還有 ${N} 張金紙</p>`, () => { stopJoss && stopJoss(); stopJoss = null; });
+    <div class="joss-stage">${furnaceSvg(jossArt(P[2], 'sheet'), jossArt(P[2], 'stack'))}</div>
+    <p class="joss-count" id="jossCount" aria-live="polite">手上還有 ${N} 份${P[0]}</p>`, () => { stopJoss && stopJoss(); stopJoss = null; });
   stopJoss = bindJoss(body, {
     total: N,
     onBurn: (left) => {
       sfx.pop(); sfx.buzz(12);
-      $('#jossCount').textContent = left ? `手上還有 ${left} 張金紙` : '金紙都化完了';
+      $('#jossCount').textContent = left ? `手上還有 ${left} 份${P[0]}` : '金紙都化完了';
     },
     onDone: () => {
       sfx.chime();
