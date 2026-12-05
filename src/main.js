@@ -1832,7 +1832,7 @@ const STALLS = {
   zx: { name: '伴讀自習室', short: '自習室', mod: initStudy(xapi) },
   xd: { name: '睡前熄燈室', short: '熄燈室', mod: initSleep(xapi) },
   rj: { name: '媽祖遶境看板', short: '遶境看板', mod: initBoard(xapi) },
-  sm: { name: '朱紅牌樓山門', short: '山門', mod: initGate({ ...xapi, goHall: () => SHOW.main(), daily: () => daily }) },
+  sm: { name: '朱紅牌樓山門', short: '山門', mod: initGate({ ...xapi, goHall: () => { SHOW.main(); const w = $('#sceneWrap'); w.classList.remove('scene-in'); void w.offsetWidth; w.classList.add('scene-in'); setTimeout(() => w.classList.remove('scene-in'), 600); }, daily: () => daily }) },
   wa: { name: '淨身石槽', short: '淨身', mod: initWash(xapi) },
 };
 // 圖片載不到時，iPhone 會畫一個藍色問號方塊。最常見的原因：切到別的 App（例如 Claude）時，iOS 把正在下載的圖砍掉，
@@ -1918,7 +1918,11 @@ daily.chip.addEventListener('click', () => {
     closeSheet();
     if (name === 'gate') { showStall('sm'); return; } // 摸石獅要去山門
     if (stall || (name === 'tiger' && hall !== 'main')) (name === 'tiger' ? showHall : SHOW[hall])();
-    setTimeout(() => act(name), stall ? 400 : 60);
+    setTimeout(() => {
+      // 問安：在哪一殿就跟那一殿的神明問安（不用特地跑回正殿）
+      const god = name === 'deity' && hall !== 'main' && document.querySelector(`#${hall}Host [data-${hall}="deity"]`);
+      if (god) god.dispatchEvent(new MouseEvent('click', { bubbles: true })); else act(name);
+    }, stall ? 400 : 60);
   });
   // 收起來的參拜流程提示，可以在這裡再打開
   if (state.guide?.off) {
@@ -1926,6 +1930,10 @@ daily.chip.addEventListener('click', () => {
     $('#riteOn').addEventListener('click', () => { guide.reset(); closeSheet(); paintRite(); say('參拜流程提示打開了：點燭 → 上香 → 抽籤 → 擲筊確認，畫面上方會告訴你在第幾步。'); });
   }
 });
+// 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）
+const GREET_HIT = '[role="button"][aria-label^="向"][aria-label$="問安"]';
+$('#sceneWrap').addEventListener('click', (e) => { if (e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
+$('#sceneWrap').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
 npc = initNpc({ svg, chars: CHARS, me: () => charById(state.char), halls: HALLS, dayKey, sfx, emit, walk: () => state.fxWalk !== false, hit: () => {
   daily.hit('npc');
   state.npcTalk = (state.npcTalk || 0) + 1; save();

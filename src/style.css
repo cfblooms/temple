@@ -1224,3 +1224,18 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
   .quest-chip #questTxt { display: none; }
   .basket-chip svg, .quest-chip svg { width: 22px; height: 22px; }
 }
+/* 山門一鏡到底（places.js initGate） */
+.sm-door-go rect { fill: #FFE29A; opacity: .3 !important; animation: smDoorGo 1.6s ease-in-out infinite; }
+@keyframes smDoorGo { 50% { opacity: .55 !important; } }
+.sm-up-arrows { animation: smUp 1.2s ease-in-out infinite; }
+@keyframes smUp { 0%, 100% { transform: translateY(6px); opacity: .7; } 50% { transform: translateY(-6px); opacity: 1; } }
+.sm-up-arrows path { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.sm-up-t { font: 900 13px var(--font-ui); fill: #FFF4E0; paint-order: stroke; stroke: #5A2A1A; stroke-width: 3.5px; letter-spacing: .06em; }
+.sm-court-t { font: 900 9px var(--font-serif); fill: #FFE29A; }
+.sm-court-t.gold { font-size: 10px; }
+.sm-bow-me #smBurnerRing { animation: smRing 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes smRing { 50% { transform: scale(1.08); opacity: .5; } }
+.sm-foot-arrow { animation: smUp 1s ease-in-out infinite; }
+#smWalk { touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .sm-door-go rect, .sm-up-arrows, .sm-bow-me #smBurnerRing, .sm-foot-arrow { animation: none; } }
+#smTip { paint-order: stroke; stroke: #FFF4E0; stroke-width: 3px; stroke-linejoin: round; }
