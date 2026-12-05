@@ -1832,7 +1832,7 @@ const STALLS = {
   zx: { name: '伴讀自習室', short: '自習室', mod: initStudy(xapi) },
   xd: { name: '睡前熄燈室', short: '熄燈室', mod: initSleep(xapi) },
   rj: { name: '媽祖遶境看板', short: '遶境看板', mod: initBoard(xapi) },
-  sm: { name: '朱紅牌樓山門', short: '山門', mod: initGate({ ...xapi, goHall: () => SHOW.main(), daily: () => daily }) },
+  sm: { name: '朱紅牌樓山門', short: '山門', mod: initGate({ ...xapi, goHall: () => { SHOW.main(); const w = $('#sceneWrap'); w.classList.remove('scene-in'); void w.offsetWidth; w.classList.add('scene-in'); setTimeout(() => w.classList.remove('scene-in'), 600); }, daily: () => daily }) },
   wa: { name: '淨身石槽', short: '淨身', mod: initWash(xapi) },
 };
 // 圖片載不到時，iPhone 會畫一個藍色問號方塊。最常見的原因：切到別的 App（例如 Claude）時，iOS 把正在下載的圖砍掉，
