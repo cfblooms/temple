@@ -1,6 +1,7 @@
 import { TEST, testSaveKey, initTestPanel } from './testmode.js'; // 試玩模式（?test=1），要最先載入：日期平移
 import './style.css';
 import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按下回饋）
+import './readable.css'; // 文字可讀性：紅底白字加深、照片上的小字加描邊
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
 import { FORTUNES, CATEGORIES, DAILY, cn } from './fortunes.js';
