@@ -130,6 +130,8 @@ const stats = initAnalytics({ state, save, enabled: KEY === REAL_KEY && window.t
 // 只在這次參拜有效的狀態
 const session = { lit: false, incenseUntil: 0, xiaoRun: 0, busy: false, drawFails: 0, shengRun: 0, confirming: false };
 let daily = null, npc = null; // 最後面才建立（要等各殿、攤位都準備好）
+let weather = null; // 真實天氣（real/weather.js），沒開就是 null
+const wxSmoke = () => weather?.smokeOpts() || {}; // 冷天香煙比較濃
 
 /* ---------- 日期與農曆 ---------- */
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -588,7 +590,9 @@ function prayEyes(ms) {
 }
 function plantIncense() {
   session.incenseUntil = Date.now() + BURN * 1000;
-  rite().until = session.incenseUntil; save();
+  rite().until = session.incenseUntil;
+  const st = (state.stubs ||= {}); st[hall] = [session.incenseUntil, ...(st[hall] || [])].slice(0, 3); // 燒完留下香腳
+  save();
   routeDone(hall);
   sfx.pop(); sfx.buzz(8); bow();
   burst('spark', 182, 305 + HALLS[hall].burnerDy, 10);
@@ -607,14 +611,14 @@ let incenseRun = 0;
 function runIncense() {
   S('incense').style.display = '';
   const run = ++incenseRun, dy = HALLS[hall].burnerDy;
-  let acc = 0, prayIn = 9 + Math.random() * 6;
+  let acc = 0, prayIn = 9 + Math.random() * 6, ashIn = 2;
   onTick((t, dt) => {
     if (run !== incenseRun) return false;
     // 香在燒：每 10～18 秒閉眼默禱 2.5 秒左右
     prayIn -= dt;
     if (prayIn <= 0) { prayIn = 10 + Math.random() * 8; if (!document.hidden) prayEyes(2400 + Math.random() * 800); }
     const left = (session.incenseUntil - Date.now()) / 1000;
-    if (left <= 0) { S('incense').style.display = 'none'; markNext(); return false; }
+    if (left <= 0) { S('incense').style.display = 'none'; paintStubs(); markNext(); return false; }
     const k = 0.25 + 0.75 * (left / BURN); // 香越燒越短
     STICKS.forEach(([x1, y1, x2, y2], i) => {
       const x = x1 + (x2 - x1) * k, y = y1 + (y2 - y1) * k;
@@ -626,9 +630,40 @@ function runIncense() {
     if (acc > (REDUCED_MOTION ? 0.6 : 0.16)) {
       acc = 0;
       const i = Math.floor(Math.random() * 3), [x1, y1, x2, y2] = STICKS[i];
-      emit('smoke', 2 + x1 + (x2 - x1) * k, 140 + dy + y1 + (y2 - y1) * k - 2);
+      emit('smoke', 2 + x1 + (x2 - x1) * k, 140 + dy + y1 + (y2 - y1) * k - 2, wxSmoke());
+    }
+    // 香灰：每兩三秒從某一支香頭掉一小片
+    ashIn -= dt;
+    if (ashIn <= 0) {
+      ashIn = 1.8 + Math.random() * 1.6;
+      const i = Math.floor(Math.random() * 3), [x1, y1, x2, y2] = STICKS[i];
+      emit('ash', 2 + x1 + (x2 - x1) * k, 140 + dy + y1 + (y2 - y1) * k + 1);
     }
   });
+}
+/* 香會燒完：燒完的香在香爐裡留下短短的香腳，隔天回來還看得到；放超過兩天，廟公就會來清香爐 */
+const STUB_KEEP = 48 * 3600 * 1000;
+function paintStubs(entering = false) {
+  const g = S('stubs'); if (!g) return;
+  const now = Date.now(), all = state.stubs?.[hall] || [];
+  const keep = all.filter((t) => now - t < STUB_KEEP);
+  if (keep.length !== all.length) { // 廟公清過香爐了
+    state.stubs[hall] = keep; save();
+    if (entering) setTimeout(() => emit('text', 182, 300 + HALLS[hall].burnerDy, { text: '廟公清過香爐了', size: 12, color: '#FFF1D0' }), 900);
+  }
+  const done = keep.filter((t) => t <= now);
+  g.innerHTML = done.map((t, j) => {
+    const dx = [0, -3.5, 3][j] || 0, old = (now - t) / STUB_KEEP; // 越舊越灰
+    return STICKS.map(([x1, y1, x2, y2], i) => {
+      const L = 0.2 + ((t / 997 + i * 7) % 5) / 100; // 每支香腳長短不太一樣
+      const bx = x1 + dx, ex = bx + (x2 - x1) * L, ey = y1 + (y2 - y1) * L;
+      return `<path d="M${bx} ${y1} L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="${old > .5 ? '#6E4A3A' : '#8A3E26'}" stroke-width="2.2" stroke-linecap="round" opacity="${(0.95 - old * .35).toFixed(2)}"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="1.4" fill="#A9A199"/>`;
+    }).join('');
+  }).join('');
+  if (entering && done.some((t) => dayKey(new Date(t)) !== dayKey()) && !(session.incenseUntil > now)) {
+    const k = `${hall}|${dayKey()}`;
+    if (state.stubSeen !== k) { state.stubSeen = k; save(); setTimeout(() => emit('text', 182, 300 + HALLS[hall].burnerDy, { text: '昨天的香腳還在', size: 12, color: '#FFF1D0' }), 2700); }
+  }
 }
 function incenseNow() { if (session.incenseUntil > Date.now()) return startIncense(); lightCandlesNow(); plantIncense(); }
 
@@ -1568,6 +1603,7 @@ function switchHall(h) {
   for (const k of ['L', 'R']) { S('flame' + k).setAttribute('opacity', lit[k] ? '1' : '0'); if (!lit[k]) S('glow' + k).setAttribute('opacity', '0'); }
   if (lit.L || lit.R) startFlicker();
   if (session.incenseUntil > Date.now()) runIncense(); else { incenseRun++; S('incense').style.display = 'none'; }
+  paintStubs(true);
   $('#mapView').hidden = true; $('#sceneWrap').hidden = false; $('#btnMap').hidden = false; $('#routeBar').hidden = true;
   $('#bar').hidden = h !== 'main';
   for (const k of ['A', 'B']) S('jiao' + k).setAttribute('opacity', '0');
