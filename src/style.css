@@ -374,6 +374,7 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 .offer-item small { font-size: 12px; color: #9A6A48; }
 .offer-item.lifting { opacity: .4; }
 .offer-item.done { opacity: .45; border-style: dashed; }
+.offer-item.nope { opacity: .55; filter: grayscale(.6); }
 .offer-item.done::after { content: '✓'; position: absolute; top: 2px; right: 6px; color: var(--jade); font-weight: 900; }
 .offer-close { display: block; margin: 4px auto 0; min-height: 40px; padding: 8px 22px; border: 0; border-radius: 99px; background: none; color: #9A6A48; font: inherit; font-size: 15px; }
 .offer-ghost { position: absolute; left: 0; top: 0; z-index: 5; width: 84px; height: 84px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 6px 6px rgb(40 10 0 / .35)); }

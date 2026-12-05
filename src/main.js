@@ -43,7 +43,7 @@ import { initAmulet, AMULETS } from './amulet.js';
 import { initFest } from './fest/index.js';
 import { lunarFix, lunarOf, FESTIVALS } from './fest/core.js';
 import { wallet, EARN } from './wallet.js';
-import { initShop, pantry, itemById, favOf } from './shop.js';
+import { initShop, pantry, itemById, favOf, VEG_HALLS, notForHall } from './shop.js';
 import { lazyHosts } from './lazyhost.js'; // 還沒打開的殿／攤位先不下載圖
 import { openDonate, donateOn } from './donate.js'; // 香油錢箱（真的錢，自願贊助作者）
 import mapUrl from './assets/temple-map.webp';
@@ -590,7 +590,7 @@ function plantIncense() {
   sfx.pop(); sfx.buzz(8); bow();
   burst('spark', 182, 305 + HALLS[hall].burnerDy, 10);
   runIncense();
-  say('三炷清香插進香爐，青煙裊裊往上飄。可以抽籤問事，拜完也可以去廟埕的金爐<b>燒金紙</b>。');
+  say('雙手持香拜三拜，再把香插進香爐（很多人習慣用左手插香），青煙裊裊往上飄。可以抽籤問事，拜完也可以去廟埕的金爐<b>燒金紙</b>。');
   // 每座殿當天第一次上香，福氣幣 +5（鼓勵到各殿走走）
   if (!state.fuHalls || state.fuHalls.date !== dayKey()) state.fuHalls = { date: dayKey(), list: [] };
   if (!state.fuHalls.list.includes(hall)) { state.fuHalls.list.push(hall); save(); wallet.earn(EARN.hall, `${HALLS[hall].god}上香`, 182, 290 + HALLS[hall].burnerDy); }
@@ -633,9 +633,10 @@ let stopJoss = null;
 function openJoss() {
   if (session.busy) return;
   const N = 5;
-  const pre = session.incenseUntil > Date.now() ? '' : '通常是點燭、上香拜完以後，才把金紙拿去金爐化掉。';
+  const pre = session.incenseUntil > Date.now() ? '' : '一般是拜完、香燒了一段時間以後，才把金紙拿去金爐化掉。';
   const body = openSheet('廟埕金爐・化金紙', `
-    <p class="hint">${pre}把金紙<b>一張一張</b>拖進爐口（點一下也可以），不要整疊丟，才燒得完整。</p>
+    <p class="hint">${pre}把金紙<b>一份一份</b>拖進爐口（點一下也可以），不要整大疊丟，才燒得完整。</p>
+    <p class="hint"><small>現在不少廟宇提倡減少燒金紙，或由廟方集中處理，真的去廟裡時照廟方規定就好。</small></p>
     <div class="joss-stage">${FURNACE_SVG}</div>
     <p class="joss-count" id="jossCount" aria-live="polite">手上還有 ${N} 張金紙</p>`, () => { stopJoss && stopJoss(); stopJoss = null; });
   stopJoss = bindJoss(body, {
@@ -793,7 +794,7 @@ function openDraw() {
   if (askT) { draft.cat = askT.cat; if (ask.q) draft.wish = ask.q; }
   if (session.incenseUntil < Date.now() && !session.lit) say('通常會先點燭、上香再抽籤，不過心誠最重要，直接來也可以。');
   const body = openSheet(`向${hall === 'main' ? '神明' : SUB[hall].god}稟報`, `
-    <p class="hint">抽籤前先報上自己是誰、想問什麼。一次問一件事，同一件事不要一直重抽。</p>
+    <p class="hint">抽籤前先在心裡向神明稟報：<b>姓名、生日（多用農曆）、住在哪裡</b>，再說想問的事。一次問一件事，同一件事不要一直重抽。下面只要填稱呼就好，生日和住址心裡默念就可以。</p>
     ${askT ? `<p class="hint">問事：<b>${askT.name}</b>${ask.q ? `「${esc(ask.q)}」` : ''}。抽到籤、擲出聖筊後，拿去廟埕給廟公解。</p>` : ''}
     <label class="field"><span>稱呼</span><input type="text" id="drawName" maxlength="12" value="${esc(state.name)}"></label>
     ${hall === 'main' ? `<div class="field"><span>想問的方向</span>${chipGroup('cat', CATEGORIES, draft.cat)}</div>` : `<p class="hint">今天抽的是<b>${SUB[hall].qianName}</b>。</p>`}
@@ -852,7 +853,7 @@ async function shake() {
   await sleep(REDUCED_MOTION ? 50 : 750);
   if ($('#sheet').hidden) return;
   $('#stickNo', body).textContent = `第${cn(draft.no)}籤`;
-  $('#shakeHint', body).innerHTML = '<b>還差一步：</b>拿這支籤擲筊請示神明，擲出聖筊才算數。';
+  $('#shakeHint', body).innerHTML = '<b>還差一步：</b>拿這支籤擲筊請示神明，擲出聖筊才算數。<br><small>這裡擲到一個聖筊就算；不少廟宇的習慣是要連續三個聖筊，各廟規矩不同。</small>';
   session.confirming = true; paintRite();
   daily?.hit('draw'); // 看到籤號就算完成，不看擲筊結果
   stats.draw();
@@ -1176,8 +1177,8 @@ function renderTray() {
   const main = hall === 'main', done = main ? offeredToday() : [], full = shrineList().length >= SHRINE_MAX;
   const basics = main && done.length < OFFERS.length ? OFFERS.map((o) => `<button type="button" class="offer-item${done.includes(o.id) ? ' done' : ''}" data-offer="${o.id}" aria-label="把${o.name}擺上供桌">
       <img src="${o.img}" alt="" draggable="false"><b>${o.name}</b><small>${o.mean}</small></button>`).join('') : '';
-  const bag = pantry.list().filter((it) => !it.tags.includes('kuqian')).map((it) => `<button type="button" class="offer-item bag${full ? ' done' : ''}${it.fav.includes(hall) ? ' fav' : ''}" data-item="${it.id}" aria-label="把${it.name}擺上供桌，還有 ${pantry.count(it.id)} 份">
-      <img src="${it.img}" alt="" draggable="false"><b>${it.name}</b><small>${it.fav.includes(hall) ? '最愛' : it.mean}</small><i class="offer-n">${pantry.count(it.id)}</i></button>`).join('');
+  const bag = pantry.list().filter((it) => !it.tags.includes('kuqian')).map((it) => `<button type="button" class="offer-item bag${full ? ' done' : ''}${notForHall(it, hall) ? ' nope' : ''}${it.fav.includes(hall) ? ' fav' : ''}" data-item="${it.id}" aria-label="把${it.name}擺上供桌，還有 ${pantry.count(it.id)} 份">
+      <img src="${it.img}" alt="" draggable="false"><b>${it.name}</b><small>${it.fav.includes(hall) ? '最愛' : notForHall(it, hall) ? '這殿供素' : it.mean}</small><i class="offer-n">${pantry.count(it.id)}</i></button>`).join('');
   offerUI.tray.innerHTML = `<p class="offer-tip">${full ? `今天這張供桌已經擺了 ${SHRINE_MAX} 樣買來的供品` : '按住供品拖到供桌上，或點一下'}</p>
     <div class="offer-items">${basics}${bag}<button type="button" class="offer-item shop-tile" id="offerShop" aria-label="去廟口供品店買供品"><span class="shop-ico" aria-hidden="true">店</span><b>供品店</b><small>福氣幣 ${wallet.balance()}</small></button></div>
     <button type="button" class="offer-close" id="offerClose">先這樣</button>`;
@@ -1241,6 +1242,12 @@ function placeOffer(id) {
 }
 function placeItem(id) {
   const it = itemById(id), list = shrineList();
+  if (notForHall(it, hall)) { // 觀音、彌勒、天公一般供素：葷食和酒先留著，拜別的神明再用
+    say(hall === 'tg'
+      ? `天公一般<b>供素</b>（頂桌擺素齋），葷的供品習慣放下桌給從神。${it.name}先留在供品籃，拿去拜別的神明吧。`
+      : `${VEG_HALLS[hall]}一般<b>供素</b>，不供肉和酒。${it.name}先留在供品籃，拿去拜別的神明吧。鮮花、水果、素點心都很合適。`, 'god');
+    return;
+  }
   if (list.length >= SHRINE_MAX) { say(`供桌上已經擺了 ${SHRINE_MAX} 樣買來的供品，明天再來換新的吧。`); return; }
   if (!pantry.take(id)) return;
   list.push(id); save(); paintShrine(list.length - 1); paintBasket();
@@ -1393,7 +1400,7 @@ sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && ses
 // 一進來的招呼
 if (state.fortune && state.fortune.date !== dayKey()) state.fortune = null;
 function greet() {
-if (state.lastCheckin !== dayKey()) say(`歡迎來參拜${state.name !== '香客' ? '，' + esc(state.name) : ''}。先拿打火機點燭、點香，再抽籤，拜完可以去燒金紙。供桌下的橘貓虎爺也在等你摸摸祂。${isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : ''}`);
+if (state.lastCheckin !== dayKey()) say(`歡迎來參拜${state.name !== '香客' ? '，' + esc(state.name) : ''}。先拿打火機點燭、點香，在心裡報上姓名、生日、住哪裡，再抽籤，拜完可以去燒金紙。供桌下的橘貓虎爺也在等你摸摸祂。${isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : ''}`);
 else say('又見面了。今天想問什麼？擲筊可以隨時問神明。');
 const fl = festMod.greetLine(); if (fl) say(`${$('#sayText').innerHTML}<br>${fl}`);
 }
@@ -1480,7 +1487,9 @@ function pickHall() {
 }
 
 /* ---------- 今日參拜路線：像真的去廟裡，一殿一殿拜，最後到金亭化金紙 ---------- */
+// 順序照一般廟宇習慣：先在廟口天公爐敬天公 → 正殿主神 → 陪祀、偏殿 → 最後化金紙（各廟不同，以廟方公告為準）
 const ROUTE = [
+  { id: 'tg', name: '天公爐', area: '', how: '敬天' },
   { id: 'main', name: '正殿', area: 'hall', how: '上香' },
   { id: 'cai', name: '財神閣', area: 'caishen', how: '上香' },
   { id: 'yue', name: '月老閣', area: 'yuelao', how: '上香' },
@@ -1506,7 +1515,7 @@ function routeDone(id) {
   r.bonus = true; state.fish += 3; save(); updateFish();
   setTimeout(() => {
     sfx.chime(); sfx.buzz([20, 60, 20, 60, 40]);
-    say('今日巡禮<b>圓滿</b>！正殿、財神、月老、土地公都拜過，金紙也化了。虎爺叼來開運小魚乾 ×3。下次初一、十五再來走一趟吧。', 'cat');
+    say('今日巡禮<b>圓滿</b>！先敬天公，再拜媽祖、財神、月老、土地公，最後化金紙，順序跟真的進廟一樣。虎爺叼來開運小魚乾 ×3。下次初一、十五再來走一趟吧。', 'cat');
     if (!$('#sceneWrap').hidden) burst('spark', 182, 300, REDUCED_MOTION ? 6 : 30);
   }, 1600);
 }
@@ -1523,7 +1532,7 @@ function showMap() {
   const r = route(), next = ROUTE.find((x) => !r.done.includes(x.id));
   const fn = fahuiNews(state, dayKey()); document.querySelector('.area[data-area="fahui"]')?.classList.toggle('due', fn.due);
   if (!routeDay()) { say(fn.line || '點<b>紅色標籤</b>就能進去逛。初一、十五和節日有<b>全廟巡禮</b>。'); return; }
-  say(!r.done.length ? '今天有<b>全廟巡禮</b>！照下面的路線一站一站拜，走完有加碼。'
+  say(!r.done.length ? '今天有<b>全廟巡禮</b>！很多廟的習慣是先在廟口<b>天公爐</b>敬天公，再拜正殿主神和其他神明，最後化金紙。照下面的路線走，走完有加碼。'
     : next ? `已拜 ${r.done.length} 站，下一站：<b>${next.name}</b>（${next.how}）。`
     : '今天的巡禮都走完了，圓滿！');
 }
@@ -1719,7 +1728,7 @@ const shop = initShop({ state, save, openSheet, closeSheet, say, sfx, esc, hall:
 paintBasket();
 $('#btnFu').addEventListener('click', () => { if (offerUI) endOffer(0); shop.openShop(); });
 $('#basketBtn').addEventListener('click', () => act('offer'));
-const tg = initTiangong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });
+const tg = initTiangong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, onJing: () => routeDone('tg') });
 const festMod = initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc, dayKey, updateFish, chars: { byId: charById, me: () => charById(state.char) }, goHall: (h) => (SHOW[h] || showHall)() });
 SUB.cai = cai; SUB.yue = yue; SUB.tudi = tudi; SUB.wen = wen; SUB.ji = ji; SUB.san = san; SUB.gy = gy; SUB.gg = gg; SUB.zs = zs; SUB.ts = ts; SUB.mu = mu; SUB.ml = ml; SUB.tg = tg;
 buildMap();

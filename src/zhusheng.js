@@ -142,6 +142,7 @@ export function initZhusheng(api) {
     const body = openSheet('栽一盆花', `
       ${f ? `<p>花盆裡現在是<b>${f.c === 'white' ? '白花' : '紅花'}</b>（${GROW_NAME[growOf(f.water || 0)]}，澆水 ${f.water || 0} 天），為「${esc(f.who)}」祈福。換一朵會從花苞重新開始。</p>` : ''}
       <p>民間說每個人在天上都有一盆花。選一朵你喜歡的花，插進供桌上的花盆，為心裡掛念的人祈福。</p>
+      <p class="hint">民間常見說法是<b>白花代表男孩、紅花代表女孩</b>，求子的人會向娘娘擲筊請花（各地說法略有不同）。在這裡不管為誰祈福，選你喜歡的顏色就好。</p>
       <div class="zs-pick">
         <button type="button" class="zs-flower on" data-c="red"><img src="${redUrl}" alt=""><span>紅花</span></button>
         <button type="button" class="zs-flower" data-c="white"><img src="${whiteUrl}" alt=""><span>白花</span></button>
