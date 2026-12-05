@@ -1196,3 +1196,21 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
   .say .say-who { font-size: 12px; font-weight: 400; white-space: nowrap; min-width: max-content; padding: 1px 7px; margin-top: 3px; }
   .say-who.god { background: #C98A1E; color: #2B1508; }
 }
+
+/* ---------- 神明頭頂不被擋（1205）---------- */
+/* 手機上神明列＋三顆小膠囊原本疊成兩排橫在畫面上緣，剛好壓在殿內神像的頭和光圈上。
+   改成：神明列再薄一點；節慶、今日小任務、供品籃不再排成一橫排，改貼在左右兩側邊緣（柱子那一帶），畫面中間留給神像。 */
+@media (max-width: 600px), (pointer: coarse) {
+  .gods { top: 1px; padding: 2px 10px 0; gap: 4px; }
+  .god { width: 40px; }
+  .god img { width: 30px; height: 30px; border-width: 1.5px; }
+  .god span { margin-top: -4px; font-size: 9.5px; line-height: 13px; padding: 0 4px; }
+  /* 左邊：節慶燈籠（字太長就省略）；右邊：供品籃，下面接今日小任務 */
+  .fest-chip, .quest-chip, .basket-chip { top: 47px; }
+  .fest-chip { left: 6px; max-width: 30%; padding: 2px 8px 2px 3px; font-size: 11px; }
+  .fest-chip svg { width: 20px; height: 20px; flex: none; }
+  .basket-chip { right: 6px; padding: 3px 5px; }
+  .quest-chip { top: 82px; right: 6px; padding: 3px 5px; }
+  .quest-chip #questTxt { display: none; }
+  .basket-chip svg, .quest-chip svg { width: 22px; height: 22px; }
+}
