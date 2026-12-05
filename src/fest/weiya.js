@@ -1,5 +1,5 @@
 // 尾牙（臘月十六）夾刈包
-import { art, clamp, rand, place } from './core.js';
+import { art, hasArt, clamp, rand, place } from './core.js';
 import { backdrop } from './games-1.js';
 import godTudi from '../assets/gods/tudigong.webp';
 
@@ -24,7 +24,7 @@ const bunShut = () => `<path d="M-94 22C-100-40-50-58 0-58S100-40 94 22C60 40-60
 const pork = () => `<rect x="-56" y="-16" width="112" height="32" rx="10" fill="#8A4220"/><rect x="-52" y="-7" width="104" height="6" rx="3" fill="#F4DDB4"/><rect x="-52" y="5" width="104" height="5" rx="2.5" fill="#F4DDB4" opacity=".8"/><rect x="-56" y="-16" width="112" height="7" rx="4" fill="#5E2A12"/>`;
 const suancai = () => Array.from({ length: 16 }, (_, k) => `<path d="M${-44 + (k % 8) * 12} ${-6 + Math.floor(k / 8) * 9}q6-7 12 0" stroke="${k % 3 ? '#7E8A2C' : '#A8A23A'}" stroke-width="6" stroke-linecap="round" fill="none"/>`).join('');
 const cilantro = () => [-40, -14, 14, 40].map((x, i) => `<g transform="translate(${x} ${i % 2 ? -4 : 2}) rotate(${i * 40 - 60})"><path d="M0 0v-12" stroke="#3E7A2E" stroke-width="2"/><circle cx="-4" cy="-14" r="5" fill="#4E9A3E"/><circle cx="4" cy="-15" r="5" fill="#5EAA4A"/><circle cy="-20" r="5" fill="#4E9A3E"/></g>`).join('');
-const dish = `<ellipse cy="10" rx="34" ry="12" fill="#FFFFFF" stroke="#D8C8B0" stroke-width="2"/>`;
+const dish = hasArt("wy-plate") ? `<g transform="translate(0 8)">${art('wy-plate', 76, 24, '')}</g>` : `<ellipse cy="10" rx="34" ry="12" fill="#FFFFFF" stroke="#D8C8B0" stroke-width="2"/>`;
 
 const WY = [
   { id: 'pork', name: '滷肉', need: true, tray: () => `${dish}<g transform="scale(.48)">${art('wy-pork', 130, 70, pork)}</g>`, on: () => art('wy-pork', 132, 60, pork), dy: -4 },

@@ -58,9 +58,10 @@ export function initStudy(api) {
     <text id="zxTime" x="250" y="200" text-anchor="middle" class="zx-time">25:00</text>
     <text id="zxSub" x="250" y="226" text-anchor="middle" class="place-small">點蠟燭開始計時</text>
     <g id="zxCandle" class="place-hit" tabindex="0" role="button" aria-label="點蠟燭開始番茄鐘">
-      <ellipse cx="180" cy="440" rx="44" ry="10" fill="#B8863A"/><path d="M146 440 Q180 456 214 440 L206 426 L154 426Z" fill="#E0B050"/>
+      ${ART['./assets/pl/zx-candle.webp'] ? `<defs><clipPath id="zxClip"><rect id="zxClipR" x="60" y="200" width="240" height="320"/></clipPath></defs><image id="zxImg" href="${ART['./assets/pl/zx-candle.webp']}" x="98.5" y="284" width="163" height="206" clip-path="url(#zxClip)"/>
+      <rect id="zxWax" x="0" y="0" width="0" height="0" fill="none"/><rect id="zxWaxHi" x="0" y="0" width="0" height="0" fill="none"/><path id="zxWick" d="" fill="none"/>` : `<ellipse cx="180" cy="440" rx="44" ry="10" fill="#B8863A"/><path d="M146 440 Q180 456 214 440 L206 426 L154 426Z" fill="#E0B050"/>
       <rect id="zxWax" x="164" y="300" width="32" height="126" rx="6" fill="#D8343A"/><rect id="zxWaxHi" x="168" y="300" width="7" height="126" rx="3" fill="#F2787A" opacity=".7"/>
-      <path id="zxWick" d="M180 300v-12" stroke="#2A1A10" stroke-width="2"/>
+      <path id="zxWick" d="M180 300v-12" stroke="#2A1A10" stroke-width="2"/>`}
       <g id="zxFlame" opacity="0"><ellipse cx="180" cy="270" rx="34" ry="40" fill="#FFE29A" opacity=".25"/><path d="M180 254 C192 270 190 284 180 290 C170 284 168 270 180 254Z" fill="#FFB43A"/><path d="M180 266 C185 274 184 282 180 286 C176 282 175 274 180 266Z" fill="#FFF4C0"/></g>
       <rect x="130" y="240" width="100" height="210" fill="#000" opacity="0"/>
     </g>
@@ -77,6 +78,7 @@ export function initStudy(api) {
     S('zxWax').setAttribute('y', y.toFixed(1)); S('zxWax').setAttribute('height', h.toFixed(1));
     S('zxWaxHi').setAttribute('y', y.toFixed(1)); S('zxWaxHi').setAttribute('height', h.toFixed(1));
     S('zxWick').setAttribute('d', `M180 ${y.toFixed(1)}v-12`);
+    const cr = S('zxClipR'); if (cr) { const top = r ? y : 268; cr.setAttribute('y', top.toFixed(1)); cr.setAttribute('height', (520 - top).toFixed(1)); }
     S('zxFlame').setAttribute('transform', `translate(0 ${(y - 300).toFixed(1)})`);
     S('zxFlame').setAttribute('opacity', r ? '1' : '0');
     S('zxTime').textContent = r ? fmt(left) : `${zx.pick || 25}:00`;
