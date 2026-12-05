@@ -5,12 +5,12 @@ import stackUrl from './assets/joss-stack.webp';
 // 廟埕金爐：把金紙一張一張拖進爐口化掉。自成一格的小 SVG 場景，自己跑粒子。
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const paper = (id, x, y, r = 0, img = sheetUrl) => `<g id="${id}" transform="translate(${x} ${y}) rotate(${r})"><image href="${img}" x="-29" y="-30" width="58" height="60"/></g>`;
+const paper = (id, x, y, r = 0, img = sheetUrl) => `<g id="${id}" transform="translate(${x} ${y}) rotate(${r})"><image href="${img}" x="-30" y="-30" width="60" height="61"/></g>`;
 
 const flame = (x, h, w, d, cls) => `<path class="jf ${cls}" style="animation-delay:${d}s" d="M${x} 0 C${x + w} ${-h * .45} ${x + w * .4} ${-h * .8} ${x} ${-h} C${x - w * .4} ${-h * .8} ${x - w} ${-h * .45} ${x} 0 Z"/>`;
 
 // sheet / stack 可以換成別的紙錢（例如補財庫的庫錢）
-export const furnaceSvg = (sheet = sheetUrl, stack = stackUrl) => `
+export const furnaceSvg = (sheet, stack) => { sheet = sheet || sheetUrl; stack = stack || stackUrl; return `
 <svg viewBox="0 0 300 350" class="joss-svg" role="img" aria-label="廟埕金爐">
   <defs>
     <linearGradient id="foilG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B8"/><stop offset=".5" stop-color="#F2C24E"/><stop offset="1" stop-color="#C98E22"/></linearGradient>
@@ -41,9 +41,9 @@ export const furnaceSvg = (sheet = sheetUrl, stack = stackUrl) => `
   <g id="burning"></g>
   <g id="embers" pointer-events="none"></g>
   <!-- 金紙疊 -->
-  <g id="stack"><image href="${stack}" x="112" y="282" width="78" height="62" id="p3"/><g id="p2"></g><g id="p1"></g></g>
+  <g id="stack"><image href="${stack}" x="107" y="281" width="86" height="62" id="p3"/><g id="p2"></g><g id="p1"></g></g>
   <g id="jossTop" class="joss-top" role="button" tabindex="0" aria-label="拿一張金紙放進金爐">${paper('pTop', 150, 300, 0, sheet)}</g>
-</svg>`;
+</svg>`; };
 export const FURNACE_SVG = furnaceSvg();
 
 export function bindJoss(root, { total = 5, lift = 46, onBurn, onDone }) { // lift：拿起來的紙浮在手指上方，不會被手指擋住

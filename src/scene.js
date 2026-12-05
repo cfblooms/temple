@@ -126,11 +126,11 @@ export const SCENE_SVG = (bg) => `
   <g id="burnerG">
   <g class="hit" data-hit="incense" role="button" tabindex="0" aria-label="上香">
     <rect x="160" y="335" width="45" height="45" fill="transparent"/>
-    <g transform="translate(2 140)"><g id="stubs" pointer-events="none"></g><g id="incense" style="display:none">
-      <path id="stick0" d="M172 212 L162 166" stroke="#C0603E" stroke-width="2.4" stroke-linecap="round"/>
-      <path id="stick1" d="M180 212 L180 160" stroke="#C0603E" stroke-width="2.4" stroke-linecap="round"/>
-      <path id="stick2" d="M188 212 L198 166" stroke="#C0603E" stroke-width="2.4" stroke-linecap="round"/>
-      <circle id="tip0" cx="162" cy="166" r="2.4" fill="#FF6A3A"/><circle id="tip1" cx="180" cy="160" r="2.4" fill="#FF6A3A"/><circle id="tip2" cx="198" cy="166" r="2.4" fill="#FF6A3A"/>
+    <!-- 香插在香爐裡：香腳畫到爐口線以下，被 incClip 切掉，看起來是插進香灰；座標在換殿時依各殿香爐重算（main.js POTS） -->
+    <clipPath id="incClip"><rect id="incClipR" x="100" y="0" width="160" height="360"/></clipPath>
+    <g clip-path="url(#incClip)"><g id="stubs" pointer-events="none"></g><g id="incense" style="display:none">
+      ${[0, 1, 2].map((i) => `<path id="foot${i}" stroke="#D03A2C" stroke-width="2" stroke-linecap="butt"/><path id="stick${i}" stroke="#7A3A26" stroke-width="2" stroke-linecap="round"/>`).join('')}
+      ${[0, 1, 2].map((i) => `<circle id="tip${i}" r="1.6" fill="#FF6A3A"/>`).join('')}
     </g></g>
   </g>
 
