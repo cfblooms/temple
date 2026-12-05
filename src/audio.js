@@ -1,32 +1,51 @@
-// 音效：用 Web Audio 即時合成，不需要音檔（零下載、iOS 也能播）。
+// 音效：預設全部用程式合成（src/sfxsynth.js 算出聲音，第一次用到才算、存起來重播），零下載、iOS 也能播。
+// 日後要換真實音檔：把檔案放進 src/assets/sound/，檔名用下面「聲音名稱」（例：bell.mp3、muyu-2.m4a），
+// 有檔案就自動用檔案、沒有就用合成；同名多個（-1、-2…）會輪流隨機播。名稱表見 src/assets/sound/README.md。
 // 三個開關各自存：音效（muted）、背景聲（amb）、震動（haptic）。
 // 手機瀏覽器規定要「使用者先碰一下」才能出聲，所以第一次觸控時才建立 AudioContext、開背景聲。
-let ctx = null, master = null, sfxBus = null, ambBus = null;
+import { GEN, RATE, murmurVoice, murmurFinish, windBed, roomBed, reverbIR } from './sfxsynth.js';
+import SynthWorker from './sfxworker.js?worker&inline';
+
+let ctx = null, master = null, sfxBus = null, ambBus = null, revSend = null;
 let muted = false, ambOn = true, hapticOn = true, unlocked = false;
 
-export function setMuted(v) { muted = v; syncAmb(); }
+export function setMuted(v) {
+  muted = v; syncAmb();
+  // 按靜音時連正在響的餘音（鐘、磬）也一起收掉
+  if (ctx && master) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(v ? 0 : 0.85, t + 0.15); }
+}
 export function isMuted() { return muted; }
 export function setAmbOn(v) { ambOn = v; syncAmb(); }
 export function setHaptic(v) { hapticOn = v; }
+
+// 低階手機（2 核以下或記憶體 ≤2GB）：不開殘響、背景人聲少算幾個人
+const LITE = typeof navigator !== 'undefined' && ((navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2);
 
 function build() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   // 壓縮器擋住疊音爆音；音效、背景聲各一條匯流排，背景聲可以單獨淡入淡出
   const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4;
+  comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.2;
   master = ctx.createGain(); master.gain.value = 0.85;
   sfxBus = ctx.createGain(); ambBus = ctx.createGain(); ambBus.gain.value = 0;
   sfxBus.connect(master); ambBus.connect(master); master.connect(comp).connect(ctx.destination);
+  // 殿裡的一點回音：音效送一小部分到殘響（背景聲本來就很散，不送）
+  if (!LITE && ctx.createConvolver) {
+    try {
+      const conv = ctx.createConvolver(), ir = toBuffer(reverbIR());
+      conv.buffer = ir; revSend = ctx.createGain(); revSend.gain.value = 0.14;
+      revSend.connect(conv).connect(master);
+    } catch { revSend = null; }
+  }
 }
 function ac() {
   if (muted) return null;
   try {
     if (!ctx) build();
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   } catch { return null; }
 }
-const out = () => sfxBus;
 
 // 第一次碰螢幕：解鎖聲音（iOS 要在手勢裡播一個無聲片段）並開背景聲
 function unlock() {
@@ -34,6 +53,8 @@ function unlock() {
   const c = ac(); if (!c) return;
   unlocked = true;
   try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch {}
+  loadFiles();
+  prewarm();
   syncAmb();
 }
 if (typeof window !== 'undefined') {
@@ -47,105 +68,140 @@ if (typeof window !== 'undefined') {
   });
 }
 
-function noiseBuffer(c, secs) {
-  const b = c.createBuffer(1, Math.floor(c.sampleRate * secs), c.sampleRate);
-  const d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+/* ---------- 真實音檔（有就用） ---------- */
+// 檔名 bell.mp3 / bell-2.mp3 → 名稱 bell（同名多個就隨機輪流）。名稱表見 src/assets/sound/README.md。
+// 用到才下載解碼；還沒好之前那一次先用合成音，不讓遊戲等。
+const FILE_LIST = {};
+for (const [path, url] of Object.entries(import.meta.glob('./assets/sound/*.{mp3,m4a,aac,ogg,oga,wav,webm,opus}', { eager: true, query: '?url', import: 'default' }))) {
+  const name = path.split('/').pop().replace(/\.[^.]+$/, '').replace(/-\d+$/, '');
+  (FILE_LIST[name] ||= []).push(url);
+}
+export const soundFiles = () => Object.keys(FILE_LIST);
+const hasFile = (name) => !!FILE_LIST[name];
+const files = {}, fileLoading = {}; // 名稱 → [AudioBuffer]
+function decode(ab) { return new Promise((ok, no) => { const p = ctx.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); }); }
+function loadBuf(name) {
+  if (!FILE_LIST[name] || !ctx) return Promise.resolve(null);
+  return (fileLoading[name] ||= Promise.all(FILE_LIST[name].map((url) => fetch(url).then((r) => r.arrayBuffer()).then(decode).catch(() => null)))
+    .then((bs) => { const ok = bs.filter(Boolean); if (ok.length) files[name] = ok; return ok[0] || null; }));
+}
+// 短音效檔先載好（背景長段、誦經、雨聲用到才載）
+function loadFiles() { for (const n of Object.keys(FILE_LIST)) if (!/^(amb-|chant-|rain)/.test(n)) loadBuf(n); }
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- 合成音快取 ---------- */
+const cache = new Map();
+function toBuffer({ sr, ch }) {
+  const b = ctx.createBuffer(ch.length, ch[0].length, sr);
+  ch.forEach((d, i) => b.copyToChannel ? b.copyToChannel(d, i) : b.getChannelData(i).set(d));
   return b;
 }
-
-function env(c, g, t, peak, attack, decay) {
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(peak, t + attack);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+// 每種聲音有 VAR 種變化（不同亂數種子），輪流播才不會每次一模一樣
+const VAR = { knock: 3, muyu: 3, land: 3, shake: 2, stick: 2, pop: 3, ember: 4, pigeon: 3, flick: 2, ignite: 2, joss: 2, flip: 2, steps: 2, drum: 2, bell: 2 };
+function synth(name, param) {
+  const n = VAR[name] || 1, v0 = Math.floor(Math.random() * n);
+  // 先找已經算好的變化
+  for (let k = 0; k < n; k++) { const b = cache.get(`${name}|${(v0 + k) % n}|${param ?? ''}`); if (b) { if (k) warm(name, v0, param); return b; } }
+  if (HEAVY.has(name) && worker !== false) { warm(name, v0, param); return null; }
+  const b = toBuffer(GEN[name](RATE[name] || 44100, v0, param)); cache.set(`${name}|${v0}|${param ?? ''}`, b);
+  return b;
 }
-
-// 點火「啵」
-export function pop() {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.09);
-  env(c, g, t, 0.35, 0.005, 0.12);
-  o.connect(g).connect(out(c)); o.start(t); o.stop(t + 0.2);
+// 背景執行緒：長的聲音（鐘、磬、金紙）和環境底都在那邊算，主畫面不卡。
+// 不支援 Worker 的瀏覽器就退回在主執行緒算。
+let worker = null, wid = 0; const pending = new Map();
+function viaWorker(msg) {
+  if (worker === null) {
+    try { worker = new SynthWorker(); worker.onmessage = ({ data }) => { const f = pending.get(data.id); pending.delete(data.id); f?.(data); }; }
+    catch { worker = false; }
+  }
+  if (!worker) return null;
+  return new Promise((ok) => { const id = ++wid; pending.set(id, ok); worker.postMessage({ id, ...msg }); });
 }
-
-// 木頭筊杯「噠」
-export function knock(delay = 0, vol = 1) {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime + delay;
-  const src = c.createBufferSource(); src.buffer = noiseBuffer(c, 0.08);
-  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 4;
-  const g = c.createGain(); env(c, g, t, 0.9 * vol, 0.002, 0.07);
-  const o = c.createOscillator(), og = c.createGain();
-  o.frequency.value = 420; env(c, og, t, 0.25 * vol, 0.002, 0.06);
-  src.connect(bp).connect(g).connect(out(c));
-  o.connect(og).connect(out(c));
-  src.start(t); o.start(t); o.stop(t + 0.1);
+const queued = new Set();
+// 背景先算好某個聲音（重複叫不會重算）
+function warm(name, v, p) {
+  const key = `${name}|${v}|${p ?? ''}`;
+  if (cache.has(key) || queued.has(key)) return;
+  queued.add(key);
+  const job = viaWorker({ name, v, p });
+  if (!job) { try { cache.set(key, toBuffer(GEN[name](RATE[name] || 44100, v, p))); } catch {} return; }
+  job.then((r) => { if (!r.err && ctx) cache.set(key, toBuffer(r)); else queued.delete(key); });
 }
-
-// 木魚「叩」：空心木頭的短音，pitch 可以微調讓連敲不單調
-export function muyu(pitch = 1, vol = 1, delay = 0) {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime + delay;
-  const o = c.createOscillator(), g = c.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(560 * pitch, t); o.frequency.exponentialRampToValueAtTime(390 * pitch, t + 0.05);
-  env(c, g, t, 0.55 * vol, 0.002, 0.2);
-  const o2 = c.createOscillator(), g2 = c.createGain();
-  o2.type = 'sine'; o2.frequency.value = 1420 * pitch; env(c, g2, t, 0.12 * vol, 0.001, 0.05);
-  const src = c.createBufferSource(); src.buffer = noiseBuffer(c, 0.05);
-  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100 * pitch; bp.Q.value = 5;
-  const gn = c.createGain(); env(c, gn, t, 0.5 * vol, 0.001, 0.035);
-  o.connect(g).connect(out(c)); o2.connect(g2).connect(out(c)); src.connect(bp).connect(gn).connect(out(c));
-  o.start(t); o2.start(t); src.start(t); o.stop(t + 0.3); o2.stop(t + 0.1);
+// 第一次碰螢幕後就把常用的全部丟給背景執行緒算
+function prewarm() {
+  const want = [['knock'], ['pop'], ['chime'], ['flick'], ['ignite'], ['land', 0.16], ['land', 0.32], ['shake', 0.16], ['shake', 0.7], ['stick'], ['paper'], ['qing'], ['muyu'], ['joss'], ['flip'], ['steps', 2], ['steps', 3], ['bell'], ['drum'], ['pigeon'], ['wings'], ['ember']];
+  for (const [n, p] of want) for (let v = 0; v < (VAR[n] || 1); v++) warm(n, v, p);
 }
+// 這些很長，還沒算好時這一次就先不播（等背景算好），不在主執行緒硬算
+const HEAVY = new Set(['bell', 'qing', 'joss', 'pigeon']);
 
-// 磬／頌缽長尾音
-export function bowl() {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime, base = 392;
-  [[1, 0.28, 6], [2.71, 0.12, 4.5], [5.12, 0.06, 3], [8.2, 0.025, 2]].forEach(([r, a, d]) => {
-    const o = c.createOscillator(), g = c.createGain();
-    o.frequency.value = base * r;
-    const lfo = c.createOscillator(), lg = c.createGain();
-    lfo.frequency.value = 3.2; lg.gain.value = a * 0.25;
-    lfo.connect(lg).connect(g.gain);
-    env(c, g, t, a, 0.01, d);
-    o.connect(g).connect(out(c));
-    o.start(t); lfo.start(t); o.stop(t + d + 0.1); lfo.stop(t + d + 0.1);
-  });
+/* ---------- 播放 ---------- */
+// 音量表：每個合成音都先拉到同一峰值，這裡再依「聽起來多大聲」調平衡（scripts/sound-check 的響度檢查對過）
+const GAIN = {
+  bell: 0.5, qing: 0.42, chime: 0.3, drum: 0.5, muyu: 0.42, knock: 0.42, land: 0.62, shake: 0.42, stick: 0.7,
+  flick: 0.4, ignite: 0.35, joss: 0.4, ember: 0.1, paper: 0.26, flip: 0.3, steps: 0.45, pigeon: 0.12, wings: 0.12, pop: 0.4,
+};
+let voices = 0;
+const MAX_VOICES = LITE ? 14 : 28;
+// name：聲音名稱；opts：delay 延遲秒數、vol 音量倍數、rate 播放速度（音高）、pan 左右、dest 匯流排、param 合成參數、far 遠處（悶、小聲）
+function fire(name, { delay = 0, vol = 1, rate = 1, pan = 0, dest = null, param, far = false, wet = true, force = false } = {}) {
+  const c = ac(); if (!c) return null;
+  if (voices >= MAX_VOICES && !dest && !force) return null; // 同時太多聲音就略過新的小聲音，手機不會卡
+  let buf, fromFile = false;
+  if (files[name]?.length) { buf = pick(files[name]); fromFile = true; }
+  else if (hasFile(name)) loadBuf(name);
+  else { try { buf = synth(name, param); } catch { return null; } if (!buf) return null; }
+  const t = c.currentTime + delay, src = c.createBufferSource(), g = c.createGain();
+  src.buffer = buf; src.playbackRate.value = rate;
+  g.gain.value = (fromFile ? 0.8 : GAIN[name] ?? 0.4) * vol;
+  let node = src.connect(g);
+  if (far) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; node = node.connect(lp); }
+  if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; node = node.connect(p); }
+  node.connect(dest || sfxBus);
+  if (wet && revSend && !dest) node.connect(revSend);
+  voices++; src.onended = () => { voices--; };
+  src.start(t);
+  return src;
 }
+const jitter = (x = 0.03) => 1 + (Math.random() - 0.5) * 2 * x;
 
-// 虎爺呼嚕
-export function purr() {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime, dur = 1.4;
-  const src = c.createBufferSource(); src.buffer = noiseBuffer(c, dur);
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
-  const g = c.createGain(); g.gain.value = 0;
-  const lfo = c.createOscillator(), lg = c.createGain();
-  lfo.frequency.value = 24; lg.gain.value = 0.35; lfo.connect(lg).connect(g.gain);
-  const master = c.createGain(); env(c, master, t, 1, 0.15, dur - 0.15);
-  src.connect(lp).connect(g).connect(master).connect(out(c));
-  src.start(t); lfo.start(t); lfo.stop(t + dur);
-}
-
-// 搖籤筒沙沙
+/* ---------- 對外的音效 ---------- */
+// 小「啵」：完成、擺好、點著時的輕回饋
+export function pop() { fire('pop', { rate: jitter(0.04) }); }
+// 一般的木頭「叩」：拿起東西、按到不能按的、提示
+export function knock(delay = 0, vol = 1) { fire('knock', { delay, vol, rate: jitter(0.05) }); }
+// 木魚：pitch 可以微調讓連敲不單調
+export function muyu(pitch = 1, vol = 1, delay = 0) { fire('muyu', { delay, vol, rate: pitch * jitter(0.01) }); }
+// 磬：長長的銅缽餘韻（舊名 bowl 保留）
+export function bowl() { fire('qing'); }
+export const qing = bowl;
+// 廟鐘：far=true 是遠處傳來的鐘聲
+export function bell({ far = false, vol = 1, delay = 0 } = {}) { fire('bell', { far, vol, delay, pan: far ? 0.35 : 0 }); }
+// 好結果的叮～叮
+export function chime() { fire('chime'); }
+// 堂鼓「咚」
+export function drum(delay = 0, vol = 1) { fire('drum', { delay, vol, rate: jitter(0.02) }); }
+// 搖籤筒：竹籤在筒裡碰撞（secs 秒）
 export function rattle(secs = 1.4) {
-  const c = ac(); if (!c) return;
-  for (let s = 0; s < secs; s += 0.07 + Math.random() * 0.05) knock(s);
+  const p = secs <= 0.25 ? 0.16 : secs <= 0.9 ? 0.7 : 1.4;
+  fire('shake', { param: p, rate: jitter(0.03) });
 }
-
-// 好結果的叮
-export function chime() {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime;
-  [[880, 0], [1318, 0.12]].forEach(([f, d]) => {
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = 'triangle'; o.frequency.value = f;
-    env(c, g, t + d, 0.18, 0.01, 0.9);
-    o.connect(g).connect(out(c)); o.start(t + d); o.stop(t + d + 1);
-  });
-}
+// 一支籤從籤筒掉出來落在桌上
+export function stick() { fire('stick', { rate: jitter(0.03) }); }
+// 筊杯落地：兩片先後「喀喀」、彈一下、圓背搖幾下停住。bounce＝第二次落地距第一次幾秒（配合畫面）
+export function land(bounce = 0.16) { fire('land', { param: bounce >= 0.25 ? 0.32 : 0.16, rate: jitter(0.03) }); }
+// 打火機「喀擦」
+export function flick() { fire('flick', { rate: jitter(0.04) }); }
+// 火點著「呼」
+export function ignite(vol = 1) { fire('ignite', { vol, rate: jitter(0.05) }); }
+// 一張金紙進爐燒起來
+export function jossBurn() { fire('joss', { rate: jitter(0.06) }); }
+// 籤詩展開的紙聲
+export function paper() { fire('paper', { rate: jitter(0.04) }); }
+// 翻一頁紙（農民曆、經書）
+export function flip() { fire('flip', { rate: jitter(0.06) }); }
+// 腳步（布鞋走石板），n 步
+export function steps(n = 3, delay = 0) { fire('steps', { param: Math.max(1, Math.min(6, n | 0)), delay, wet: true }); }
 
 // 震動：Android 用 navigator.vibrate（可以有長短節奏）。
 // iPhone 的 Safari 沒有 vibrate，只能借 iOS 18 起「切換開關」的系統輕觸回饋（只有一下，長節奏只震頭尾兩下）。
@@ -194,24 +250,50 @@ export function tapHaptic(el) {
   el.append(i, l);
 }
 
-// 布袋戲後場：大鑼「哐」
+/* ---------- 下面這些本來就是即時振盪器做的，保持原樣 ---------- */
+function noiseBuffer(c, secs) {
+  const key = 'noise|' + secs; let b = cache.get(key);
+  if (!b) {
+    b = c.createBuffer(1, Math.floor(c.sampleRate * secs), c.sampleRate);
+    const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    cache.set(key, b);
+  }
+  return b;
+}
+function env(c, g, t, peak, attack, decay) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+}
+const out = () => sfxBus;
+
+// 虎爺呼嚕
+export function purr() {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime, dur = 1.4;
+  const src = c.createBufferSource(); src.buffer = noiseBuffer(c, dur);
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+  const g = c.createGain(); g.gain.value = 0;
+  const lfo = c.createOscillator(), lg = c.createGain();
+  lfo.frequency.value = 24; lg.gain.value = 0.35; lfo.connect(lg).connect(g.gain);
+  const m = c.createGain(); env(c, m, t, 1, 0.15, dur - 0.15);
+  src.connect(lp).connect(g).connect(m).connect(out());
+  src.start(t); lfo.start(t); lfo.stop(t + dur);
+}
+
+// 布袋戲後場：大鑼「哐」（銅鑼音高會先往下掉）
 export function gong(delay = 0) {
   const c = ac(); if (!c) return;
   const t = c.currentTime + delay;
-  [[180, .3, 1.6], [271, .16, 1.2], [409, .1, .9], [630, .05, .6]].forEach(([f, a, d]) => {
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.04, t); o.frequency.exponentialRampToValueAtTime(f, t + .25);
-    env(c, g, t, a, 0.004, d);
-    o.connect(g).connect(out(c)); o.start(t); o.stop(t + d + .1);
+  [[180, .3, 1.6], [271, .16, 1.2], [409, .1, .9], [630, .05, .6], [877, .03, .4]].forEach(([f, a, d]) => {
+    for (const s of [-0.6, 0.6]) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime((f + s) * 1.05, t); o.frequency.exponentialRampToValueAtTime(f + s, t + .25);
+      env(c, g, t, a * 0.6, 0.004, d);
+      o.connect(g).connect(out()); o.start(t); o.stop(t + d + .1);
+    }
   });
-}
-// 堂鼓「咚」
-export function drum(delay = 0) {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(60, t + .18);
-  env(c, g, t, 0.6, 0.003, 0.22);
-  o.connect(g).connect(out(c)); o.start(t); o.stop(t + .3);
+  fire('knock', { delay, vol: 0.4, rate: 0.6 });
 }
 // 台下拍手
 export function clap(n = 8) {
@@ -221,7 +303,7 @@ export function clap(n = 8) {
     const src = c.createBufferSource(); src.buffer = noiseBuffer(c, 0.04);
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100 + Math.random() * 600; bp.Q.value = 1.2;
     const g = c.createGain(); env(c, g, t, 0.35, 0.002, 0.035);
-    src.connect(bp).connect(g).connect(out(c)); src.start(t);
+    src.connect(bp).connect(g).connect(out()); src.start(t);
   }
 }
 // 電音三太子：一拍一拍合成（大鼓＋反拍小鈸＋方波旋律），i 是第幾拍
@@ -229,38 +311,18 @@ const EDM_NOTES = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1046, 
 export function edm(i, hype = false) {
   const c = ac(); if (!c) return;
   const t = c.currentTime;
-  // 大鼓
   const o = c.createOscillator(), g = c.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(48, t + .12);
-  env(c, g, t, 0.55, 0.002, 0.16); o.connect(g).connect(out(c)); o.start(t); o.stop(t + .2);
-  // 反拍小鈸
+  env(c, g, t, 0.55, 0.002, 0.16); o.connect(g).connect(out()); o.start(t); o.stop(t + .2);
   const th = t + 0.23, src = c.createBufferSource(); src.buffer = noiseBuffer(c, 0.05);
   const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6000;
   const gh = c.createGain(); env(c, gh, th, 0.12, 0.002, 0.04);
-  src.connect(hp).connect(gh).connect(out(c)); src.start(th);
-  // 旋律（每拍兩個音）
+  src.connect(hp).connect(gh).connect(out()); src.start(th);
   for (let k = 0; k < 2; k++) {
     const tn = t + k * 0.23, s = c.createOscillator(), gs = c.createGain();
     s.type = 'square'; s.frequency.setValueAtTime(EDM_NOTES[(i * 2 + k) % EDM_NOTES.length] * (hype ? 2 : 1) / 2, tn);
-    env(c, gs, tn, hype ? 0.07 : 0.05, 0.004, 0.16); s.connect(gs).connect(out(c)); s.start(tn); s.stop(tn + .2);
+    env(c, gs, tn, hype ? 0.07 : 0.05, 0.004, 0.16); s.connect(gs).connect(out()); s.start(tn); s.stop(tn + .2);
   }
-}
-
-// 筊杯落地：兩片木頭先後「噠噠」，再小彈一下
-export function land() { knock(0); knock(0.09, 0.8); knock(0.24, 0.35); }
-
-// 籤詩展開：紙張沙沙往上掃
-export function paper() {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime, d = 0.5;
-  const src = c.createBufferSource(); src.buffer = noiseBuffer(c, d);
-  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
-  bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(3800, t + d);
-  const g = c.createGain(); env(c, g, t, 0.16, 0.04, d - 0.04);
-  const am = c.createGain(); am.gain.value = 0.6; // 顆粒感
-  const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 38; lg.gain.value = 0.4;
-  lfo.connect(lg).connect(am.gain);
-  src.connect(bp).connect(am).connect(g).connect(out(c)); src.start(t); lfo.start(t); lfo.stop(t + d);
 }
 
 // 換殿：一陣香煙「呼」
@@ -271,10 +333,10 @@ export function whoosh() {
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
   lp.frequency.setValueAtTime(280, t); lp.frequency.exponentialRampToValueAtTime(1400, t + 0.2); lp.frequency.exponentialRampToValueAtTime(300, t + d);
   const g = c.createGain(); env(c, g, t, 0.22, 0.12, d - 0.12);
-  src.connect(lp).connect(g).connect(out(c)); src.start(t);
+  src.connect(lp).connect(g).connect(out()); src.start(t);
 }
 
-// 廟門：木門「咿呀」，close 時多一聲「碰」
+// 廟門：木門「咿呀」，close 時多一聲「碰」；開門後走進去幾步
 export function door(close = false) {
   const c = ac(); if (!c) return;
   const t = c.currentTime, d = close ? 0.26 : 0.5;
@@ -283,20 +345,26 @@ export function door(close = false) {
   const wob = c.createOscillator(), wg = c.createGain(); wob.frequency.value = 23; wg.gain.value = 14; wob.connect(wg).connect(o.frequency);
   bp.type = 'bandpass'; bp.frequency.value = 1050; bp.Q.value = 6;
   env(c, g, t, 0.05, 0.05, d);
-  o.connect(bp).connect(g).connect(out(c)); o.start(t); wob.start(t); o.stop(t + d + 0.1); wob.stop(t + d + 0.1);
+  o.connect(bp).connect(g).connect(out()); o.start(t); wob.start(t); o.stop(t + d + 0.1); wob.stop(t + d + 0.1);
   if (close) {
     const tt = t + d, th = c.createOscillator(), tg = c.createGain();
     th.type = 'sine'; th.frequency.setValueAtTime(110, tt); th.frequency.exponentialRampToValueAtTime(48, tt + 0.2);
-    env(c, tg, tt, 0.42, 0.004, 0.22); th.connect(tg).connect(out(c)); th.start(tt); th.stop(tt + 0.3);
+    env(c, tg, tt, 0.42, 0.004, 0.22); th.connect(tg).connect(out()); th.start(tt); th.stop(tt + 0.3);
     knock(d, 0.25);
-  }
+  } else steps(2, 0.25);
 }
 
 /* ---------- 背景聲：很小聲的廟裡環境音 ----------
-   廟裡（hall）：空間底噪＋偶爾風鈴＋遠處木魚；有點香時多一點香爐細細的劈啪聲。
-   廟埕／地圖（yard）：戶外風聲＋風鈴＋偶爾鳥叫。 */
-let ambMode = 'off', ambSrc = null, ambTimers = [], incenseFn = () => false;
+   廟裡（hall）：殿內空間底噪＋遠處人聲（更小）＋偶爾風鈴＋遠處木魚、偶爾遠處鐘聲；有點香時香爐細細的火星聲。
+   廟埕／地圖（yard）：風聲＋遠處人聲＋風鈴＋鴿子咕咕、偶爾拍翅飛走＋小鳥＋偶爾遠處鐘鼓。
+   長段的底（風、人聲、底噪）在背景執行緒算好後循環播放。
+   有真實錄音就改用錄音：殿內 amb-hall-day / amb-hall-night（白天 6–18 點／晚上，缺一個就用另一個，或 amb-hall），廟埕 amb-yard；
+   有錄音時合成的底和偶發聲都讓位（香爐火星、遠處鐘聲照樣）。 */
+let ambMode = 'off', ambTimers = [], incenseFn = () => false;
 const AMB_VOL = 0.55;
+const beds = {}, bedGain = {}, bedSrc = {}; let bedsBuilding = false;
+const BED_MIX = { hall: { room: 0.5, murmur: 0.09, wind: 0 }, yard: { room: 0, murmur: 0.16, wind: 0.22 } };
+
 export function setAmbience(mode, opts = {}) {
   if (opts.incense) incenseFn = opts.incense;
   if (mode === ambMode) return;
@@ -313,65 +381,74 @@ function syncAmb(restart = false) {
   const t = ctx.currentTime;
   ambBus.gain.cancelScheduledValues(t); ambBus.gain.setValueAtTime(ambBus.gain.value, t);
   ambBus.gain.linearRampToValueAtTime(want ? AMB_VOL : 0, t + (want ? 1.6 : 0.4));
-  if (!want) { stopLoops(); if (ambFileName && ctx) playAmbFile(""); return; }
+  if (!want) { stopLoops(); return; }
   if (rainLevel && !rainNode) startRain();
   if (restart || !ambTimers.length) startLoops();
 }
-// 真的錄音（src/assets/sound/）：有檔案就用錄音，沒有就用下面的合成聲。檔名見 src/assets/sound/README.md
-const FILES = Object.fromEntries(Object.entries(import.meta.glob('./assets/sound/*.{mp3,m4a,ogg,wav}', { eager: true, import: 'default' }))
-  .map(([k, v]) => [k.replace(/^.*\/|\.\w+$/g, ''), v]));
-export const soundFiles = () => Object.keys(FILES);
-const bufs = {};
-function loadBuf(name) {
-  if (!FILES[name] || !ctx) return Promise.resolve(null);
-  return bufs[name] || (bufs[name] = fetch(FILES[name]).then((r) => r.arrayBuffer())
-    .then((a) => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).catch(() => null));
-}
-// 用一段錄音當循環背景，淡入淡出切換
-let ambFile = null, ambFileName = '';
-function playAmbFile(name) {
-  if (name === ambFileName) return;
-  const prev = ambFile; ambFile = null; ambFileName = name;
-  if (prev) { const t = ctx.currentTime; prev.g.gain.setTargetAtTime(0, t, 0.6); setTimeout(() => { try { prev.src.stop(); } catch {} }, 3000); }
-  if (!name) return;
-  loadBuf(name).then((b) => {
-    if (!b || ambFileName !== name || !ctx) return;
-    const src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = b; src.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(0.9, ctx.currentTime, 0.8);
-    src.connect(g).connect(ambBus); src.start(0, Math.random() * Math.max(0, b.duration - 1)); // 從中間隨機一處開始，每次聽起來不一樣
-    ambFile = { src, g };
-  });
-}
+
 const nightNow = () => { const h = new Date().getHours(); return h >= 18 || h < 6; };
 function ambFileFor(mode) {
-  if (mode === 'yard') return FILES['amb-yard'] ? 'amb-yard' : '';
+  if (mode === 'yard') return hasFile('amb-yard') ? 'amb-yard' : '';
+  if (mode !== 'hall') return '';
   const want = nightNow() ? 'amb-hall-night' : 'amb-hall-day', alt = want === 'amb-hall-day' ? 'amb-hall-night' : 'amb-hall-day';
-  return FILES[want] ? want : FILES[alt] ? alt : '';
+  return [want, alt, 'amb-hall'].find(hasFile) || '';
+}
+
+// 長段的底在背景執行緒算（不支援就在主執行緒算）
+async function buildBeds() {
+  if (bedsBuilding) return; bedsBuilding = true;
+  for (const which of ['room', 'wind', 'murmur']) {
+    const job = viaWorker({ bed: which, lite: LITE });
+    let r = job && await job;
+    if (!r || r.err) { await new Promise((ok) => setTimeout(ok, 50)); r = which === 'room' ? roomBed(22050, 1, 10) : which === 'wind' ? windBed(22050, 2, 14) : syncMurmur(); }
+    if (!ctx) return;
+    beds[which] = toBuffer(r); mixBeds();
+  }
+}
+function syncMurmur() {
+  const sr = 22050, secs = 12, n = Math.floor((secs + 1.5) * sr), L = new Float32Array(n), R = new Float32Array(n);
+  for (let v = 0; v < 4; v++) murmurVoice(sr, 300 + v, secs, L, R);
+  return murmurFinish(sr, secs, L, R);
+}
+// 把每條底接上（第一次）並依目前場景調音量；錄音在的話只開錄音
+function mixBeds() {
+  if (!ctx) return;
+  const fname = ambFileFor(ambMode), fbuf = fname && files[fname]?.[0];
+  if (fname && !fbuf) loadBuf(fname).then((b) => { if (b) mixBeds(); });
+  const mix = BED_MIX[ambMode] || {}, t = ctx.currentTime;
+  const parts = { ...beds }; if (fbuf) parts['file:' + fname] = fbuf;
+  for (const [k, buf] of Object.entries(parts)) {
+    if (!bedSrc[k]) {
+      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0;
+      s.connect(g).connect(ambBus); s.start(ctx.currentTime, Math.random() * buf.duration * 0.8); // 從隨機一處開始，每次聽起來不一樣
+      bedSrc[k] = s; bedGain[k] = g;
+    }
+    const target = k.startsWith('file:') ? (k === 'file:' + fname ? 0.9 : 0) : fbuf ? 0 : mix[k] || 0;
+    bedGain[k].gain.setTargetAtTime(target, t, 0.8);
+  }
+  for (const k of Object.keys(bedGain)) if (!parts[k]) bedGain[k].gain.setTargetAtTime(0, t, 0.8);
 }
 function startLoops() {
   stopLoops();
-  const c = ctx, yard = ambMode === 'yard', file = ambFileFor(ambMode);
-  playAmbFile(file);
-  // 底噪：一段循環的濾波噪音，慢慢呼吸（有錄音時就不用）
-  if (!ambSrc) {
-    ambSrc = c.createBufferSource(); ambSrc.buffer = noiseBuffer(c, 4); ambSrc.loop = true;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 0.3;
-    const g = c.createGain(); g.gain.value = 0.03;
-    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 0.014;
-    lfo.connect(lg).connect(g.gain);
-    const on = c.createGain(); // 有錄音時把合成底噪關掉
-    ambSrc.connect(lp).connect(g).connect(on).connect(ambBus); ambSrc.start(); lfo.start();
-    ambSrc._lp = lp; ambSrc._on = on;
+  const yard = ambMode === 'yard', file = ambFileFor(ambMode);
+  buildBeds(); mixBeds();
+  every(yard ? 70 : 100, yard ? 140 : 200, () => farBell(yard));
+  if (!yard) every(0.4, 1.4, () => { if (incenseFn()) fire('ember', { dest: ambBus, delay: Math.random() * 0.3, vol: 0.6 + Math.random() * 0.6, pan: Math.random() * 0.4 - 0.2, rate: jitter(0.1) }); });
+  if (file) return; // 錄音裡已經有風鈴、鳥、人聲
+  every(yard ? 6 : 10, yard ? 15 : 24, windChime);
+  if (yard) {
+    every(9, 22, birds);
+    every(12, 30, () => fire('pigeon', { dest: ambBus, vol: 0.9 + Math.random() * 0.3, pan: Math.random() * 1.4 - 0.7, rate: jitter(0.05) }));
+    every(50, 110, () => fire('wings', { dest: ambBus, pan: Math.random() * 1.2 - 0.6, rate: jitter(0.08) }));
+  } else {
+    every(38, 70, () => { for (let i = 0; i < 4 + (Math.random() * 3 | 0); i++) fire('muyu', { delay: i * 0.72, dest: ambBus, vol: 0.16, far: true, pan: 0.45, rate: 0.98 }); });
   }
-  ambSrc._on.gain.setTargetAtTime(file ? 0 : 1, c.currentTime, 0.5);
-  ambSrc._lp.frequency.setTargetAtTime(yard ? 700 : 380, c.currentTime, 0.8);
-  if (!file) {
-    every(yard ? 6 : 9, yard ? 15 : 20, windChime);
-    if (yard) every(9, 22, birds);
-    else every(38, 70, () => { for (let i = 0; i < 4 + (Math.random() * 3 | 0); i++) ambMuyu(i * 0.72); });
-  }
-  if (!yard) every(0.5, 1.6, () => { if (incenseFn()) crackle(); });
-  if (rainLevel) startRain();
+}
+// 遠處的鐘聲：廟埕有時先三聲鼓再一聲鐘
+function farBell(yard) {
+  if (!ctx || ctx.state !== 'running') return;
+  if (yard && Math.random() < 0.4) { for (let i = 0; i < 3; i++) fire('drum', { dest: ambBus, delay: i * 0.9, vol: 0.35, far: true, pan: -0.3 }); fire('bell', { dest: ambBus, delay: 3, vol: 0.32, far: true, pan: -0.3 }); }
+  else fire('bell', { dest: ambBus, vol: yard ? 0.3 : 0.22, far: true, pan: 0.3 });
 }
 
 /* ---------- 下雨聲（真實天氣）：有 rain 錄音就用，沒有就用濾波噪音＋屋簷滴答 ---------- */
@@ -386,7 +463,7 @@ function stopRain() {
   if (!rainNode) return;
   const n = rainNode; rainNode = null;
   n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.8);
-  setTimeout(() => { try { n.src.stop(); } catch {} clearInterval(n.drip); }, 4000);
+  setTimeout(() => { try { n.src?.stop(); } catch {} clearInterval(n.drip); }, 4000);
 }
 function startRain() {
   if (rainNode || !ctx) return;
@@ -417,61 +494,45 @@ function startRain() {
   });
 }
 
-/* ---------- 晨鐘暮鼓：有 bell / drum-big 錄音就用，沒有就合成 ---------- */
+/* ---------- 晨鐘暮鼓：有 bell / drum-big 錄音就用，沒有就用上面合成的廟鐘、大鼓 ---------- */
 export const ready = () => !!ctx && unlocked && ctx.state === 'running' && !muted;
 function playFile(name, delay = 0, vol = 1) {
   return loadBuf(name).then((b) => {
     if (!b || !ctx) return false;
     const src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = b; g.gain.value = vol; src.connect(g).connect(out(ctx)); src.start(ctx.currentTime + delay);
+    src.buffer = b; g.gain.value = vol; src.connect(g).connect(sfxBus); src.start(ctx.currentTime + delay);
     return true;
   });
 }
-// 大鐘「噹——」：低沉、不和諧的泛音，尾音拖很長、有一點拍頻
-function synthBell(delay) {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime + delay, base = 98;
-  [[0.5, .16, 9], [1, .22, 8], [1.19, .1, 6], [1.5, .08, 5], [2.0, .07, 4], [2.52, .05, 3], [3.01, .03, 2.2], [4.17, .02, 1.5]].forEach(([r, a, d], i) => {
-    const o = c.createOscillator(), g = c.createGain();
-    o.frequency.value = base * r * (i === 1 ? 1.003 : 1);
-    env(c, g, t, a, 0.006, d);
-    o.connect(g).connect(out(c)); o.start(t); o.stop(t + d + 0.1);
-  });
-  const src = c.createBufferSource(); src.buffer = noiseBuffer(c, 0.08);
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
-  const g = c.createGain(); env(c, g, t, 0.35, 0.002, 0.07);
-  src.connect(lp).connect(g).connect(out(c)); src.start(t);
+// 合成鐘如果還在背景算，等算好再一起排（整段晚一點點開始，不會少幾聲）
+function whenSynth(name, param) {
+  const key = `${name}|0|${param ?? ''}`;
+  if (cache.has(key) || hasFile(name)) return Promise.resolve();
+  warm(name, 0, param);
+  return new Promise((ok) => { let n = 0; const iv = setInterval(() => { if (cache.has(key) || ++n > 60) { clearInterval(iv); ok(); } }, 100); });
 }
-// 大鼓「咚」：比 drum() 低、長，帶一點皮面的噪音
-function synthBigDrum(delay, vol = 1) {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(96, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.35);
-  env(c, g, t, 0.7 * vol, 0.004, 0.75);
-  o.connect(g).connect(out(c)); o.start(t); o.stop(t + 0.9);
-  const src = c.createBufferSource(); src.buffer = noiseBuffer(c, 0.1);
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
-  const ng = c.createGain(); env(c, ng, t, 0.3 * vol, 0.002, 0.09);
-  src.connect(lp).connect(ng).connect(out(c)); src.start(t);
-}
-const bell = (d) => (FILES.bell ? playFile('bell', d) : synthBell(d));
-const bigDrum = (d, v) => (FILES['drum-big'] ? playFile('drum-big', d, v) : synthBigDrum(d, v));
+const bigDrum = (d, v) => (hasFile('drum-big') ? playFile('drum-big', d, v) : fire('drum', { delay: d, vol: v, rate: 0.82, force: true }));
 // 鼓一通：先慢後快再慢
-function drumRoll(start) {
+function drumRoll(start, play) {
   let t = start;
   const gaps = [1.1, .95, .8, .65, .52, .42, .34, .3, .28, .28, .3, .36, .5, .75, 1];
-  gaps.forEach((gp, i) => { bigDrum(t, i === gaps.length - 1 ? 1 : 0.65 + 0.35 * Math.sin(i / gaps.length * Math.PI)); t += gp; });
+  gaps.forEach((gp, i) => { if (play) bigDrum(t, i === gaps.length - 1 ? 1 : 0.65 + 0.35 * Math.sin(i / gaps.length * Math.PI)); t += gp; });
   return t;
 }
-// 早上：先鐘後鼓；傍晚：先鼓後鐘。有早晚課錄音（chant-am / chant-pm）就接著小聲播一段
+function schedule(which, play) {
+  let t = 0;
+  const ring = (d) => play && fire('bell', { delay: d, vol: 0.9, force: true });
+  if (which === 'am') { for (let i = 0; i < 6; i++) { ring(t); t += 4.2; } t = drumRoll(t + 1, play); }
+  else { t = drumRoll(0, play) + 1.2; for (let i = 0; i < 3; i++) { ring(t); t += 4.2; } }
+  const chant = which === 'am' ? 'chant-am' : 'chant-pm';
+  if (play && hasFile(chant)) playFile(chant, t + 2, 0.6);
+  return t;
+}
+// 早上：先鐘後鼓；傍晚：先鼓後鐘。有早晚課錄音（chant-am / chant-pm）就接著小聲播一段。回傳整段秒數。
 export function bellsAndDrum(which) {
   if (!ac()) return 0;
-  let t = 0;
-  if (which === 'am') { for (let i = 0; i < 6; i++) { bell(t); t += 4.2; } t = drumRoll(t + 1); }
-  else { t = drumRoll(0) + 1.2; for (let i = 0; i < 3; i++) { bell(t); t += 4.2; } }
-  const chant = which === 'am' ? 'chant-am' : 'chant-pm';
-  if (FILES[chant]) playFile(chant, t + 2, 0.6);
-  return t;
+  Promise.all([whenSynth('bell'), whenSynth('drum')]).then(() => { if (ready()) schedule(which, true); });
+  return schedule(which, false);
 }
 function pan(c, node, p) {
   if (!c.createStereoPanner) return node;
@@ -483,12 +544,14 @@ function windChime() {
   const n = 2 + (Math.random() * 4 | 0), p = Math.random() * 1.2 - 0.6;
   for (let i = 0; i < n; i++) {
     const t = c.currentTime + i * (0.08 + Math.random() * 0.25), f = CHIME[Math.random() * CHIME.length | 0];
-    const a = 0.025 + Math.random() * 0.025;
+    const a = 0.02 + Math.random() * 0.02;
     [[1, a, 2.6], [2.76, a * 0.3, 1.2]].forEach(([r, amp, d]) => {
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = r === 1 ? 'triangle' : 'sine'; o.frequency.value = f * r;
-      env(c, g, t, amp, 0.003, d);
-      pan(c, o.connect(g), p).connect(ambBus); o.start(t); o.stop(t + d + 0.1);
+      for (const s of [-0.8, 0.8]) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = f * r + s;
+        env(c, g, t, amp / 2, 0.003, d);
+        pan(c, o.connect(g), p).connect(ambBus); o.start(t); o.stop(t + d + 0.1);
+      }
     });
   }
 }
@@ -499,23 +562,7 @@ function birds() {
     const t = c.currentTime + i * (0.12 + Math.random() * 0.08), o = c.createOscillator(), g = c.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(base, t); o.frequency.exponentialRampToValueAtTime(base * (1.25 + Math.random() * 0.3), t + 0.06);
     o.frequency.exponentialRampToValueAtTime(base * 0.9, t + 0.1);
-    env(c, g, t, 0.022, 0.01, 0.09);
+    env(c, g, t, 0.016, 0.01, 0.09);
     pan(c, o.connect(g), p).connect(ambBus); o.start(t); o.stop(t + 0.15);
   }
-}
-function ambMuyu(delay) {
-  const c = ctx; if (!c || c.state !== 'running') return;
-  const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.05);
-  env(c, g, t, 0.06, 0.002, 0.2);
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; // 隔一道牆的遠處
-  pan(c, o.connect(g).connect(lp), 0.45).connect(ambBus); o.start(t); o.stop(t + 0.3);
-}
-function crackle() {
-  const c = ctx; if (!c || c.state !== 'running') return;
-  const t = c.currentTime + Math.random() * 0.3;
-  const src = c.createBufferSource(); src.buffer = noiseBuffer(c, 0.02);
-  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2500 + Math.random() * 2500; bp.Q.value = 3;
-  const g = c.createGain(); env(c, g, t, 0.02 + Math.random() * 0.025, 0.001, 0.015);
-  src.connect(bp).connect(g).connect(ambBus); src.start(t);
 }

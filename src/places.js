@@ -619,7 +619,7 @@ export function initGate(api) {
   }
   function tear() {
     const page = S('smPage');
-    sfx.pop?.(); sm.calDate = dayKey(); sm.calN = (sm.calN || 0) + 1; save();
+    (sfx.flip || sfx.pop)?.(); sm.calDate = dayKey(); sm.calN = (sm.calN || 0) + 1; save();
     tween(reduce ? 200 : 900, (k) => { page.setAttribute('transform', `translate(${(k * 50).toFixed(1)} ${(14 + k * 260).toFixed(1)}) rotate(${(8 + k * 160).toFixed(1)} 0 43)`); page.setAttribute('opacity', (1 - k * k).toFixed(2)); }, (k) => k).then(() => {
       page.setAttribute('transform', ''); page.setAttribute('opacity', '1'); paintToday();
     });
