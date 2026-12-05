@@ -1,5 +1,6 @@
 import { TEST, testSaveKey, initTestPanel } from './testmode.js'; // 試玩模式（?test=1），要最先載入：日期平移
 import './style.css';
+import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按下回饋）
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
 import { FORTUNES, CATEGORIES, DAILY, cn } from './fortunes.js';
@@ -1690,7 +1691,7 @@ const retryFailed = () => { for (const el of failedImgs) { failedImgs.delete(el)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(retryFailed, 300); });
 addEventListener('online', retryFailed);
 addEventListener('pageshow', (e) => { if (e.persisted) retryFailed(); });
-if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}) }; // 測試用
+if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}), fortune: () => showFortune() }; // 測試用
 let stall = null;
 function leaveStall() {
   if (stall) STALLS[stall].mod.leave();
