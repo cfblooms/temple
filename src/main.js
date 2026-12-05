@@ -105,6 +105,7 @@ import { initTransition, go } from './transition.js'; // 進殿、換殿的過�
 import './real/real.css'; // 真實體驗感（時間光線、天氣、煙、香客走動…）
 import { initLight, timeLine } from './real/light.js';
 import { initHaze } from './real/haze.js';
+import { initBells } from './real/bells.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1410,6 +1411,7 @@ const SET_SOUND = [
   ['muted', '音效', '點燭、擲筊、木魚、籤筒這些動作的聲音'],
   ['amb', '背景聲', '很小聲的廟裡環境音：風鈴、遠處木魚、香爐細響；廟埕有鳥叫'],
   ['haptic', '手機震動', '擲筊落地、聖筊、點燭時輕震一下。iPhone 要 iOS 18 以上才有輕觸回饋'],
+  ['bells', '晨鐘暮鼓', '清晨 5:30–7:00、傍晚 4:30–6:00 打開，會聽到廟公敲鐘打鼓，一個時段一次'],
 ];
 const SET_VIEW = [
   ['fxLight', '時間光線', '早上陽光斜照、傍晚夕陽、晚上燈籠燭光、深夜只剩長明燈，跟著手機的時間變'],
@@ -1443,6 +1445,8 @@ const light = initLight({ wrap: $('#sceneWrap'), before: $('#fx'), enabled: () =
 const haze = initHaze({ wrap: $('#sceneWrap'), before: $('#fx'), enabled: () => state.fxSmoke !== false, reduced: REDUCED_MOTION });
 SET_HOOKS.fxLight = () => light.paint();
 SET_HOOKS.fxSmoke = () => haze.sync();
+// 晨鐘暮鼓（3）
+initBells({ state, save, sfx, say, dayKey, enabled: () => state.bells !== false, inTemple: () => (!$('#sceneWrap').hidden || !$('#mapView').hidden) && !document.querySelector('#sceneWrap.tooling, #sceneWrap.touching, .sheet-open') });
 sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && session.incenseUntil > Date.now() });
 
 // 一進來的招呼
