@@ -106,6 +106,7 @@ import './real/real.css'; // 真實體驗感（時間光線、天氣、煙、香
 import { initLight, timeLine } from './real/light.js';
 import { initHaze } from './real/haze.js';
 import { initBells } from './real/bells.js';
+import { initWeather } from './real/weather.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1417,8 +1418,9 @@ const SET_VIEW = [
   ['fxLight', '時間光線', '早上陽光斜照、傍晚夕陽、晚上燈籠燭光、深夜只剩長明燈，跟著手機的時間變'],
   ['fxSmoke', '煙與熱氣', '上香時一縷煙飄到眼前，金爐前的空氣微微晃動'],
   ['fxWalk', '香客走動', '殿裡的其他香客會走進來、上香、擲筊，拜完離開'],
+  ['wx', '真實天氣', '跟你那裡的天氣一樣：下雨屋簷滴水、颱風天提醒在家拜。要允許手機「位置」；只用大概位置（約 10 公里）查天氣，不會存下來，也不會給其他人'],
 ];
-const SET_DEFAULT_OFF = new Set(['muted']);
+const SET_DEFAULT_OFF = new Set(['muted', 'wx']); // 天氣要用到位置，預設關、玩家自己打開
 const setOn = (k) => (k === 'muted' ? !state.muted : SET_DEFAULT_OFF.has(k) ? !!state[k] : state[k] !== false);
 const SET_HOOKS = {}; // 各功能自己掛：開關切換後要做的事
 function openSound() {
@@ -1446,6 +1448,18 @@ const light = initLight({ wrap: $('#sceneWrap'), before: $('#fx'), enabled: () =
 const haze = initHaze({ wrap: $('#sceneWrap'), before: $('#fx'), enabled: () => state.fxSmoke !== false, reduced: REDUCED_MOTION });
 SET_HOOKS.fxLight = () => light.paint();
 SET_HOOKS.fxSmoke = () => haze.sync();
+// 真實天氣（6）：預設關，打開時才向手機要大概位置
+weather = initWeather({ wrap: $('#sceneWrap'), before: $('#fx'), light, sfx, say, dayKey, reduced: REDUCED_MOTION, enabled: () => !!state.wx,
+  onFail: () => {
+    state.wx = false; save(); weather.stop();
+    document.querySelector('.toggle[data-k="wx"]')?.setAttribute('aria-checked', 'false');
+    const n = $('#wxNow'); if (n) n.textContent = '沒有拿到位置，天氣先不顯示。要用的話，請在手機設定允許這個網站使用位置。';
+  } });
+SET_HOOKS.wx = (on, body) => {
+  if (on) { weather.start(true); const n = $('#wxNow', body); if (n) n.textContent = '查詢中…'; setTimeout(() => SET_HOOKS.paint(body), 4000); }
+  else { weather.stop(); SET_HOOKS.paint(body); }
+};
+SET_HOOKS.paint = (body) => { const n = $('#wxNow', body); if (n && weather) n.textContent = state.wx ? weather.label() : ''; };
 // 晨鐘暮鼓（3）
 initBells({ state, save, sfx, say, dayKey, enabled: () => state.bells !== false, inTemple: () => (!$('#sceneWrap').hidden || !$('#mapView').hidden) && !document.querySelector('#sceneWrap.tooling, #sceneWrap.touching, .sheet-open') });
 sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && session.incenseUntil > Date.now() });
