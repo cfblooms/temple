@@ -1197,3 +1197,4 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
   .say .say-who { font-size: 12px; font-weight: 400; white-space: nowrap; min-width: max-content; padding: 1px 7px; margin-top: 3px; }
   .say-who.god { background: #C98A1E; color: #2B1508; }
 }
+.trad-row { border-bottom: 0; margin: 2px 0 6px; }

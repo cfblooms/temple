@@ -800,8 +800,11 @@ function openDraw() {
     <label class="field"><span>稱呼</span><input type="text" id="drawName" maxlength="12" value="${esc(state.name)}"></label>
     ${hall === 'main' ? `<div class="field"><span>想問的方向</span>${chipGroup('cat', CATEGORIES, draft.cat)}</div>` : `<p class="hint">今天抽的是<b>${SUB[hall].qianName}</b>。</p>`}
     <label class="field"><span>心願（選填，會印在祈福卡上）</span><input type="text" id="drawWish" maxlength="30" placeholder="例：期末考順利歐趴" value="${esc(draft.wish)}"></label>
+    <div class="set-row trad-row"><div><b>傳統模式</b><small>抽到籤後要<b>連續三個聖筊</b>才算，跟很多廟一樣（比較難）。關掉時一個聖筊就算。</small></div>
+      <button type="button" class="toggle" role="switch" id="tradToggle" aria-checked="${!!state.trad}" aria-label="傳統模式：連續三個聖筊"></button></div>
     <button class="btn" id="goShake">稟報完畢，搖籤筒</button>`);
   bindChips(body, (_, v) => { draft.cat = v; });
+  $('#tradToggle', body).addEventListener('click', (e) => { state.trad = !state.trad; save(); e.currentTarget.setAttribute('aria-checked', String(state.trad)); sfx.knock(); });
   $('#goShake').addEventListener('click', () => {
     const n = $('#drawName').value.trim();
     if (n) { state.name = n; save(); paintAvatar(); }
@@ -854,7 +857,8 @@ async function shake() {
   await sleep(REDUCED_MOTION ? 50 : 750);
   if ($('#sheet').hidden) return;
   $('#stickNo', body).textContent = `第${cn(draft.no)}籤`;
-  $('#shakeHint', body).innerHTML = '<b>還差一步：</b>拿這支籤擲筊請示神明，擲出聖筊才算數。<br><small>這裡擲到一個聖筊就算；不少廟宇的習慣是要連續三個聖筊，各廟規矩不同。</small>';
+  $('#shakeHint', body).innerHTML = state.trad ? '<b>還差一步：</b>傳統模式，要<b>連續擲出三個聖筊</b>才算數；中間出現笑筊或陰筊，就把籤放回去重新搖。'
+    : '<b>還差一步：</b>拿這支籤擲筊請示神明，擲出聖筊才算數。<br><small>這裡擲到一個聖筊就算；不少廟宇的習慣是要連續三個聖筊（稟報時可以打開「傳統模式」），各廟規矩不同。</small>';
   session.confirming = true; paintRite();
   daily?.hit('draw'); // 看到籤號就算完成，不看擲筊結果
   stats.draw();
@@ -867,7 +871,16 @@ async function confirmStick() {
   session.busy = true;
   say(`請示神明：弟子${esc(state.name)}抽到第${cn(draft.no)}籤，是這一支嗎？`);
   await sleep(300);
-  const key = await throwJiao(`請示神明：抽到的是第${cn(draft.no)}籤嗎？`, false);
+  // 傳統模式：連續三個聖筊才算，中間不是聖筊就重來；第二、三次只問「是不是這支籤」
+  const need = state.trad ? 3 : 1;
+  let key = null;
+  for (let i = 0; i < need; i++) {
+    key = await throwJiao(need > 1 ? `第 ${i + 1}／3 筊：抽到的是第${cn(draft.no)}籤嗎？` : `請示神明：抽到的是第${cn(draft.no)}籤嗎？`, false);
+    if (key !== 'sheng' || i === need - 1) break;
+    sfx.chime(); emit('text', 182, 540, { text: `聖筊 ${i + 1}／3`, color: '#FFE08A', life: 1.4, vy: -14 });
+    say(`第 ${i + 1} 個聖筊！再擲一次，還差 ${need - 1 - i} 個。`, 'god');
+    await sleep(1100);
+  }
   session.busy = false;
   if (key === 'sheng') session.confirming = false;
   if (key === 'sheng') {
@@ -882,10 +895,10 @@ async function confirmStick() {
       ask.no = draft.no; ask.read = false;
       if (hall === 'main') state.fortune = { no: draft.no, cat: draft.cat, wish: draft.wish, date: dayKey() }; else SUB[hall].setQian(draft.no);
       save(); markNext(); burst('spark', 182, 590, 18);
-      say(`聖筊！神明確認就是第${cn(draft.no)}籤。帶著籤詩去<b>解籤處</b>，請廟公阿伯解給你聽。`, 'god');
+      say(`${need > 1 ? '連續三個聖筊' : '聖筊'}！神明確認就是第${cn(draft.no)}籤。帶著籤詩去<b>解籤處</b>，請廟公阿伯解給你聽。`, 'god');
       await sleep(1500); showStall('jq'); return;
     }
-    say(`聖筊！神明確認就是第${cn(draft.no)}籤，去看籤詩吧。`, 'god');
+    say(`${need > 1 ? '連續三個聖筊' : '聖筊'}！神明確認就是第${cn(draft.no)}籤，去看籤詩吧。`, 'god');
     if (hall !== 'main') { SUB[hall].setQian(draft.no); markNext(); burst('spark', 182, 590, 18); await sleep(900); SUB[hall].openQian(); return; }
     state.fortune = { no: draft.no, cat: draft.cat, wish: draft.wish, date: dayKey() };
     save(); markNext();
