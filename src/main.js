@@ -538,7 +538,7 @@ function lightOne(id) {
     session.lit = true; markNext();
     const then = tool.then;
     if (tool.kind === 'lighter') setTimeout(() => { putBack(() => { unequip(then ? 500 : 1300); then && then(); }); }, 450);
-    if (!then && !tool.quiet) say('兩支蠟燭都點亮了（2／2），殿裡暖起來了。接著<b>上香</b>吧。');
+    if (!then && !tool.quiet) say('兩支蠟燭都點亮了（2／2），殿裡暖起來了。接著<b>上香</b>吧。<br><small>真的廟裡燭火通常一直點著，香客多半直接取火點香。</small>');
   } else if (tool.kind === 'lighter') say('點著一支了！<b>已點亮 1／2</b>，再把火移到另一支蠟燭芯上。');
   paintRite();
 }
@@ -603,7 +603,10 @@ function startIncense() {
   if (session.incenseUntil > Date.now()) { say('香還在燒，心意神明收到了。可以抽籤或擲筊問事。'); return; }
   if (!session.lit) { startLighter(startIncense, '香要從燭火點，先拿打火機把兩支蠟燭點亮。<b>按住畫面</b>打火，移到蠟燭芯上，或按「點一下點燭」。'); return; }
   equip('sticks');
-  say('拿起三炷香了。<b>按住畫面</b>把香頭移到燭火上點著。');
+  // 一天第一次上香、還沒敬天公：提一句真實廟裡多半先拜天公（不強制）
+  const tgFirst = hall !== 'tg' && state.tg?.jing !== dayKey() && session.tgTip !== dayKey();
+  if (tgFirst) session.tgTip = dayKey();
+  say(`拿起三炷香了。<b>按住畫面</b>把香頭移到燭火上點著。${tgFirst ? '<br><small>很多廟的習慣是先到廟口天公爐拜天公，想照做可以先去天公殿「敬天」。</small>' : ''}`);
 }
 function bow() {
   const a = S('avatarImg');
@@ -891,8 +894,27 @@ function openDraw() {
     if (n) { state.name = n; save(); paintAvatar(); }
     draft.wish = $('#drawWish').value.trim();
     session.drawFails = 0;
-    askMotion().finally(shake); // iPhone 要在這次點按裡要求動作感應權限
+    const perm = askMotion(); // iPhone 要在這次點按裡要求動作感應權限
+    if (session.permit === `${hall}|${dayKey()}`) { perm.finally(shake); return; }
+    closeSheet(); askPermit(perm);
   });
+}
+// 求籤前先擲筊請示「可以賜我一支籤嗎？」，聖筊才去搖籤筒（同一殿同一天問過一次就好）
+async function askPermit(perm) {
+  const god = hall === 'main' ? '媽祖' : SUB[hall].god;
+  session.busy = true;
+  say(`先向${god}請示：弟子${esc(state.name)}想求一支籤，可以嗎？`);
+  await sleep(300);
+  const key = await throwJiao(`請示${god}：可以賜我一支籤嗎？`);
+  session.busy = false;
+  if (!key) return;
+  if (key === 'sheng') {
+    session.permit = `${hall}|${dayKey()}`; sfx.chime();
+    say(`聖筊，${god}答應了。拿起籤筒搖一搖。`, 'god');
+    await sleep(1000); await perm.catch(() => {}); shake(); return;
+  }
+  say(key === 'xiao' ? `${JIAO.xiao.name}，${god}笑而不答，可能想問的事還不夠清楚。想具體一點，再按「抽籤」重新稟報。`
+    : `${JIAO.yin.name}，${god}覺得時機還沒到。可以先靜一下、深呼吸，再按「抽籤」請示一次。`, 'god');
 }
 
 const STICK_ART = Object.values(import.meta.glob('./assets/act/qian-stick.webp', { eager: true, import: 'default' }))[0];
