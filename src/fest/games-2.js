@@ -186,7 +186,7 @@ const ORDERS = [
 const rbIcon = (f, s = 1) => `<g transform="scale(${s})">${art('rb-' + f.id, 56, 40, `<ellipse rx="26" ry="14" fill="#FFF" stroke="#D8C8B0"/>${Array.from({ length: 9 }, (_, k) => `<rect x="${-16 + (k % 3) * 11}" y="${-8 + Math.floor(k / 3) * 5}" width="9" height="3.4" rx="1.6" fill="${f.c}" transform="rotate(${(k * 37) % 30 - 15} ${-12 + (k % 3) * 11} ${-6 + Math.floor(k / 3) * 5})"/>`).join('')}`)}</g>`;
 const runbing = {
   play(st, o) {
-    const PLATE = [180, 340], REST = RUNBING.map((_, i) => [62 + (i % 3) * 118, i < 3 ? 488 : 552]); // 托盤：兩排三格
+    const PLATE = [180, 340], ROWS = [460, 522], REST = RUNBING.map((_, i) => [62 + (i % 3) * 118, ROWS[i < 3 ? 0 : 1]]); // 托盤：兩排三格（整排往上，留位置給下面的按鈕）
     const fam = ORDERS.filter((x) => x.id !== o.me?.id).sort(() => Math.random() - .5).slice(0, 3);
     const SEATS = [[70, 150], [180, 132], [290, 150]];
     let laid = [], phase = 'fill', pos = [0, 0], roll = 0, startY = null, cur = 0, folded = { L: false, R: false }, score = 0;
@@ -222,8 +222,22 @@ const runbing = {
         ${f.want.map((id, k) => `<g transform="translate(${-128 + k * 46} 2)">${rbIcon(byId(id), .62)}</g>`).join('')}
         ${f.no ? `<g transform="translate(120 2)">${rbIcon(byId(f.no), .62)}<path d="M-14 -12 L14 12 M14 -12 L-14 12" stroke="#E0443E" stroke-width="4" stroke-linecap="round"/></g>` : ''}</g>`;
       st.say(f.line + ' 把料<b>拖到餅皮上</b>（點一下也可以）。', 'temple');
-      st.buttons([{ label: '放好了，摺起來', primary: true, on: toFold }, { label: '照單放料', on: () => { resetSkin(); fam[cur].want.forEach((id) => lay(byId(id))); } }, { label: '重來', on: resetSkin }]);
+      st.buttons([{ label: '摺起來', primary: true, on: toFold }, { label: '照單放料', on: () => { resetSkin(); fam[cur].want.forEach((id) => lay(byId(id))); } }, { label: '重來', on: resetSkin }]);
+      st.later(60, fitTray);
     }
+    // 手機字放大、按鈕變兩排時，配料不能被按鈕蓋住：量按鈕頂端，托盤整個往上推
+    function fitTray() {
+      if (phase !== 'fill') return;
+      const bar = st.svg.parentElement.querySelector('.fest-actions'), btn = bar?.querySelector('.fest-btn');
+      if (!btn) return;
+      const top = Math.min(...[...bar.querySelectorAll('.fest-btn')].map((b) => b.getBoundingClientRect().top));
+      const p = st.svg.createSVGPoint(); p.x = 0; p.y = top;
+      const limit = p.matrixTransform(st.svg.getScreenCTM().inverse()).y - 6; // 按鈕頂端（SVG 座標）
+      const r2 = Math.min(ROWS[1], Math.max(470, limit - 38)), r1 = Math.min(ROWS[0], Math.max(424, r2 - 58));
+      RUNBING.forEach((f, i) => { REST[i][1] = i < 3 ? r1 : r2; if (!laid.includes(f)) place(st.$('#rb-' + f.id), ...REST[i]); });
+    }
+    st.svg.parentElement.querySelector('.fest-actions')?.classList.add('one-row'); // 三顆按鈕排一排，不要換行變兩排
+    window.addEventListener('resize', fitTray); st.onCleanup(() => window.removeEventListener('resize', fitTray));
     function resetSkin() {
       if (phase !== 'fill') return;
       laid = []; st.$('#fill').innerHTML = '';

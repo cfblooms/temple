@@ -225,16 +225,16 @@ const svgOf = () => `
   <!-- 台口板（戲偶的下半身藏在後面） -->
   <rect x="50" y="398" width="260" height="72" rx="4" fill="#C8302A"/>
   <rect x="50" y="398" width="260" height="72" rx="4" fill="none" stroke="url(#xiGold)" stroke-width="5"/>
-  <rect x="122" y="412" width="116" height="44" rx="6" fill="#FFF4E0" stroke="#FFD24A" stroke-width="2"/>
+  ${art('sign') ? `<image href="${art('sign')}" x="82" y="400" width="196" height="60"/>` : `<rect x="122" y="412" width="116" height="44" rx="6" fill="#FFF4E0" stroke="#FFD24A" stroke-width="2"/>`}
   <text id="xiBoard" x="180" y="432" text-anchor="middle" class="xi-board">酬神戲台</text>
-  <text id="xiBoard2" x="180" y="449" text-anchor="middle" class="xi-board2">排練中</text>
+  <text id="xiBoard2" x="180" y="446" text-anchor="middle" class="xi-board2">排練中</text>
   <path d="M60 416c14 0 14 14 28 14M300 416c-14 0-14 14-28 14" stroke="#FFD24A" stroke-width="3" fill="none"/>
   <!-- 敬獻彩牌掛的位置 -->
   <g id="xiHung" style="display:none"></g>
   <circle id="xiHookRing" cx="${BANNER_HOOK[0]}" cy="${BANNER_HOOK[1] - 10}" r="30" fill="none" stroke="#FFE08A" stroke-width="2.4" stroke-dasharray="5 4" opacity="0"/>
   <!-- 台下觀眾 -->
   <g id="xiCrowd" opacity=".92">
-    ${[[26, 618, '#3A2A4A'], [70, 630, '#4A2A2A'], [116, 622, '#2A3A4A'], [244, 624, '#3A3A2A'], [290, 632, '#4A2A3A'], [334, 620, '#2A2A4A']].map(([x, y, c], i) => `<g class="xi-fan" style="animation-delay:${i * -.23}s" transform="translate(${x} ${y})"><path d="M-20 30c0-22 8-32 20-32s20 10 20 32z" fill="${c}"/><circle cy="-12" r="14" fill="${c}"/></g>`).join('')}
+    ${art('audience') ? `<g class="xi-fan"><image href="${art('audience')}" x="0" y="584" width="360" height="72" preserveAspectRatio="xMidYMax slice"/></g>` : [[26, 618, '#3A2A4A'], [70, 630, '#4A2A2A'], [116, 622, '#2A3A4A'], [244, 624, '#3A3A2A'], [290, 632, '#4A2A3A'], [334, 620, '#2A2A4A']].map(([x, y, c], i) => `<g class="xi-fan" style="animation-delay:${i * -.23}s" transform="translate(${x} ${y})"><path d="M-20 30c0-22 8-32 20-32s20 10 20 32z" fill="${c}"/><circle cy="-12" r="14" fill="${c}"/></g>`).join('')}
   </g>
   <!-- 提示：後場喊的動作 -->
   <g id="xiCueG" opacity="0">
