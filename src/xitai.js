@@ -244,10 +244,10 @@ const svgOf = () => `
   ${HAS_STAGE ? '' : `<rect x="50" y="398" width="260" height="72" rx="4" fill="#C8302A"/>
   <rect x="50" y="398" width="260" height="72" rx="4" fill="none" stroke="url(#xiGold)" stroke-width="5"/>
   <path d="M60 416c14 0 14 14 28 14M300 416c-14 0-14 14-28 14" stroke="#FFD24A" stroke-width="3" fill="none"/>`}
-  ${art('sign') ? `<image href="${art('sign')}" x="104" y="${BOARD_Y - 8}" width="152" height="60" preserveAspectRatio="xMidYMid meet"/>`
+  ${art('sign') ? `<image href="${art('sign')}" x="42" y="${BOARD_Y - 20}" width="276" height="84"/>`
     : `<rect x="122" y="${BOARD_Y}" width="116" height="44" rx="6" fill="#FFF4E0" stroke="#FFD24A" stroke-width="2"/>`}
-  <text id="xiBoard" x="180" y="${BOARD_Y + 20}" text-anchor="middle" class="xi-board">酬神戲台</text>
-  <text id="xiBoard2" x="180" y="${BOARD_Y + 37}" text-anchor="middle" class="xi-board2">排練中</text>
+  <text id="xiBoard" x="180" y="${BOARD_Y + (art('sign') ? 27 : 20)}" text-anchor="middle" class="xi-board">酬神戲台</text>
+  <text id="xiBoard2" x="180" y="${BOARD_Y + (art('sign') ? 41 : 37)}" text-anchor="middle" class="xi-board2">排練中</text>
   <!-- 敬獻彩牌掛的位置 -->
   <g id="xiHung" style="display:none"></g>
   <circle id="xiHookRing" cx="${BANNER_HOOK[0]}" cy="${BANNER_HOOK[1] - 10}" r="30" fill="none" stroke="#FFE08A" stroke-width="2.4" stroke-dasharray="5 4" opacity="0"/>
