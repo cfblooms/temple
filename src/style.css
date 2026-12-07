@@ -559,6 +559,8 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 .fest-actions { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 .fest-btn { pointer-events: auto; border: 0; border-radius: 999px; padding: 8px 16px; font-size: 14px; background: rgb(255 246 232 / .92); color: #3B1F17; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
 .fest-btn.primary { background: #E0443E; color: #FFF4E0; }
+.fest-actions.one-row { flex-wrap: nowrap; gap: 6px; }
+.fest-actions.one-row .fest-btn { white-space: nowrap; flex: 0 1 auto; min-width: 0; padding-inline: clamp(10px, 4vw, 18px); }
 .fest-hit { cursor: grab; }
 .fest-sign { font-family: var(--font-serif); font-weight: 900; font-size: 30px; fill: #FFE29A; letter-spacing: .1em; }
 .fest-sign.dark { fill: #C8382E; font-size: 24px; }
@@ -598,20 +600,23 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 .bar.fh-bar { grid-template-columns: repeat(5, 1fr); }
 .fh-svg:focus { outline: none; }
 .fh-svg .fh-tab { cursor: pointer; }
-.fh-tab-t { font: 700 12px var(--font-ui); fill: #7A2A1C; pointer-events: none; }
+.fh-tab-t { font: 700 11.5px var(--font-ui); fill: #7A2A1C; letter-spacing: .04em; pointer-events: none; }
 .fh-tab-t.on { fill: #FFF6E8; }
-.fh-plaque { font: 900 15px var(--font-serif); fill: #FFD86A; letter-spacing: 1px; pointer-events: none; }
-.fh-board-h { font: 900 12px var(--font-serif); fill: #FFE08A; pointer-events: none; }
+.fh-plaque { font: 900 10px var(--font-serif); fill: #FFE08A; letter-spacing: 0; pointer-events: none; }
+.fh-board-h { font: 900 10px var(--font-serif); fill: #FFE7A6; letter-spacing: .5px; pointer-events: none; }
 .fh-board-h.dark, .fh-names.dark .fh-name, .fh-empty.dark { fill: #6A3A10; }
 .fh-name { font-family: var(--font-serif); font-weight: 900; fill: #FFF4DC; letter-spacing: 1px; }
-.fh-empty { font: 600 12px var(--font-serif); fill: #FFD0C0; opacity: .7; }
-.fh-more { font: 600 10px var(--font-ui); fill: currentColor; }
-#fhBoardL .fh-more { fill: #FFE08A; } #fhBoardR .fh-more { fill: #6A3A10; }
-.fh-ch { font: 700 15px var(--font-serif); fill: #C8B8A0; transition: fill .15s; }
+.fh-empty { font: 600 10px var(--font-serif); fill: #FFD9CC; opacity: .75; letter-spacing: 2px; }
+.fh-more { font: 700 8.5px var(--font-ui); fill: #FFE08A; }
+#fhBoardR .fh-more { fill: #6A3A10; }
+/* 經本上的字：還沒唸到是淡墨、唸過變朱紅、下一個字深墨 */
+.fh-ch { font: 700 13px var(--font-serif); fill: #9C8A70; transition: fill .15s; }
 .fh-ch.on { fill: #B8322A; }
-.fh-ch.next { fill: #3B1F17; }
-.fh-ch.p { fill: #A89880; }
-.fh-page-t { font-size: 12px; }
+.fh-ch.next { fill: #2A140C; }
+.fh-ch.p { fill: #9C8A70; }
+#fhPillBg { stroke-width: 1.2px; filter: drop-shadow(0 1.5px 2px rgb(58 14 6 / .35)); }
+.fh-pill-t { font: 700 11px var(--font-ui); fill: #6A2A1A; letter-spacing: .03em; pointer-events: none; }
+.fh-pill-t.on { fill: #FFF6E8; }
 .fh-flicker { animation: fhFlicker 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes fhFlicker { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(.92, 1.08); } 70% { transform: scale(1.05, .95); } }
 @media (prefers-reduced-motion: reduce) { .fh-flicker { animation: none; } }
@@ -760,9 +765,13 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 #xiCrowd.xi-cheer .xi-fan { animation: xiJump .5s ease 2; }
 #xiCrowd .xi-fan > * { transform-box: view-box; }
 @keyframes xiBob { 50% { translate: 0 -2px; } }
+/* 戲偶在台上不會完全站死：主演的手一直在微微晃 */
+.xi-pup { animation: xiPup 1.9s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+#xiFoeArt { animation-delay: -.95s; }
+@keyframes xiPup { 0%, 100% { rotate: -2.2deg; translate: 0 0; } 50% { rotate: 2.2deg; translate: 0 -2.5px; } }
 @keyframes xiJump { 50% { translate: 0 -12px; } }
 #xiBanner.pop > * { animation: jelly .45s ease; transform-box: view-box; transform-origin: 0 0; }
-@media (prefers-reduced-motion: reduce) { .xi-fan, #xiCrowd.xi-cheer .xi-fan, #xiBanner.pop > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .xi-pup, .xi-fan, #xiCrowd.xi-cheer .xi-fan, #xiBanner.pop > * { animation: none; } }
 .area.live { background: #F2B53A; color: #5A1E10; }
 /* 中元普渡法會：寫牌位表單、牌位字 */
 .fest-form { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; max-width: 420px; margin: 0 auto; padding: 14px 14px 12px; border-radius: 18px; background: rgb(255 248 236 / .97); color: #3B1F17; box-shadow: 0 6px 20px rgb(30 10 5 / .4); display: flex; flex-direction: column; gap: 10px; }
@@ -1198,3 +1207,44 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
   .say-who.god { background: #C98A1E; color: #2B1508; }
 }
 .trad-row { border-bottom: 0; margin: 2px 0 6px; }
+
+/* iPhone 點按輕觸：透明開關＋鋪滿的 label（audio.js tapHaptic） */
+.tap-haptic-sw { position: absolute; left: 0; top: 0; margin: 0; opacity: 0; pointer-events: none; }
+.tap-haptic { position: absolute; inset: 0; z-index: 2; -webkit-tap-highlight-color: transparent; }
+.hap-test { flex: none; position: relative; padding: 8px 16px; min-width: 0; width: auto; margin: 0; }
+
+/* ---------- 神明頭頂不被擋（1205）---------- */
+/* 手機上神明列＋三顆小膠囊原本疊成兩排橫在畫面上緣，剛好壓在殿內神像的頭和光圈上。
+   改成：神明列再薄一點；節慶、今日小任務、供品籃不再排成一橫排，改貼在左右兩側邊緣（柱子那一帶），畫面中間留給神像。 */
+@media (max-width: 600px), (pointer: coarse) {
+  .gods { top: 1px; padding: 2px 10px 0; gap: 4px; }
+  .god { width: 40px; }
+  .god img { width: 30px; height: 30px; border-width: 1.5px; }
+  .god span { margin-top: -4px; font-size: 9.5px; line-height: 13px; padding: 0 4px; }
+  /* 左邊：節慶燈籠（字太長就省略）；右邊：供品籃，下面接今日小任務 */
+  .fest-chip, .quest-chip, .basket-chip { top: 47px; }
+  .fest-chip { left: 6px; max-width: 30%; padding: 2px 8px 2px 3px; font-size: 11px; }
+  .fest-chip svg { width: 20px; height: 20px; flex: none; }
+  .basket-chip { right: 6px; padding: 3px 5px; }
+  .quest-chip { top: 82px; right: 6px; padding: 3px 5px; }
+  .quest-chip #questTxt { display: none; }
+  .basket-chip svg, .quest-chip svg { width: 22px; height: 22px; }
+}
+/* 山門一鏡到底（places.js initGate） */
+.sm-door-go rect { fill: #FFE29A; opacity: .3 !important; animation: smDoorGo 1.6s ease-in-out infinite; }
+@keyframes smDoorGo { 50% { opacity: .55 !important; } }
+.sm-up-arrows { animation: smUp 1.2s ease-in-out infinite; }
+@keyframes smUp { 0%, 100% { transform: translateY(6px); opacity: .7; } 50% { transform: translateY(-6px); opacity: 1; } }
+.sm-up-arrows path { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.sm-up-t { font: 900 13px var(--font-ui); fill: #FFF4E0; paint-order: stroke; stroke: #5A2A1A; stroke-width: 3.5px; letter-spacing: .06em; }
+.sm-court-t { font: 900 9px var(--font-serif); fill: #FFE29A; }
+.sm-court-t.gold { font-size: 10px; }
+.sm-bow-me #smBurnerRing { animation: smRing 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes smRing { 50% { transform: scale(1.08); opacity: .5; } }
+.sm-foot-arrow { animation: smUp 1s ease-in-out infinite; }
+#smWalk { touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .sm-door-go rect, .sm-up-arrows, .sm-bow-me #smBurnerRing, .sm-foot-arrow { animation: none; } }
+#smTip { paint-order: stroke; stroke: #FFF4E0; stroke-width: 3px; stroke-linejoin: round; }
+/* 除夕選春聯 */
+.cx-title { font-size: 22px; fill: #FFE6A8; paint-order: stroke; stroke: #4A1408; stroke-width: 4px; }
+.cx-tag { font-size: 13px; fill: #FFF1CF; paint-order: stroke; stroke: #4A1408; stroke-width: 3px; }

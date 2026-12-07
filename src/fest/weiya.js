@@ -1,5 +1,5 @@
 // 尾牙（臘月十六）夾刈包
-import { art, clamp, rand, place } from './core.js';
+import { art, hasArt, clamp, rand, place } from './core.js';
 import { backdrop } from './games-1.js';
 import godTudi from '../assets/gods/tudigong.webp';
 
@@ -11,7 +11,7 @@ function flyTo(st, el, from, to, ms, s0 = 1, s1 = 1, done) {
 /* ================= 尾牙：夾刈包 ================= */
 // 刈包又叫「虎咬豬」：張開像老虎的嘴，咬住一塊滷肉，把一整年的壞運咬掉；形狀也像錢包，把財氣包起來。
 // 流程：滷肉、酸菜拖進刈包 → 花生粉在上面左右搖著撒 → 香菜可加可不加 → 往下滑夾起來 → 端上供桌拜土地公 → 拿回來咬三口。
-// 美術：wy-bun-open（張開的空刈包）、wy-gua（夾好的刈包）、wy-pork（一片滷五花）、wy-suancai（一小堆酸菜）；花生粉、香菜沿用清明潤餅的 rb-peanut、rb-cilantro。
+// 美術：wy-bun-open（張開的空刈包）、wy-gua（夾好的刈包）、wy-pork（一片滷五花）、wy-suancai（一小堆酸菜）；wy-cilantro（放在刈包上的幾枝香菜，沒有盤子）；托盤上的花生粉、香菜沿用清明潤餅的 rb-peanut、rb-cilantro。
 const bunOpen = () => `<path d="M-92 6C-98-46-50-62 0-62S98-46 92 6Z" fill="#FFFBF2" stroke="#E6DAC4" stroke-width="2"/>
   <path d="M-70-6C-60-40 60-40 70-6" stroke="#F1E6D2" stroke-width="3" fill="none"/>
   <path d="M-96 6C-100 48-50 58 0 58S100 48 96 6C60 18-60 18-96 6Z" fill="#FBF4E6" stroke="#E6DAC4" stroke-width="2"/>
@@ -23,14 +23,36 @@ const bunShut = () => `<path d="M-94 22C-100-40-50-58 0-58S100-40 94 22C60 40-60
   <path d="M-70-10C-60-40 60-40 70-10" stroke="#F1E6D2" stroke-width="3" fill="none"/>`;
 const pork = () => `<rect x="-56" y="-16" width="112" height="32" rx="10" fill="#8A4220"/><rect x="-52" y="-7" width="104" height="6" rx="3" fill="#F4DDB4"/><rect x="-52" y="5" width="104" height="5" rx="2.5" fill="#F4DDB4" opacity=".8"/><rect x="-56" y="-16" width="112" height="7" rx="4" fill="#5E2A12"/>`;
 const suancai = () => Array.from({ length: 16 }, (_, k) => `<path d="M${-44 + (k % 8) * 12} ${-6 + Math.floor(k / 8) * 9}q6-7 12 0" stroke="${k % 3 ? '#7E8A2C' : '#A8A23A'}" stroke-width="6" stroke-linecap="round" fill="none"/>`).join('');
-const cilantro = () => [-40, -14, 14, 40].map((x, i) => `<g transform="translate(${x} ${i % 2 ? -4 : 2}) rotate(${i * 40 - 60})"><path d="M0 0v-12" stroke="#3E7A2E" stroke-width="2"/><circle cx="-4" cy="-14" r="5" fill="#4E9A3E"/><circle cx="4" cy="-15" r="5" fill="#5EAA4A"/><circle cy="-20" r="5" fill="#4E9A3E"/></g>`).join('');
-const dish = `<ellipse cy="10" rx="34" ry="12" fill="#FFFFFF" stroke="#D8C8B0" stroke-width="2"/>`;
+// 香菜：細長莖＋三裂的扇形小葉，葉緣有一圈圓鋸齒（之前畫成三個圓點，看起來像三葉草）。
+// 有 wy-cilantro 圖就用圖。
+const leaflet = (x, y, R, dir) => {
+  const pts = [];
+  for (let i = 0; i <= 72; i++) {
+    const f = -Math.PI + (2 * Math.PI * i) / 72, a = dir + f * .62;
+    const r = R * (.18 + .82 * Math.abs(Math.cos(f * 1.5)) ** .7) * (1 + .09 * Math.cos(f * 15));
+    pts.push(`${(x + r * Math.cos(a)).toFixed(1)} ${(y + r * Math.sin(a)).toFixed(1)}`);
+  }
+  const vein = [-2.1, 0, 2.1].map((f) => { const a = dir + f * .62; return `M${x.toFixed(1)} ${y.toFixed(1)}L${(x + R * .7 * Math.cos(a)).toFixed(1)} ${(y + R * .7 * Math.sin(a)).toFixed(1)}`; }).join('');
+  return `<path d="M${pts.join('L')}Z" fill="url(#wyLeaf)" stroke="#2C6A1E" stroke-width="1.1" stroke-linejoin="round"/><path d="${vein}" stroke="#9AD27A" stroke-width=".9" opacity=".8"/>`;
+};
+// 一枝：莖往上彎，尖端一片、兩側各一片
+const sprig = (ang, len, R) => {
+  const rad = (d) => (d * Math.PI) / 180, a = rad(ang - 90);
+  const tx = len * Math.cos(a), ty = len * Math.sin(a), mx = tx * .55 + Math.sin(a) * 4, my = ty * .55 - Math.cos(a) * 4;
+  const side = [-1, 1].map((k) => { const sx = tx * .6, sy = ty * .6, d = a + k * rad(58); return `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)}l${(R * .5 * Math.cos(d)).toFixed(1)} ${(R * .5 * Math.sin(d)).toFixed(1)}" stroke="#5E9A3A" stroke-width="1.4"/>${leaflet(sx + R * .55 * Math.cos(d), sy + R * .55 * Math.sin(d), R * .78, d)}`; }).join('');
+  return `<path d="M0 0Q${mx.toFixed(1)} ${my.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}" stroke="#6EA844" stroke-width="2" fill="none" stroke-linecap="round"/>${side}${leaflet(tx + R * .5 * Math.cos(a), ty + R * .5 * Math.sin(a), R, a)}`;
+};
+const cilantroCode = () => `<defs><radialGradient id="wyLeaf" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#8BD25E"/><stop offset="1" stop-color="#3F8F2C"/></radialGradient></defs>
+  ${[[-24, 12, -70, 26, 11.5], [28, 12, 68, 26, 11.5], [-6, 10, -28, 20, 10], [14, 12, 34, 18, 9.5]].map(([x, y, ang, len, R]) => `<g transform="translate(${x} ${y}) scale(1 .78)">${sprig(ang, len, R)}</g>`).join('')}
+  ${[[-42, 6, 2.6, 9.5], [46, 8, .4, 9], [-14, -2, 3.6, 8], [24, 0, -.6, 8]].map(([x, y, d, R]) => leaflet(x, y, R, d)).join('')}`;
+const cilantro = () => art('wy-cilantro', 124, 48, cilantroCode);
+const dish = hasArt("wy-plate") ? `<g transform="translate(0 8)">${art('wy-plate', 76, 24, '')}</g>` : `<ellipse cy="10" rx="34" ry="12" fill="#FFFFFF" stroke="#D8C8B0" stroke-width="2"/>`;
 
 const WY = [
   { id: 'pork', name: '滷肉', need: true, tray: () => `${dish}<g transform="scale(.48)">${art('wy-pork', 130, 70, pork)}</g>`, on: () => art('wy-pork', 132, 60, pork), dy: -4 },
   { id: 'suancai', name: '酸菜', need: true, tray: () => `${dish}<g transform="scale(.6)">${art('wy-suancai', 100, 50, suancai)}</g>`, on: () => art('wy-suancai', 118, 44, suancai), dy: -16 },
   { id: 'peanut', name: '花生粉', need: true, tray: () => art('rb-peanut', 70, 50, `${dish}<ellipse cy="2" rx="24" ry="10" fill="#D8A868"/>`) },
-  { id: 'cilantro', name: '香菜', need: false, tray: () => art('rb-cilantro', 70, 52, `${dish}<g transform="scale(.6)">${cilantro()}</g>`), on: cilantro, dy: -24 },
+  { id: 'cilantro', name: '香菜', need: false, tray: () => art('rb-cilantro', 70, 52, `${dish}<g transform="scale(.6)">${cilantroCode()}</g>`), on: cilantro, dy: -24 },
 ];
 
 const weiya = {

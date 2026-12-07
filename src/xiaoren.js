@@ -12,6 +12,8 @@ import tigerFullUrl from './assets/xr/tiger-full.webp';
 import porkUrl from './assets/xr/pork.webp';
 import potUrl from './assets/xr/pot.webp';
 import slipUrl from './assets/xr/slipper.webp';
+const OPT = import.meta.glob('./assets/xr/scrap.webp', { eager: true, import: 'default' });
+const scrapUrl = OPT['./assets/xr/scrap.webp']; // 揉成一團的小人紙（有圖就換掉程式畫的）
 import { reduce, sleep, tween, shake, pick, daily, yesterdayKey } from './stall.js';
 import { wallet } from './wallet.js';
 
@@ -44,7 +46,7 @@ const POPA = [
 const PAPER = [180, 492]; // 小人紙底部中心
 const SLIP_REST = [214, 352], SLIP_HIT = [180, 440];
 const TIGER = [278, 486], MOUTH = [278, 403];
-const PORK_REST = [290, 606];
+const PORK_REST = [300, 568]; // 原本 606 在手機上放大時被下方按鈕列切掉一半
 const POT = [74, 598];
 const SCRAP = [180, 494];
 
@@ -96,8 +98,8 @@ const svgOf = () => `
   <circle id="xPotRing" cx="${POT[0]}" cy="${POT[1] - 22}" r="28" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
   <!-- 打爛的小人紙（揉成一團） -->
   <g id="xScrap" class="stall-prop" data-xr="scrap" role="button" tabindex="0" aria-label="打爛的小人紙，放進火盆化掉" transform="translate(${SCRAP[0]} ${SCRAP[1]})" style="display:none">
-    <path d="M-16 0c-6-10 0-22 10-22 4-6 16-4 18 4 8 2 8 14 2 18z" fill="#F3E6CC" stroke="#B89A7A" stroke-width="1.4"/>
-    <path d="M-8 -14l8 4 6 -6M-10 -6l10 2" stroke="#B89A7A" stroke-width="1.2" fill="none"/>
+    ${scrapUrl ? `<image href="${scrapUrl}" x="-24" y="-42" width="48" height="44"/>` : `<path d="M-16 0c-6-10 0-22 10-22 4-6 16-4 18 4 8 2 8 14 2 18z" fill="#F3E6CC" stroke="#B89A7A" stroke-width="1.4"/>
+    <path d="M-8 -14l8 4 6 -6M-10 -6l10 2" stroke="#B89A7A" stroke-width="1.2" fill="none"/>`}
   </g>
   <!-- 口訣 -->
   <g id="xChantG" opacity="0">
