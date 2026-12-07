@@ -2,6 +2,7 @@ import { TEST, testSaveKey, initTestPanel } from './testmode.js'; // 試玩模�
 import './style.css';
 import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按下回饋）
 import './readable.css'; // 文字可讀性：紅底白字加深、照片上的小字加描邊
+import './hall-top.css'; // 手機殿內上方：神明列收合、小按鈕排一列，不擋神像
 import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
@@ -267,10 +268,15 @@ const zoomed = () => view.w < 359;
 // 殿內（不含攤位）畫面在手機上可以比 360:645 寬一點：多出來的寬度用「從上面裁掉一點天花板」換，底下的地板、跪墊、道具都不動
 const HALL_SVGS = '#sceneHost > svg, #caiHost > svg, #yueHost > svg, #tudiHost > svg, #wenHost > svg, #jiHost > svg, #sanHost > svg, #gyHost > svg, #ggHost > svg, #zsHost > svg, #tsHost > svg, #muHost > svg, #mlHost > svg, #tgHost > svg, #jgHost > svg';
 function fitHallSvgs() { document.querySelectorAll(HALL_SVGS).forEach((el) => el.setAttribute('preserveAspectRatio', 'xMidYMax slice')); }
-const VIEW_LIFT = 16;
+const VIEW_LIFT = 16, PULL_BACK = 1.07;
 function applyView(v) {
   // 畫面比 360:645 寬時上面會被裁掉一截；拉近時把鏡頭往上挪一半裁掉的量，要看的東西才會在看得到的那塊正中間（全景時不挪，裁掉的是天花板）
-  const r = $('#sceneWrap').getBoundingClientRect();
+  const wrap = $('#sceneWrap'), r = wrap.getBoundingClientRect();
+  // 手機上放大過背景的殿：全景時鏡頭再退後一點（底邊不動），神像上方的屋頂、光圈完整露出來；拉近時漸漸回到原本的特寫
+  if (r.width && v.w > 220 && HALLS[hall]?.zoom && SAY_FLOAT.matches && wrap.classList.contains('wide') && !wrap.classList.contains('festing')) {
+    const w2 = v.w * (1 + (PULL_BACK - 1) * Math.max(0, Math.min(1, (v.w - 220) / 140)));
+    v = { x: v.x - (w2 - v.w) / 2, y: v.y + (v.w - w2) * VH, w: w2 };
+  }
   if (r.width) {
     const hidden = Math.max(0, v.w * (VH - r.height / r.width)), k = Math.max(0, Math.min(1, (360 - v.w) / 140));
     // 手機上天花板被裁很多時，全景再往上多露 16 單位（少裁天花板、改裁拜墊前面一點空地），神像頭頂不會頂到上面的神明列
@@ -1760,14 +1766,24 @@ const SOON = [
 ];
 function paintGods() {
   const bar = $('#godBar');
-  bar.innerHTML = Object.entries(HALLS).map(([id, H]) => { const x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
+  // 手機：神明列平常收成左上角一顆「目前的神明 ▾」，點開才整排展開（不擋神像頭頂）；電腦上這顆按鈕不顯示
+  const cur = HALLS[hall];
+  bar.innerHTML = `<button type="button" class="god-cur" data-fold aria-expanded="${bar.classList.contains('open')}" aria-label="換神明（目前：${stall ? '廟埕' : cur.god}）"><img src="${thumb(hall)}" alt=""><b>${stall ? '換神明' : cur.god}</b><i aria-hidden="true"></i></button>`
+    + Object.entries(HALLS).map(([id, H]) => { const x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
     + SOON.map(([name, face], i) => `<button type="button" class="god soon" data-soon="${i}" aria-label="${name}（籌備中）"><img src="${face}" alt=""><span>${name}</span></button>`).join('')
 ;
   // 廟埕攤位（辦桌、收驚、打小人）不放神明列，從地圖走過去
   const on = bar.querySelector('.god.on');
   if (on) bar.scrollLeft = Math.max(0, on.offsetLeft - 12);
 }
+function foldGods(open) {
+  const bar = $('#godBar'); bar.classList.toggle('open', open);
+  bar.querySelector('.god-cur')?.setAttribute('aria-expanded', open);
+  if (open) { const on = bar.querySelector('.god.on'); bar.scrollLeft = on ? Math.max(0, on.offsetLeft - 60) : 0; }
+}
 $('#godBar').addEventListener('click', (e) => {
+  if (e.target.closest('[data-fold]')) { sfx.knock?.(); foldGods(!$('#godBar').classList.contains('open')); return; }
+  if (e.target.closest('.god')) foldGods(false);
   const s = e.target.closest('[data-soon]');
   if (s) { const [name, , text] = SOON[+s.dataset.soon]; sfx.knock(); say(`${text}。${name}的殿正在準備中，敬請期待。`); return; }
   const st = e.target.closest('[data-stall]'); if (st) { showStall(st.dataset.stall); return; }
@@ -1775,6 +1791,8 @@ $('#godBar').addEventListener('click', (e) => {
   if (b.dataset.god === hall && !stall) return;
   const id = b.dataset.god; go('smoke', () => SHOW[id]());
 });
+// 展開時點畫面其他地方就收起來
+document.addEventListener('pointerdown', (e) => { if ($('#godBar').classList.contains('open') && !e.target.closest('#godBar')) foldGods(false); }, true);
 // 電腦上用滑鼠滾輪也能左右捲
 $('#godBar').addEventListener('wheel', (e) => {
   if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
