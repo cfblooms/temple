@@ -1,0 +1,32 @@
+/* ---------- 手機殿內上方不擋神像（1207）----------
+   神明列＋節慶／供品籃／任務三顆小按鈕原本疊兩排壓在神像頭上、光圈被切掉。
+   改成：神明列平常收成左上角一顆「目前的神明 ▾」，點開才整排展開；三顆小按鈕都排在最上面同一列的右邊，只留圖示。
+   （有放大背景的殿，全景鏡頭另外退後一點，見 main.js PULL_BACK） */
+.god-cur { display: none; }
+@media (max-width: 600px), (pointer: coarse) {
+  /* 收合：只剩一顆膠囊 */
+  .gods:not(.open) { right: auto; overflow: visible; padding: 0; -webkit-mask-image: none; mask-image: none; }
+  .gods { top: 5px; }
+  .gods:not(.open) > :not(.god-cur) { display: none; }
+  .god-cur { position: relative; display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px 2px 2px; border: 0; border-radius: 999px;
+    background: rgb(255 246 232 / .94); color: #5A2412; font: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgb(0 0 0 / .3); }
+  .god-cur img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: #FFF4E0; border: 1.5px solid #E2B04A; }
+  .god-cur b { font-weight: 700; }
+  .god-cur i { width: 0; height: 0; margin-left: 1px; border: 4.5px solid transparent; border-top: 5.5px solid #9A4A22; border-bottom: 0; }
+  .gods.open .god-cur i { border-top: 0; border-bottom: 5.5px solid #9A4A22; }
+  .god-cur:active { transform: scale(.94); }
+  /* 展開：整排神明鋪在深色半透明底上，蓋過右邊的小按鈕；點神明或點別的地方就收起來 */
+  .gods.open { right: 0; z-index: 6; align-items: flex-start; padding: 4px 10px 6px 0; background: linear-gradient(180deg, rgb(40 16 8 / .82), rgb(40 16 8 / .6) 80%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .gods.open .god-cur { flex: none; align-self: center; margin-right: 2px; }
+  .gods.open .god-cur b { display: none; }
+
+  /* 三顆小按鈕：最上面一列靠右，只留圖示 */
+  .fest-chip, .basket-chip, .quest-chip { top: 6px; }
+  .quest-chip { right: 6px; padding: 3px 5px; }
+  .basket-chip { right: 44px; }
+  .fest-chip { left: auto; right: 82px; max-width: none; padding: 3px 5px; }
+  .fest-chip > span { display: none; }
+  .fest-chip svg { width: 22px; height: 22px; }
+  #sceneWrap:has(#basketBtn[hidden]) .fest-chip { right: 44px; }
+}
