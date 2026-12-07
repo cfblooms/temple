@@ -98,7 +98,7 @@ const svgOf = () => `
   <circle id="xPotRing" cx="${POT[0]}" cy="${POT[1] - 22}" r="28" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
   <!-- 打爛的小人紙（揉成一團） -->
   <g id="xScrap" class="stall-prop" data-xr="scrap" role="button" tabindex="0" aria-label="打爛的小人紙，放進火盆化掉" transform="translate(${SCRAP[0]} ${SCRAP[1]})" style="display:none">
-    ${scrapUrl ? `<image href="${scrapUrl}" x="-22" y="-34" width="44" height="38"/>` : `<path d="M-16 0c-6-10 0-22 10-22 4-6 16-4 18 4 8 2 8 14 2 18z" fill="#F3E6CC" stroke="#B89A7A" stroke-width="1.4"/>
+    ${scrapUrl ? `<image href="${scrapUrl}" x="-24" y="-42" width="48" height="44"/>` : `<path d="M-16 0c-6-10 0-22 10-22 4-6 16-4 18 4 8 2 8 14 2 18z" fill="#F3E6CC" stroke="#B89A7A" stroke-width="1.4"/>
     <path d="M-8 -14l8 4 6 -6M-10 -6l10 2" stroke="#B89A7A" stroke-width="1.2" fill="none"/>`}
   </g>
   <!-- 口訣 -->
