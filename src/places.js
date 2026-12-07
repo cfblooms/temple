@@ -394,10 +394,10 @@ const SM_VP = [180, 330]; // 往前走時畫面放大的中心（遠方的殿門
 const SM_BURNER = [180, 430]; // 廟埕天公爐的位置（有圖時也用這裡當點的範圍）
 // 跨門檻的鞋子（從上往下看，鞋尖朝上），上面一個往上的小箭頭
 const SHOE = `<path class="sm-foot-arrow" d="M0 -54l-10 11h6v9h8v-9h6z" fill="#F3C64A" stroke="#7A4A22" stroke-width="1.5" stroke-linejoin="round"/>
-  <ellipse cx="0" cy="2" rx="18" ry="28" fill="#F4EDE0" stroke="#8C7A6A" stroke-width="2"/>
+  ${A('sm-shoe') ? `<image href="${A('sm-shoe')}" x="-22" y="-32" width="44" height="60"/>` : `<ellipse cx="0" cy="2" rx="18" ry="28" fill="#F4EDE0" stroke="#8C7A6A" stroke-width="2"/>
   <path d="M-14 -2Q-15 -24 0 -25Q15 -24 14 -2Q13 18 0 22Q-13 18 -14 -2Z" fill="#D9443A" stroke="#8A2420" stroke-width="1.5"/>
   <path d="M-6 -13h12M-6 -6h12M-6 1h12" stroke="#FFF4E0" stroke-width="2.2" stroke-linecap="round"/>
-  <ellipse cx="0" cy="13" rx="7" ry="5" fill="#7A2A22"/>`;
+  <ellipse cx="0" cy="13" rx="7" ry="5" fill="#7A2A22"/>`}`;
 // 程式畫的廟埕：遠方正殿、天公爐、金爐、燈籠架、往殿門集中的石板地
 const courtCode = () => `${BG('#BFE0F2', '#F6E6C8', 'smCourtBg')}
   <rect x="0" y="330" width="360" height="315" fill="#C9B998"/>
@@ -463,12 +463,19 @@ const doorCode = () => `<rect width="360" height="645" fill="#8A2A20"/>
   <g id="smLeafl">${leafCode('l')}</g><g id="smLeafr">${leafCode('r')}</g>
   <rect x="60" y="480" width="240" height="26" rx="3" fill="#6A2418" stroke="#3A120C" stroke-width="2"/>
   <rect x="0" y="506" width="360" height="139" fill="#B8AC94"/><path d="M0 540h360M0 590h360M90 506v139M180 506v139M270 506v139" stroke="#A0947C" stroke-width="2"/>`;
+// 有正殿大門的圖：整張當背景，兩扇門（x70–180、180–290，y150–480）各自剪下來當門板，推開時露出後面的燭光
+const doorArt = (u) => `<defs><clipPath id="smClipL"><rect x="70" y="150" width="110" height="330"/></clipPath><clipPath id="smClipR"><rect x="180" y="150" width="110" height="330"/></clipPath>
+  <radialGradient id="smInGlow" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#FFE9A8"/><stop offset=".6" stop-color="#E0A040"/><stop offset="1" stop-color="#7A3A1A"/></radialGradient></defs>
+  <image href="${u}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="70" y="150" width="220" height="330" fill="url(#smInGlow)"/>
+  <g id="smLeafl"><image href="${u}" width="360" height="645" preserveAspectRatio="xMidYMid slice" clip-path="url(#smClipL)"/></g>
+  <g id="smLeafr"><image href="${u}" width="360" height="645" preserveAspectRatio="xMidYMid slice" clip-path="url(#smClipR)"/></g>`;
 const walkSvg = () => `<g id="smWalk" style="display:none">
     <g id="smCourt">${A('sm-court') ? `<image href="${A('sm-court')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : courtCode()}
       <g id="smBurner" class="place-hit" transform="translate(${SM_BURNER[0]} ${SM_BURNER[1]})" tabindex="0" role="button" aria-label="對天公爐拜一拜">${A('sm-court') ? '' : burnerCode()}
         <ellipse id="smBurnerRing" cx="0" cy="0" rx="78" ry="78" fill="none" stroke="#F3C64A" stroke-width="4" opacity="0"/>
         <rect x="-80" y="-90" width="160" height="170" fill="#000" opacity="0"/></g></g>
-    <g id="smDoorS" opacity="0" style="display:none">${A('sm-door') ? `<image href="${A('sm-door')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : doorCode()}</g>
+    <g id="smDoorS" opacity="0" style="display:none">${A('sm-door') ? doorArt(A('sm-door')) : doorCode()}</g>
     <rect id="smGlow" width="360" height="645" fill="#FFE9B0" opacity="0" pointer-events="none"/>
     <g id="smUp" class="place-hit sm-up" transform="translate(180 586)" tabindex="0" role="button" aria-label="往前走">
       <rect x="-70" y="-40" width="140" height="64" rx="14" fill="#000" opacity="0"/>
