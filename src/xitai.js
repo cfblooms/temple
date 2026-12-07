@@ -41,7 +41,7 @@ const P = {
   yingtai: { name: '祝英台', face: '#FCE0C8', robe: '#F28AAE', trim: '#FFFFFF', hat: 'scholar', hatC: '#2A3A5A', prop: 'fan', lady: true },
   jigong: { name: '濟公', face: '#F6CFAE', robe: '#B89A6A', trim: '#6A4A2A', hat: 'monk', hatC: '#B89A6A', prop: 'fan' },
   bully: { name: '惡霸', face: '#E8B89A', robe: '#3A2A2A', trim: '#C8783E', hat: 'cap', hatC: '#2A1A12', fierce: true, beard: 'short', prop: 'none' },
-  scholar: { name: '書生', face: '#F6CFAE', robe: '#E8E0C8', trim: '#2E6FA8', hat: 'scholar', hatC: '#2A3A5A', prop: 'brush' },
+  scholar: { name: '狀元', face: '#F6CFAE', robe: '#E8E0C8', trim: '#2E6FA8', hat: 'scholar', hatC: '#2A3A5A', prop: 'brush' },
   examiner: { name: '主考官', face: '#F6CFAE', robe: '#D8302A', trim: '#FFD24A', hat: 'guan', hatC: '#2A1A12', beard: 'long', prop: 'hu' },
   guanyin: { name: '觀音', face: '#FFF4EA', robe: '#FFFFFF', trim: '#7FC4F0', hat: 'veil', hatC: '#FFFFFF', prop: 'willow', lady: true },
   honghai: { name: '紅孩兒', face: '#FCE0C8', robe: '#E8402A', trim: '#FF9A3A', hat: 'buns', hatC: '#2A1A12', fierce: true, prop: 'spear' },
