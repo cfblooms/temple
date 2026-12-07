@@ -1245,3 +1245,6 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 #smWalk { touch-action: none; }
 @media (prefers-reduced-motion: reduce) { .sm-door-go rect, .sm-up-arrows, .sm-bow-me #smBurnerRing, .sm-foot-arrow { animation: none; } }
 #smTip { paint-order: stroke; stroke: #FFF4E0; stroke-width: 3px; stroke-linejoin: round; }
+/* 除夕選春聯 */
+.cx-title { font-size: 22px; fill: #FFE6A8; paint-order: stroke; stroke: #4A1408; stroke-width: 4px; }
+.cx-tag { font-size: 13px; fill: #FFF1CF; paint-order: stroke; stroke: #4A1408; stroke-width: 3px; }
