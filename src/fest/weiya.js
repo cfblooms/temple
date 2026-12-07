@@ -45,7 +45,7 @@ const sprig = (ang, len, R) => {
 const cilantroCode = () => `<defs><radialGradient id="wyLeaf" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#8BD25E"/><stop offset="1" stop-color="#3F8F2C"/></radialGradient></defs>
   ${[[-24, 12, -70, 26, 11.5], [28, 12, 68, 26, 11.5], [-6, 10, -28, 20, 10], [14, 12, 34, 18, 9.5]].map(([x, y, ang, len, R]) => `<g transform="translate(${x} ${y}) scale(1 .78)">${sprig(ang, len, R)}</g>`).join('')}
   ${[[-42, 6, 2.6, 9.5], [46, 8, .4, 9], [-14, -2, 3.6, 8], [24, 0, -.6, 8]].map(([x, y, d, R]) => leaflet(x, y, R, d)).join('')}`;
-const cilantro = () => art('wy-cilantro', 140, 56, cilantroCode);
+const cilantro = () => art('wy-cilantro', 124, 48, cilantroCode);
 const dish = hasArt("wy-plate") ? `<g transform="translate(0 8)">${art('wy-plate', 76, 24, '')}</g>` : `<ellipse cy="10" rx="34" ry="12" fill="#FFFFFF" stroke="#D8C8B0" stroke-width="2"/>`;
 
 const WY = [
