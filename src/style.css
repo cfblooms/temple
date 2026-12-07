@@ -765,9 +765,13 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 #xiCrowd.xi-cheer .xi-fan { animation: xiJump .5s ease 2; }
 #xiCrowd .xi-fan > * { transform-box: view-box; }
 @keyframes xiBob { 50% { translate: 0 -2px; } }
+/* 戲偶在台上不會完全站死：主演的手一直在微微晃 */
+.xi-pup { animation: xiPup 1.9s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+#xiFoeArt { animation-delay: -.95s; }
+@keyframes xiPup { 0%, 100% { rotate: -2.2deg; translate: 0 0; } 50% { rotate: 2.2deg; translate: 0 -2.5px; } }
 @keyframes xiJump { 50% { translate: 0 -12px; } }
 #xiBanner.pop > * { animation: jelly .45s ease; transform-box: view-box; transform-origin: 0 0; }
-@media (prefers-reduced-motion: reduce) { .xi-fan, #xiCrowd.xi-cheer .xi-fan, #xiBanner.pop > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .xi-pup, .xi-fan, #xiCrowd.xi-cheer .xi-fan, #xiBanner.pop > * { animation: none; } }
 .area.live { background: #F2B53A; color: #5A1E10; }
 /* 中元普渡法會：寫牌位表單、牌位字 */
 .fest-form { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; max-width: 420px; margin: 0 auto; padding: 14px 14px 12px; border-radius: 18px; background: rgb(255 248 236 / .97); color: #3B1F17; box-shadow: 0 6px 20px rgb(30 10 5 / .4); display: flex; flex-direction: column; gap: 10px; }
