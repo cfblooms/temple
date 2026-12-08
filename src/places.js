@@ -57,7 +57,7 @@ export function initStudy(api) {
     <g transform="translate(226 74)"><text x="52" y="28" text-anchor="middle" class="place-sign">文昌帝君</text><text x="52" y="50" text-anchor="middle" class="place-small">伴讀自習室</text></g>
     <text id="zxTime" x="250" y="200" text-anchor="middle" class="zx-time">25:00</text>
     <text id="zxSub" x="250" y="226" text-anchor="middle" class="place-small">點蠟燭開始計時</text>
-    <g id="zxCandle" class="place-hit" tabindex="0" role="button" aria-label="點蠟燭開始番茄鐘">
+    <g id="zxCandle" class="place-hit" tabindex="0" role="button" aria-label="點蠟燭開始番茄鐘" transform="translate(180 490) scale(.62) translate(-180 -490)">
       ${ART['./assets/pl/zx-candle.webp'] ? `<defs><clipPath id="zxClip"><rect id="zxClipR" x="60" y="200" width="240" height="320"/></clipPath></defs><image id="zxImg" href="${ART['./assets/pl/zx-candle.webp']}" x="98.5" y="284" width="163" height="206" clip-path="url(#zxClip)"/>
       <rect id="zxWax" x="0" y="0" width="0" height="0" fill="none"/><rect id="zxWaxHi" x="0" y="0" width="0" height="0" fill="none"/><path id="zxWick" d="" fill="none"/>` : `<ellipse cx="180" cy="440" rx="44" ry="10" fill="#B8863A"/><path d="M146 440 Q180 456 214 440 L206 426 L154 426Z" fill="#E0B050"/>
       <rect id="zxWax" x="164" y="300" width="32" height="126" rx="6" fill="#D8343A"/><rect id="zxWaxHi" x="168" y="300" width="7" height="126" rx="3" fill="#F2787A" opacity=".7"/>
