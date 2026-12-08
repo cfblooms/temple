@@ -631,7 +631,7 @@ const chuxi = {
     }
     st.progress(0, 5);
     showPick();
-    st.say(`除夕要貼春聯！先挑一副：<b>生肖</b>有今年${ZOD[NY.z]}年的${myZ >= 0 ? `、也有你屬${ZOD[myZ]}的` : ''}，還有傳統的和<b>搞笑</b>的。點一副就開始貼。`, 'temple');
+    st.say(`除夕要貼春聯！先挑一副：<b>生肖</b>有新的一年${ZOD[NY.z]}年的${myZ >= 0 ? `、也有你屬${ZOD[myZ]}的` : ''}，還有傳統的和<b>搞笑</b>的。點一副就開始貼。`, 'temple');
 
     /* ---------- 貼春聯 ---------- */
     function paper(k) {

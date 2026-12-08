@@ -109,6 +109,7 @@ import { initBlink } from './blink.js'; // 神明眨眼
 import { initTransition, go } from './transition.js'; // 進殿、換殿的過場
 import './real/real.css'; // 真實體驗感（時間光線、天氣、煙、香客走動…）
 import { initLight, timeLine } from './real/light.js';
+import { initNightWin } from './real/nightwin.js';
 import { initHaze } from './real/haze.js';
 import { initBells } from './real/bells.js';
 import { initWeather } from './real/weather.js';
@@ -177,7 +178,7 @@ const HALLS = {
   ts: { name: '太歲殿', god: '太歲', face: godTai, bg: tsBg, fest: tsFest, base: 545, burnerDy: 14, noZoom: true, npcLeftOnly: true },
   // 母娘、彌勒的背景照月老閣的構圖生，不用放大
   mu: { name: '瑤池宮', god: '母娘', face: godMu, bg: muBg, fest: muFest, base: 593, burnerDy: 14, noZoom: true },
-  ml: { name: '歡喜堂', god: '彌勒', face: godMile, bg: mlBg, fest: mlFest, base: 593, burnerDy: 14, noZoom: true },
+  ml: { name: '歡喜堂', god: '彌勒', face: godMile, bg: mlBg, fest: mlFest, base: 593, burnerDy: 14, noZoom: true, candles: [[30, 0], [-8, 0]] }, // 左邊燭台往內挪，不被供桌上的金橘盆擋住
   tg: { name: '凌霄寶殿', god: '天公', face: godTian, bg: tgBg, fest: tgFest, base: 545, burnerDy: 14, noZoom: true }, // 新背景照月老閣的構圖生，不用放大；拜墊畫在背景上，比月老高一些，所以人跪的高度 545
 };
 // 月老閣的鏡頭比較近（神像大、供桌大），其他殿的背景以供桌桌面 (182, 380) 為中心放大到同樣的比例
@@ -256,7 +257,8 @@ $('#lunar').addEventListener('click', () => {
   say(festive ? `${FEST_SAY[hall] || '這是過年過節的廟：紅燈籠全掛上了。'}再點一次農曆換回平日。` : '換回平日的廟。');
 });
 const blink = initBlink($('#blinkImg'));
-const paintBlink = () => blink.set(hall, festive, bgTransform(HALLS[hall]));
+const nightWin = initNightWin($('#winNight'), () => state.fxLight !== false);
+const paintBlink = () => { blink.set(hall, festive, bgTransform(HALLS[hall])); nightWin.set(hall, festive, bgTransform(HALLS[hall])); };
 initFx($('#fx'));
 const celebrate = initCelebrate({ emit, burst, sfx, say, reduced: REDUCED_MOTION });
 const svg = $('#sceneHost svg');
@@ -281,7 +283,7 @@ function applyView(v) {
   if (r.width) {
     const hidden = Math.max(0, v.w * (VH - r.height / r.width)), k = Math.max(0, Math.min(1, (360 - v.w) / 140));
     // 手機上天花板被裁很多時，全景再往上多露 16 單位（少裁天花板、改裁拜墊前面一點空地），神像頭頂不會頂到上面的神明列
-    const lift = hidden > 60 ? VIEW_LIFT * (1 - k) : 0;
+    const lift = hidden > 60 && !$('#sceneHost').hidden ? VIEW_LIFT * (1 - k) : 0; // 只有殿內往上露；攤位的底下有道具名字（魚飼料、小烏龜…），往上挪會被切掉
     v = { ...v, y: v.y - hidden * k / 2 - lift };
   }
   const box = `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${(v.w * VH).toFixed(2)}`;
@@ -1569,7 +1571,7 @@ initTransition(sfx);
 // 真實體驗感：時間光線（1）、煙與熱氣（8）
 const light = initLight({ wrap: $('#sceneWrap'), before: $('#fx'), enabled: () => state.fxLight !== false });
 const haze = initHaze({ wrap: $('#sceneWrap'), before: $('#fx'), enabled: () => state.fxSmoke !== false, reduced: REDUCED_MOTION });
-SET_HOOKS.fxLight = () => light.paint();
+SET_HOOKS.fxLight = () => { light.paint(); nightWin.paint(); };
 SET_HOOKS.fxSmoke = () => haze.sync();
 // 真實天氣（6）：預設關，打開時才向手機要大概位置
 weather = initWeather({ wrap: $('#sceneWrap'), before: $('#fx'), light, sfx, say, dayKey, reduced: REDUCED_MOTION, enabled: () => !!state.wx,

@@ -44,6 +44,10 @@ const ZX_CHEER = [
   '文昌帝君：「今天比昨天多懂一點點，就是進步。」',
   '文昌帝君：「不用跟別人比，跟昨天的自己比就好。」',
 ];
+// 灰塵／濁氣：柔邊的一團一團（以前是平面的灰色圓片，看起來像貼紙）
+const smudgeDefs = (id, c) => `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity=".8"/><stop offset=".5" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>`;
+const smudge = (id, r, i, dot) => `<ellipse rx="${(r * 1.25).toFixed(1)}" ry="${(r * .9).toFixed(1)}" transform="rotate(${(i * 47) % 180})" fill="url(#${id})"/><ellipse cx="${(r * .4).toFixed(1)}" cy="${(-r * .3).toFixed(1)}" rx="${(r * .7).toFixed(1)}" ry="${(r * .5).toFixed(1)}" fill="url(#${id})"/>${[[-.5, .3], [.6, .4], [.1, -.6], [-.2, -.1]].map(([a, b], k) => `<circle cx="${(r * a).toFixed(1)}" cy="${(r * b).toFixed(1)}" r="${(1 + ((i + k) % 3) * .6).toFixed(1)}" fill="${dot}" opacity=".45"/>`).join('')}`;
+
 export function initStudy(api) {
   const { $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, cam } = api;
   const zx = state.zx || (state.zx = { run: null, day: '', n: 0, mins: 0, last: '', streak: 0, total: 0 });
@@ -160,7 +164,7 @@ export function initSleep(api) {
     <g transform="translate(${MIRROR[0]} ${MIRROR[1]})"><circle r="104" fill="#8A6A3A"/><circle r="94" fill="#C8B080"/><circle r="88" fill="#9EB8D0"/></g>`)}
     <g transform="translate(${MIRROR[0]} ${MIRROR[1]}) scale(${MS})"><circle id="xdGlow" r="88" fill="#E8F4FF" opacity="0"/><path d="M-50 -50 Q-20 -70 10 -60" stroke="#FFF" stroke-width="6" opacity=".35" fill="none" stroke-linecap="round"/></g>
     <text x="${MIRROR[0]}" y="${MIRROR[1] + 128}" text-anchor="middle" class="place-small" fill="#E8E0FF">心鏡</text>
-    <g id="xdDust">${DU.map(([x, y], i) => `<g class="xd-dust" transform="translate(${x} ${y}) scale(${MS})"><circle r="${16 + (i % 3) * 4}" fill="#6A6070" opacity=".85"/><circle cx="5" cy="-4" r="${7 + (i % 2) * 3}" fill="#7A7080" opacity=".8"/></g>`).join('')}</g>
+    <g id="xdDust">${smudgeDefs('xdSm', '#5E5868')}${DU.map(([x, y], i) => `<g class="xd-dust" transform="translate(${x} ${y}) scale(${MS})">${smudge('xdSm', 17 + (i % 3) * 4, i, '#3E3848')}</g>`).join('')}</g>
     <g transform="translate(96 472)"><ellipse cx="0" cy="10" rx="20" ry="5" fill="#2A1A10" opacity=".5"/>${pic('xd-lamp', -26, -14, 52, 35, '<path d="M-14 8 Q0 18 14 8 L10 -2 L-10 -2Z" fill="#C8963E"/>')}<g id="xdLamp"><ellipse cx="0" cy="-16" rx="18" ry="20" fill="#FFD27A" opacity=".18"/><path d="M0 -24 C5 -17 5 -11 0 -7 C-5 -11 -5 -17 0 -24Z" fill="#FFB43A"/><path d="M0 -18 C2 -14 2 -11 0 -9 C-2 -11 -2 -14 0 -18Z" fill="#FFF1B8"/></g></g>
     <g id="xdBell" class="place-hit" tabindex="0" role="button" aria-label="敲磬">${pic('xd-bell', BELL[0] - 60, BELL[1] - 40, 120, 90, `<ellipse cx="${BELL[0]}" cy="${BELL[1] + 30}" rx="50" ry="12" fill="#8A2A2A"/><path d="M${BELL[0] - 40} ${BELL[1] - 10} Q${BELL[0]} ${BELL[1] + 50} ${BELL[0] + 40} ${BELL[1] - 10}Z" fill="#B8863A"/><ellipse cx="${BELL[0]}" cy="${BELL[1] - 10}" rx="40" ry="9" fill="#6A4A20"/><ellipse cx="${BELL[0]}" cy="${BELL[1] - 11}" rx="34" ry="6" fill="#3A2A12"/>`)}<rect x="${BELL[0] - 60}" y="${BELL[1] - 40}" width="120" height="90" fill="#000" opacity="0"/></g>
     <g id="xdMallet" transform="translate(320 470) rotate(30)">${pic('xd-mallet', -12, -60, 24, 68, '<rect x="-3" y="-44" width="6" height="50" rx="3" fill="#7A4A22"/><rect x="-9" y="-56" width="18" height="16" rx="5" fill="#E0D0B0"/>')}</g>
@@ -261,18 +265,18 @@ const RJ_STOPS = [
   { km: 340, name: '回鑾大甲', line: '回鑾！走完一整趟遶境，好厲害。' },
 ];
 const RJ_LAP = 340, STEP_KM = .0007; // 一步大約 70 公分
-const RJ_PATH = [[70, 150], [110, 205], [96, 262], [150, 300], [128, 352], [196, 404], [268, 452], [214, 494], [138, 520], [70, 470]]; // 看板上的路線（跟停駕點一一對應，最後一點回到起點附近）
+const RJ_PATH = [[156, 294], [144, 314], [152, 328], [142, 342], [134, 356], [126, 392], [160, 360], [170, 320], [156, 294]]; // 看板上的路線：照看板底圖台灣的位置擺（大甲在台中海線、新港在嘉義；回程走東邊一條平行線，最後回到大甲）
 export function initBoard(api) {
   const { $, state, save, say, sfx, burst, openSheet, closeSheet, dayKey, esc } = api;
   const rj = state.rj || (state.rj = { km: 0, laps: 0, log: {}, stop: 0 });
-  const stopXY = (i) => (i === RJ_STOPS.length - 1 ? [70, 150] : RJ_PATH[i]);
+  const stopXY = (i) => RJ_PATH[i];
   const svg = mount($('#rjHost'), `${bgOr('rj', `${BG('#F6E6C8', '#E6C894', 'rjBg')}
     <rect x="18" y="60" width="324" height="520" rx="14" fill="#8A2A22"/><rect x="30" y="72" width="300" height="496" rx="8" fill="#FFF6E2"/>`)}
     ${A('rj-bg') ? '' : '<text x="180" y="108" text-anchor="middle" class="place-sign">三月瘋媽祖・隨香看板</text>'}
     <g transform="${A('rj-bg') ? 'translate(42 50) scale(.82)' : ''}">
-    <path d="M${RJ_PATH.map((p) => p.join(' ')).join(' L')} L70 150" fill="none" stroke="#E8C690" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-    <path id="rjDone" fill="none" stroke="#E0443E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-    ${RJ_STOPS.slice(0, -1).map((s, i) => `<g transform="translate(${RJ_PATH[i][0]} ${RJ_PATH[i][1]})"><circle r="8" fill="#FFF6E2" stroke="#C8302A" stroke-width="3" class="rj-stop" id="rjS${i}"/><text x="${RJ_PATH[i][0] > 200 ? -14 : 14}" y="4" text-anchor="${RJ_PATH[i][0] > 200 ? 'end' : 'start'}" class="place-small">${s.name}</text></g>`).join('')}
+    <path d="M${RJ_PATH.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="#E8C690" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="rjDone" fill="none" stroke="#E0443E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    ${RJ_STOPS.slice(0, -1).map((s, i) => `<g transform="translate(${RJ_PATH[i][0]} ${RJ_PATH[i][1]})"><circle r="6" fill="#FFF6E2" stroke="#C8302A" stroke-width="2.4" class="rj-stop" id="rjS${i}"/><text x="${i > 5 ? 12 : -12}" y="4" text-anchor="${i > 5 ? 'start' : 'end'}" class="place-small">${s.name}</text></g>`).join('')}
     <g id="rjSedan">${pic('rj-sedan', -22, -38, 44, 44, '<ellipse cx="0" cy="4" rx="16" ry="4" fill="#000" opacity=".2"/><rect x="-11" y="-22" width="22" height="22" rx="3" fill="#E0443E" stroke="#8A2A22" stroke-width="1.6"/><path d="M-15 -22 L0 -32 L15 -22Z" fill="#F3C64A" stroke="#8A2A22" stroke-width="1.4"/><rect x="-6" y="-17" width="12" height="10" fill="#FFE08A"/><path d="M-20 -4h40" stroke="#7A4A22" stroke-width="3" stroke-linecap="round"/>')}</g>
     </g>
     <text id="rjKm" x="180" y="610" text-anchor="middle" class="rj-km"></text>
@@ -876,9 +880,9 @@ export function initWash(api) {
     <rect x="0" y="470" width="360" height="175" fill="#B8B0A0"/>
     <g transform="translate(${TROUGH[0]} ${TROUGH[1]})"><rect x="-120" y="-30" width="240" height="62" rx="18" fill="#8A8478" stroke="#5A5448" stroke-width="3"/><rect x="-106" y="-22" width="212" height="26" rx="10" fill="#7AB8C8"/><path d="M-90 -12q20 -6 40 0t40 0t40 0t40 0" stroke="#BFE6F2" stroke-width="2" fill="none"/></g>`)}
     <g id="waMe" transform="translate(${WO[0] + 180 * (1 - WK)} ${WO[1] + 468 * (1 - WK)}) scale(${WK})"><ellipse cx="180" cy="468" rx="80" ry="12" fill="#000" opacity=".15"/><image id="waMeImg" x="70" y="170" width="220" height="300" preserveAspectRatio="xMidYMax meet"/></g>
-    <g id="waSpots">${SP.map(([x, y], i) => `<g class="wa-spot" transform="translate(${x} ${y})"><circle r="${12 + (i % 3) * 3}" fill="#5A5048" opacity=".55"/><circle cx="4" cy="-3" r="6" fill="#4A4038" opacity=".5"/></g>`).join('')}</g>
+    <g id="waSpots">${smudgeDefs('waSm', '#3E342C')}${SP.map(([x, y], i) => `<g class="wa-spot" transform="translate(${x} ${y})">${smudge('waSm', 15 + (i % 3) * 3, i, '#2A2018')}</g>`).join('')}</g>
     <g transform="translate(${TROUGH[0]} ${TROUGH[1]})"><text y="24" text-anchor="middle" class="place-small" fill="#FFF4E0">抹草水</text></g>
-    <g id="waWet" transform="translate(${A('wa-bg') ? 18 : 326} 300)"><rect width="16" height="80" rx="8" fill="#FFF" stroke="#5A8A9A" stroke-width="2"/><rect id="waWetF" x="2" y="78" width="12" height="0" rx="6" fill="#7AB8C8"/></g>
+    <g id="waWet" transform="translate(${A('wa-bg') ? 18 : 326} 300)"><rect width="16" height="80" rx="8" fill="#FFF" stroke="#5A8A9A" stroke-width="2"/><rect id="waWetF" x="2" y="78" width="12" height="0" rx="6" fill="#7AB8C8"/><path d="M8 -16c-4 6 -6 9 -6 12a6 6 0 0 0 12 0c0 -3 -2 -6 -6 -12z" fill="#7AB8C8" stroke="#5A8A9A" stroke-width="1.4"/><text x="8" y="96" text-anchor="middle" class="xr-tag">枝上的水</text></g><!-- 量表加水滴和名字，不然一根白條浮在天上看不懂 -->
     <g id="waBranch" class="place-hit" tabindex="0" role="button" aria-label="拿楊柳枝">${pic('wa-branch', -40, -96, 80, 104, `<path d="M0 0 L-4 -70" stroke="#7A5A32" stroke-width="4" stroke-linecap="round"/>${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M-2 ${-30 - i * 7} q${i % 2 ? 14 : -14} 6 ${i % 2 ? 18 : -18} 22" stroke="#6AA84A" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}<path d="M6 -8 q10 -6 14 -18 M-6 -10 q-10 -4 -14 -16" stroke="#3E8A4A" stroke-width="4" fill="none"/>`)}<g id="waDrip" opacity="0">${[0, 1, 2].map((i) => `<circle cx="${-10 + i * 10}" cy="${-14 + i * 5}" r="2.6" fill="#7AB8C8"/>`).join('')}</g><rect x="-34" y="-84" width="68" height="100" fill="#000" opacity="0"/></g>
     <text id="waTip" x="180" y="626" text-anchor="middle" class="place-small"></text>`, 'wa-svg');
   const S = (id) => svg.querySelector('#' + id);

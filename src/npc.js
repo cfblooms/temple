@@ -38,6 +38,15 @@ const SELF = {
   miaokou: ['今天要出陣頭'], dad: ['老婆叫我來拜的'], mom: ['買完菜順路來拜'], hoodie: ['滑板摔了，來收驚'],
 };
 
+// 只在對的殿裡說的口頭禪（例如「來收驚」不會在太歲殿、母娘殿冒出來；考試的話只在文昌閣、正殿說）
+const ONLY = {
+  '滑板摔了，來收驚': ['main'], '我要考一百分！': ['wen', 'main'], '段考快到了啦': ['wen', 'main'], '學測拜託拜託': ['wen', 'main'], '期末報告救我': ['wen', 'main', 'ji'],
+  '求今年收成好': ['main', 'tudi', 'tg'], '股市拜託綠轉紅': ['cai', 'main', 'tudi'], '公司尾牙要辦大一點': ['cai', 'tudi', 'main'], '寶寶在踢我': ['zs', 'main', 'gy'],
+  '明天開庭': ['main', 'gg', 'gy', 'ts'], '專案不要再改需求了…': ['main', 'gg', 'ji', 'wen'], '跑車前先來拜一下': ['main', 'san', 'tudi'], '工地平安最重要': ['main', 'tudi', 'san'],
+  '阿嬤來替孫子求平安': ['main', 'gy', 'tudi', 'zs'], '進香團剛到': ['main'], '今天要出陣頭': ['main', 'san'],
+};
+const fits = (t, hall) => !ONLY[t] || ONLY[t].includes(hall);
+
 function seedRand(str) {
   let h = 2166136261;
   for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
@@ -52,8 +61,8 @@ export function initNpc({ svg, chars, me, halls, dayKey, sfx, hit, emit, walk = 
   let hall = 'main', people = [], timer = 0, cycle = 0;
 
   function lineFor(p) {
-    const r = Math.random(), own = SELF[p.c.id];
-    if (own && r < 0.4) return own[Math.floor(Math.random() * own.length)];
+    const r = Math.random(), own = (SELF[p.c.id] || []).filter((t) => fits(t, hall));
+    if (own.length && r < 0.4) return own[Math.floor(Math.random() * own.length)];
     const list = WISH[hall] || WISH.main;
     return list[Math.floor(Math.random() * list.length)];
   }

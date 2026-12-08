@@ -255,6 +255,8 @@ const zhinu = (w, h) => `<g transform="translate(0 ${-h / 2}) scale(${(h / 120).
   <circle cx="-14" cy="-36" r="9" fill="#2A1A12"/><circle cx="14" cy="-36" r="9" fill="#2A1A12"/><path d="M-6 -36 l-4 -10 M6 -36 l4 -10" stroke="#F3C64A" stroke-width="2.4"/><circle cx="16" cy="-30" r="3" fill="#FF8AB0"/>
   <circle cx="-8" cy="-10" r="2.6" fill="#2A1A12"/><circle cx="8" cy="-10" r="2.6" fill="#2A1A12"/><path d="M-5 -1 Q0 3 5 -1" stroke="#D05A70" stroke-width="2" fill="none"/>
   <ellipse cx="-13" cy="-3" rx="4" ry="2.4" fill="#F79B8E" opacity=".7"/><ellipse cx="13" cy="-3" rx="4" ry="2.4" fill="#F79B8E" opacity=".7"/></g>`;
+// 牛郎、織女腳下踩一朵雲（不然兩個人直接站在星空裡，像飄在半空）
+const cloudFoot = `<g pointer-events="none" opacity=".92"><ellipse cx="0" cy="4" rx="40" ry="9" fill="#E8E4FF"/><ellipse cx="-18" cy="-1" rx="17" ry="9" fill="#F6F2FF"/><ellipse cx="15" cy="-2" rx="20" ry="10" fill="#FFFFFF"/><ellipse cx="0" cy="6" rx="30" ry="4" fill="#C8C0F0" opacity=".6"/></g>`;
 const needle = `<path d="M0 -70 L3 60 L0 72 L-3 60Z" fill="#D8DCE4" stroke="#8A909A" stroke-width="1"/><ellipse id="eye" cy="-54" rx="2.2" ry="7" fill="#1A1A3A" stroke="#8A909A" stroke-width="1"/>`;
 
 const qixi = {
@@ -267,8 +269,8 @@ const qixi = {
       <path d="M150 0 C120 200 240 400 190 645 L250 645 C300 400 180 200 210 0Z" fill="#B8C8FF" opacity=".18"/>` })}
       <g id="bridge"></g>
       ${SLOTS.map(([x, y], i) => `<circle id="qs${i}" cx="${x}" cy="${y}" r="15" fill="none" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>`).join('')}
-      <g id="niulang">${hasArt('qx-niulang') ? `<g transform="translate(0 -56)">${art('qx-niulang', 80, 112, '')}</g>` : art('qx-niulang', 70, 110, niulang)}</g>
-      <g id="zhinu">${hasArt('qx-zhinu') ? `<g transform="translate(0 -56)">${art('qx-zhinu', 90, 112, '')}</g>` : art('qx-zhinu', 70, 110, zhinu)}</g>
+      <g id="niulang">${cloudFoot}${hasArt('qx-niulang') ? `<g transform="translate(0 -56)">${art('qx-niulang', 80, 112, '')}</g>` : art('qx-niulang', 70, 110, niulang)}</g>
+      <g id="zhinu">${cloudFoot}${hasArt('qx-zhinu') ? `<g transform="translate(0 -56)">${art('qx-zhinu', 90, 112, '')}</g>` : art('qx-zhinu', 70, 110, zhinu)}</g>
       <text x="${NL[0]}" y="${NL[1] + 22}" text-anchor="middle" class="fest-tip" id="nlT">牛郎</text><text x="${ZN[0]}" y="${ZN[1] + 22}" text-anchor="middle" class="fest-tip" id="znT">織女</text>
       <g id="birds"></g>
       <g id="qiao" style="display:none"></g>`);
