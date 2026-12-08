@@ -148,7 +148,7 @@ const svgOf = () => `
   <defs>
     <radialGradient id="jqShadow"><stop offset="0" stop-color="#2A0E06" stop-opacity=".5"/><stop offset="1" stop-color="#2A0E06" stop-opacity="0"/></radialGradient>
     <linearGradient id="jqWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9A6234"/><stop offset="1" stop-color="#6E3F1E"/></linearGradient>
-    <clipPath id="jqCounter" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="360" height="352"/></clipPath>
+    <clipPath id="jqCounter" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="360" height="406"/></clipPath>
   </defs>
   <image href="${BG || fallbackBg}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
   <!-- 招牌（字由程式寫，背景圖不畫字） -->
@@ -162,7 +162,7 @@ const svgOf = () => `
   </g>`}
   <!-- 廟公（櫃台後面，下半身被櫃台擋住） -->
   <g clip-path="url(#jqCounter)">
-    <g id="jqGong" transform="translate(180 352) scale(.62)" class="stall-prop" data-jq="gong" role="button" tabindex="0" aria-label="廟公">
+    <g id="jqGong" transform="translate(180 398) scale(.66)" class="stall-prop" data-jq="gong" role="button" tabindex="0" aria-label="廟公">
       <g class="jq-idle">${GONG ? `<image href="${GONG}" x="-100" y="-175" width="200" height="300"/>` : gongSVG()}</g>
     </g>
   </g>
