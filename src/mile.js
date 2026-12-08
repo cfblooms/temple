@@ -3,6 +3,7 @@
 // 道具有 Gemini 圖就用圖（src/assets/ml/note.webp、kumquat.webp），沒有先用程式畫的。
 import bgUrl from './assets/ml/ml-bg.webp';
 import festUrl from './assets/ml/ml-festival.webp';
+import basinUrl from './assets/ml/basin.webp';
 import { makeCarrier } from './carry.js';
 
 const ART = import.meta.glob('./assets/ml/{note,kumquat}.webp', { eager: true, import: 'default' });
@@ -52,7 +53,7 @@ const NOTE_REST = [296, 612];
 const SACK = [60, 446];
 // 金橘盆（供桌左邊桌面）：每丟一個煩惱換一顆金橘放進盆裡，滿 12 顆就「滿盆好運」
 const BASIN = [112, 386], KQ_FULL = 12;
-const kqSlot = (i) => { const rows = [[5, 0], [4, 1], [3, 2]]; let k = i; for (const [n, r] of rows) { if (k < n) return [BASIN[0] + (k - (n - 1) / 2) * 10.5, BASIN[1] - 14 - r * 8]; k -= n; } return BASIN; };
+const kqSlot = (i) => { const rows = [[5, 0], [4, 1], [3, 2]]; let k = i; for (const [n, r] of rows) { if (k < n) return [BASIN[0] + (k - (n - 1) / 2) * 10.5, BASIN[1] - 21 - r * 7]; k -= n; } return BASIN; };
 
 const noteSvg = () => art('note')
   ? `<image href="${art('note')}" x="-22" y="-40" width="44" height="40"/>`
@@ -87,9 +88,7 @@ export const ML_SVG = () => `
   <g id="mlBasin" class="ml-basin" data-ml="basin" role="button" tabindex="0" aria-label="金橘盆">
     <ellipse cx="${BASIN[0]}" cy="${BASIN[1] + 1}" rx="34" ry="5" fill="url(#mlContact)"/>
     <g id="mlKqPile"></g>
-    <path d="M${BASIN[0] - 32} ${BASIN[1] - 10} h64 l-6 12 q-26 6 -52 0z" fill="#C2372B" stroke="#7A1A10" stroke-width="1.2"/>
-    <path d="M${BASIN[0] - 32} ${BASIN[1] - 10} h64" stroke="#F2C14E" stroke-width="2.4" stroke-linecap="round"/>
-    <text x="${BASIN[0]}" y="${BASIN[1] - 1}" text-anchor="middle" font-size="7" fill="#FFE08A" font-weight="700">大吉</text>
+<image href="${basinUrl}" x="${BASIN[0] - 37}" y="${BASIN[1] - 31}" width="74" height="33"/>
   </g>
   <g id="mlKqOut" style="display:none" pointer-events="none">${kumquatSvg()}</g>
   <!-- 煩惱紙團（寫好才出現） -->
