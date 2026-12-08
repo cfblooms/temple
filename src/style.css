@@ -1348,6 +1348,21 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 /* 除夕選春聯 */
 .cx-title { font-size: 22px; fill: #FFE6A8; paint-order: stroke; stroke: #4A1408; stroke-width: 4px; }
 .cx-tag { font-size: 13px; fill: #FFF1CF; paint-order: stroke; stroke: #4A1408; stroke-width: 3px; }
+.cx-name { font-family: var(--font-ui); font-size: 11px; fill: #FFF; }
+.cx-hb { font-family: var(--font-serif); font-weight: 900; font-size: 11px; fill: #FFE08A; }
+.cx-pill { font-family: var(--font-ui); font-size: 13px; fill: #FFF4D8; }
+.cx-bubble rect, .cx-bubble path { fill: #FFFDF6; stroke: #C8463A; stroke-width: 2; }
+.cx-bubble rect + path { stroke-width: 0; }
+.cx-bubble text { font-family: var(--font-ui); font-size: 11.5px; fill: #3A1A0E; }
+.cx-bubble.ok rect, .cx-bubble.ok path { fill: #F2FBE6; stroke: #3E8A3A; }
+.cx-bubble.no rect, .cx-bubble.no path { fill: #FFF0EC; }
+.cx-q { font-family: var(--font-ui); font-size: 14px; fill: #FFE08A; }
+.cx-opt rect { fill: #FFF6E4; stroke: #F3C64A; stroke-width: 2; }
+.cx-opt text { font-family: var(--font-serif); font-weight: 900; font-size: 16px; fill: #3A1A0E; }
+.cx-opt:hover rect { stroke: #E0443E; }
+.cx-opt.right rect { fill: #E2F5D2; stroke: #3E8A3A; stroke-width: 3.5; }
+.cx-opt.wrong rect { fill: #FBD9D4; stroke: #C8382E; }
+.cx-opt.dim { opacity: .45; }
 
 /* 戲台：觀眾泡泡、熱度條、劇情分岔 */
 .xi-bub { font: 900 12px var(--font-ui); fill: #7A2A1A; }

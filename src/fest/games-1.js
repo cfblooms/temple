@@ -1,6 +1,7 @@
 // 第一批節慶小遊戲：冬至（搓湯圓、下鍋、拜神明祖先）、送神、除夕、春節（初一～初五）
 // 座標 360 × 645。道具有 Gemini 圖（src/assets/fest/<key>.webp）就用圖，沒有先用 SVG 手繪。
 import { art, hasArt, artUrl, sitImg, sitArt, clamp, rand, pick, place } from './core.js';
+import { weilu } from './weilu.js';
 import burnerUrl from '../assets/burner.webp';
 import lighterUrl from '../assets/lighter.webp';
 import tigerSleepUrl from '../assets/tiger-sleep.webp';
@@ -629,7 +630,7 @@ const chuxi = {
       st.buttons([...Object.keys(CAT_NAME).map((k) => ({ label: CAT_NAME[k], primary: k === cat, on: () => { cat = k; page = 0; st.sfx.pop(); showPick(); } })),
         ...(n > 1 ? [{ label: '換一批', on: () => { page++; st.sfx.pop(); showPick(); } }] : [])]);
     }
-    st.progress(0, 5);
+    st.progress(0, 7);
     showPick();
     st.say(`除夕要貼春聯！先挑一副：<b>生肖</b>有新的一年${ZOD[NY.z]}年的${myZ >= 0 ? `、也有你屬${ZOD[myZ]}的` : ''}，還有傳統的和<b>搞笑</b>的。點一副就開始貼。`, 'temple');
 
@@ -662,7 +663,7 @@ const chuxi = {
             if (D(pos, SLOT[k].at) < 34) {
               placed.add(k); flyTo(st, els[k], pos, SLOT[k].at, 200, .8, 1);
               st.$('#slot-' + k).setAttribute('opacity', '0'); st.sfx.pop(); st.burst('star', ...SLOT[k].at, 8);
-              st.progress(placed.size, 5);
+              st.progress(placed.size, 7);
               if (placed.size === 4) allUp();
               else st.say(`${SLOT[k].name}貼好了。還有 ${4 - placed.size} 張。`, 'temple');
             } else {
@@ -673,7 +674,7 @@ const chuxi = {
           },
         });
       }
-      st.buttons([{ label: '幫我貼好', on: () => { for (const k in els) if (!placed.has(k)) { placed.add(k); place(els[k], ...SLOT[k].at); st.$('#slot-' + k).setAttribute('opacity', '0'); } st.progress(4, 5); allUp(); } },
+      st.buttons([{ label: '幫我貼好', on: () => { for (const k in els) if (!placed.has(k)) { placed.add(k); place(els[k], ...SLOT[k].at); st.$('#slot-' + k).setAttribute('opacity', '0'); } st.progress(4, 7); allUp(); } },
         { label: '重選春聯', on: () => { placed = new Set(); phase = 'pick'; showPick(); } }]);
     }
     function flip() {
@@ -687,12 +688,21 @@ const chuxi = {
       phase = 'fu';
       st.burst('paper', 180, 300, 30, () => ({ vy: rand(-140, -60), vx: rand(-80, 80), g: 160, life: 1.6, color: pick(['#E0443E', '#F3C64A']) })); st.sfx.chime();
       st.say(`「${cp.top}」貼好了，門口喜氣洋洋。<b>點福字</b>可以倒過來貼。好了就按「圍爐」。`, 'temple');
-      st.buttons([{ label: '倒貼福字', on: flip }, { label: '圍爐', primary: true, on: dinner }]);
+      st.buttons([{ label: '倒貼福字', on: flip }, { label: '圍爐', primary: true, on: weilu1 }]);
+    }
+
+    /* ---------- 圍爐：夾菜給全家 → 隨機一關（轉圓桌／火鍋）→ 拉長年菜（weilu.js） ---------- */
+    const dinnerRoom = () => backdrop('chuxi-dinner', { wall: ['#5A2A20', '#3A1A14'], table: 330, tableColor: ['#B8302A', '#8A2420'], extra: '<ellipse cx="180" cy="470" rx="200" ry="120" fill="#C8463A"/><ellipse cx="180" cy="388" rx="98" ry="37" fill="#C98A55" stroke="#F3C64A" stroke-width="2"/>' });
+    let reds = () => 0;
+    function weilu1() {
+      if (phase !== 'fu') return;
+      phase = 'weilu'; st.buttons([]); st.reset(0);
+      reds = weilu(st, o, { room: dinnerRoom(), next: dinner });
     }
 
     /* ---------- 圍爐：用筷子把一整根長年菜（芥菜）從湯裡夾起來，越拉越長壽 ---------- */
     function dinner() {
-      if (phase === 'veg' || phase === 'end') return;
+      if (phase !== 'weilu') return;
       phase = 'veg'; st.buttons([]); st.reset(0);
       // 背景圖的圓桌：桌面橢圓中心 (178, 418)，後緣 y≈385、前緣 y≈450。年菜擺在桌上，長年菜在正前方
       const hasBg = hasArt('bg-chuxi-dinner');
@@ -812,9 +822,9 @@ const chuxi = {
       st.say('除夕圍爐，長年菜要<b>整根不切</b>，吃了長命百歲。手指按住往上慢慢拉，筷子會把菜從湯裡夾起來，拉到「長命 100 歲」。', 'temple');
       const finish = () => {
         phase = 'end'; top = TOP; draw();
-        st.burst('star', tx, top, 18); st.sfx.chime(); st.progress(5, 5);
+        st.burst('star', tx, top, 18); st.sfx.chime(); st.progress(7, 7);
         st.floatText('長命百歲', 180, 160, '#FFE08A');
-        st.later(700, () => o.done('長年菜拉得好長，祝全家長命百歲、年年有餘。吃完年夜飯記得守歲。'));
+        st.later(700, () => o.done(`全家圍爐吃得飽飽，收了 ${reds()} 個紅包，長年菜也拉得好長，祝全家長命百歲、年年有餘。吃完年夜飯記得守歲。`));
       };
       st.touch({
         move(p) {
