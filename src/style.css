@@ -1348,3 +1348,9 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 /* 除夕選春聯 */
 .cx-title { font-size: 22px; fill: #FFE6A8; paint-order: stroke; stroke: #4A1408; stroke-width: 4px; }
 .cx-tag { font-size: 13px; fill: #FFF1CF; paint-order: stroke; stroke: #4A1408; stroke-width: 3px; }
+
+/* 戲台：觀眾泡泡、熱度條、劇情分岔 */
+.xi-bub { font: 900 12px var(--font-ui); fill: #7A2A1A; }
+.xi-heat-t { font: 700 8.5px var(--font-ui); fill: #FFE9B0; }
+.xi-ch { font: 900 15px var(--font-serif); fill: #C8302A; }
+.xi-ch-s { font: 700 10px var(--font-ui); fill: #7A4A2A; }
