@@ -3,7 +3,7 @@
 // → 4 神轎來了，跪在路上鑽轎腳 → 5 媽祖停在你的香案前，給你一張平安符。
 // 手勢規則：拿起來的東西浮在手指上方；做動作時鏡頭拉近那一塊。
 // 有 Gemini 圖（src/assets/fest/mz-*.webp、bg-mazu.webp）就自動換掉下面的手繪 SVG。
-import { art, hasArt, sitImg, rand, place } from './core.js';
+import { art, hasArt, artUrl, sitImg, rand, place } from './core.js';
 import { backdrop } from './games-1.js';
 import { CHARS } from '../chars.js';
 import burnerUrl from '../assets/burner.webp';
@@ -67,6 +67,9 @@ function puppet(kind) {
 const PUP_W = 150, PUP_H = 260;
 const pupArt = (kind) => `<g transform="translate(0 ${-PUP_H / 2})">${art('mz-' + kind, PUP_W, PUP_H, `<g transform="translate(0 ${PUP_H / 2})">${puppet(kind)}</g>`)}</g>`;
 const PUP_PALM = [52, -207];
+// 遠近：廟門口（y 372）縮到三成，走到路中間（y 500）才是原本大小
+const FAR_Y = 372;
+const sc = (y) => .3 + .7 * Math.max(0, Math.min(1, (y - FAR_Y) / (LANE - FAR_Y)));
 
 // 鑼鼓陣：小推車上一面大鼓、一面鑼（鼓面在 0, -96）
 const drumFallback = `<ellipse rx="96" ry="8" fill="#000" opacity=".18"/>
@@ -187,10 +190,10 @@ export const mazu = {
 
     /* ---- 走路的演員（每幀一起更新） ---- */
     const actors = [];
-    function actor(html, x, { y = LANE, speed = 90, sway = 4, bob = 4, layer = lane } = {}) {
+    function actor(html, x, { y = LANE, speed = 90, sway = 4, bob = 4, layer = lane, persp = false, scf = null } = {}) {
       layer.insertAdjacentHTML('beforeend', `<g>${html}</g>`);
-      const a = { el: layer.lastElementChild, x, y, tx: x, speed, sway, bob, ph: Math.random() * 6, arrive: null, wiggle: 0, nod: 0, hold: false };
-      a.go = (tx, cb) => { a.tx = tx; a.arrive = cb || null; };
+      const a = { el: layer.lastElementChild, x, y, tx: x, ty: y, persp, scf, speed, sway, bob, ph: Math.random() * 6, arrive: null, wiggle: 0, nod: 0, hold: false };
+      a.go = (tx, cb, ty) => { a.tx = tx; if (ty != null) a.ty = ty; a.arrive = cb || null; };
       a.kill = () => { a.el.remove(); actors.splice(actors.indexOf(a), 1); };
       actors.push(a); return a;
     }
@@ -201,14 +204,15 @@ export const mazu = {
       if (!st.alive) return;
       const dt = Math.min(.05, (t - last) / 1000); last = t;
       for (const a of [...actors]) {
-        const moving = Math.abs(a.tx - a.x) > .5 && !a.hold;
-        if (moving) { const s = Math.sign(a.tx - a.x); a.x += s * Math.min(Math.abs(a.tx - a.x), a.speed * dt); }
-        else if (a.arrive && Math.abs(a.tx - a.x) <= .5) { const cb = a.arrive; a.arrive = null; cb(); }
+        const ddx = a.tx - a.x, ddy = a.ty - a.y, dist = Math.hypot(ddx, ddy);
+        const moving = dist > .5 && !a.hold;
+        if (moving) { const k = Math.min(dist, a.speed * dt) / dist; a.x += ddx * k; a.y += ddy * k; }
+        else if (a.arrive && dist <= .5) { const cb = a.arrive; a.arrive = null; cb(); }
         a.ph += dt * (moving ? 9 : 3);
         a.wiggle = Math.max(0, a.wiggle - dt * 2); a.nod = Math.max(0, a.nod - dt);
         const bob = moving ? Math.abs(Math.sin(a.ph)) * -a.bob : Math.sin(a.ph) * 1.2;
         const rot = Math.sin(a.ph * .5) * a.sway * (moving ? 1 : .4) + Math.sin(a.wiggle * 18) * 8 * a.wiggle + Math.sin(a.nod * Math.PI * 3) * 7;
-        place(a.el, a.x, a.y + bob + Math.abs(Math.sin(a.nod * Math.PI * 3)) * 10, 1, rot);
+        place(a.el, a.x, a.y + bob + Math.abs(Math.sin(a.nod * Math.PI * 3)) * 10, a.persp ? (a.scf || sc)(a.y) : 1, rot);
         a.el.querySelectorAll('.leg').forEach((l) => l.setAttribute('transform', moving ? `translate(0 ${(Math.sin(a.ph * 2) * 2).toFixed(1)})` : ''));
       }
       av.low += (av.want - av.low) * Math.min(1, dt * 10); placeAv();
@@ -233,6 +237,19 @@ export const mazu = {
         },
         onUp(x, y) { if (!busy) flyTo(st, el, [x, y], home, 260); },
       });
+    }
+
+    // 街邊跪著看熱鬧的香客：依遠近縮小，右邊的翻過來面向路中間
+    let specDone = false;
+    function addSpectators() {
+      if (specDone) return; specDone = true;
+      const pool = others.filter((c) => !crowd.includes(c)).sort(() => Math.random() - .5).slice(0, 6);
+      const spots = [[-1, 395], [1, 400], [-1, 432], [1, 440], [-1, 470], [1, 474]];
+      const html = pool.map((c, i) => {
+        const [side, y] = spots[i], s = .95 * (y - 335) / 277, x = 180 + side * (y - 330) * 1.05, w = 120 * s, h = 130 * s;
+        return `<g transform="translate(${x.toFixed(1)} ${y})"><ellipse rx="${(w * .4).toFixed(1)}" ry="${(w * .06).toFixed(1)}" fill="#000" opacity=".2"/><g${side > 0 ? ' transform="scale(-1 1)"' : ''}><image href="${c.kneel}" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/></g></g>`;
+      }).join('');
+      $('#lane').insertAdjacentHTML('beforebegin', `<g id="spec">${html}</g>`);
     }
 
     /* ================= 1. 擺香案 ================= */
@@ -264,8 +281,9 @@ export const mazu = {
     /* ================= 2. 千里眼、順風耳 ================= */
     let palm = null;
     function phasePuppets() {
-      const qly = actor(pupArt('qly'), 450, { speed: 110, sway: 6, bob: 6 });
-      const sfe = actor(pupArt('sfe'), 560, { speed: 110, sway: 6, bob: 6 });
+      addSpectators();
+      const qly = actor(pupArt('qly'), 172, { y: FAR_Y, persp: true, speed: 100, sway: 6, bob: 6 });
+      const sfe = actor(pupArt('sfe'), 190, { y: FAR_Y - 2, persp: true, speed: 100, sway: 6, bob: 6 });
       st.sfx.knock(); st.later(300, () => st.sfx.knock());
       $('#props').insertAdjacentHTML('beforeend', `<g id="palm" class="fest-hit" style="display:none" filter="url(#fToy)">${palmSvg}</g>`);
       palm = $('#props').lastElementChild; place(palm, ...PALM);
@@ -273,7 +291,7 @@ export const mazu = {
       const palmAt = () => (who ? [who.x + PUP_PALM[0], who.y + PUP_PALM[1]] : null);
       let five = 0;
       grab(palm, PALM, {
-        target: () => (who && Math.abs(who.tx - who.x) < 1 ? palmAt() : null),
+        target: () => (who && Math.hypot(who.tx - who.x, who.ty - who.y) < 1 ? palmAt() : null),
         onHit(release) {
           const p = palmAt(); five++;
           st.sfx.knock(); st.sfx.knock(.05); st.sfx.buzz?.([15, 30, 15]);
@@ -283,7 +301,7 @@ export const mazu = {
           st.later(250, () => { flyTo(st, palm, p, PALM, 300, release); });
           if (five === 1) {
             st.say('千里眼：「我看得遠，看到你今年一路順風！」<br>換<b>順風耳</b>，一樣舉手跟祂擊掌。', 'temple');
-            st.later(700, () => { cur.go(70); sfe.go(205, () => { who = sfe; }); });
+            st.later(700, () => { cur.go(-120, null, 545); sfe.go(205, () => { who = sfe; }, 500); });
           } else {
             step(); st.sfx.chime();
             st.later(700, () => { palm.style.display = 'none'; st.reset(500); photoTime(qly, sfe); });
@@ -295,14 +313,14 @@ export const mazu = {
         st.zoom(230, 380, 250);
         st.say('千里眼走到你面前，手舉得高高的！<b>按住你的手</b>舉到祂的手掌上，擊個掌！', 'temple');
         setTip('按住手，舉到大仙的手掌');
-      });
-      sfe.go(330);
+      }, 500);
+      sfe.go(95, null, 488);
     }
 
     function photoTime(qly, sfe) {
       setTip('');
       st.say('大仙尪仔說要跟你<b>合照</b>！想拍就按「合照」，不想拍可以直接<b>跳過</b>，繼續看遶境。', 'temple');
-      qly.go(95); sfe.go(300);
+      qly.go(95, null, 500); sfe.go(300, null, 500);
       const pose = st.add(`<g data-nophoto></g>`);
       st.tween(500, (k, e) => { av.x = AV[0] + (180 - AV[0]) * e; });
       st.buttons([
@@ -343,7 +361,7 @@ export const mazu = {
     /* ================= 3. 鑼鼓陣、舞獅 ================= */
     function phaseDrum() {
       st.say('<b>鑼鼓陣</b>來了！看鼓面上的圈圈縮到最小的時候，<b>點鼓</b>跟著打，打中三下。', 'temple');
-      const drum = actor(drumArt, 460, { speed: 120, sway: 2, bob: 3 });
+      const drum = actor(drumArt, 180, { y: FAR_Y, persp: true, speed: 110, sway: 2, bob: 3 });
       drum.el.insertAdjacentHTML('beforeend', `<g class="ring" style="display:none" data-nophoto><circle cx="${DRUM_FACE[0]}" cy="${DRUM_FACE[1]}" r="44" fill="none" stroke="#FFF4D8" stroke-width="4"/></g><circle class="dhit" cx="${DRUM_FACE[0]}" cy="${DRUM_FACE[1]}" r="70" fill="#000" opacity="0" style="cursor:pointer"/>`);
       const ring = drum.el.querySelector('.ring circle'), dhit = drum.el.querySelector('.dhit');
       let beats = false, good = 0, t0 = 0;
@@ -351,7 +369,7 @@ export const mazu = {
       drum.go(190, () => {
         st.zoom(190, 400, 250); setTip('圈圈縮到鼓邊時點鼓');
         drum.el.querySelector('.ring').style.display = ''; beats = true; t0 = performance.now();
-      });
+      }, LANE);
       tickHook = (dt, t) => {
         if (!beats) return;
         const k = ((t - t0) % BEAT) / BEAT;
@@ -380,7 +398,7 @@ export const mazu = {
     }
 
     function phaseLion() {
-      const lion = actor(lionArt, 470, { speed: 130, sway: 8, bob: 10 });
+      const lion = actor(lionArt, 190, { y: FAR_Y, persp: true, speed: 120, sway: 8, bob: 10 });
       st.say('<b>舞獅</b>跳過來討紅包了！按住<b>紅包</b>，拿到獅子嘴邊餵牠。', 'temple');
       $('#props').insertAdjacentHTML('beforeend', `<g id="hb" class="fest-hit" filter="url(#fToy)" style="display:none">${hit(56, 64)}${img(hongbaoUrl, 40, 46)}</g>`);
       const hb = $('#props').lastElementChild; place(hb, ...PALM);
@@ -388,7 +406,7 @@ export const mazu = {
       lion.go(210, () => {
         ready = true; hb.style.display = '';
         st.zoom(200, 420, 250); setTip('把紅包拿到獅子嘴邊');
-      });
+      }, LANE);
       grab(hb, PALM, {
         target: () => (ready && !fed ? [lion.x + LION_MOUTH[0], lion.y + LION_MOUTH[1]] : null),
         onHit() {
@@ -408,7 +426,7 @@ export const mazu = {
     // 神轎來之前：放一串鞭炮迎接（按住香，把香頭碰到鞭炮下面的引信）
     function phaseSedan() {
       const FC = [40, 300], FUSE = [40, 432], REST = [196, 520];
-      $('#props').insertAdjacentHTML('beforeend', `<g id="fcG"><path d="M${FC[0] - 18} 160 Q${FC[0]} 150 ${FC[0] + 30} 170" stroke="#5E9A4A" stroke-width="5" fill="none"/><line x1="${FC[0]}" y1="168" x2="${FC[0]}" y2="186" stroke="#7A3A1A" stroke-width="2"/>
+      $('#props').insertAdjacentHTML('beforeend', `<g id="fcG"><rect x="${FC[0] - 16}" y="156" width="32" height="7" rx="2" fill="#5A3220" stroke="#3A2010"/><line x1="${FC[0]}" y1="162" x2="${FC[0]}" y2="176" stroke="#7A3A1A" stroke-width="2"/>
         <g id="fcStr" transform="translate(${FC[0]} ${FC[1]})">${hasArt('cj-firecracker') ? art('cj-firecracker', 60, 260, '') : `${Array.from({ length: 16 }, (_, i) => `<rect x="${i % 2 ? 2 : -14}" y="${-120 + i * 15}" width="12" height="20" rx="3" fill="#E0443E" stroke="#9A2420"/>`).join('')}`}</g>
         <circle id="fcFuse" cx="${FUSE[0]}" cy="${FUSE[1]}" r="14" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 4"/></g>
         <g id="fcStick" class="fest-hit" filter="url(#fToy)">${hit(40, 110)}<rect x="-2.5" y="-50" width="5" height="100" rx="2" fill="#B0703E"/><circle cy="-52" r="9" fill="url(#fGlow)"/><circle cy="-52" r="3" fill="#FF6A2A"/></g>`);
@@ -438,7 +456,57 @@ export const mazu = {
       });
       st.buttons([{ label: '幫我點', on: light }]);
     }
+    // 新版：神轎＋轎班從廟門迎面走來，跪在路中間，轎子到頭上時看到轎底（需要 mz-sedan-crew 圖）
+    function sedanComeNew() {
+      const P = [200, 606];
+      const row = [[90, 606, $('#npc')], [310, 606, $('#npc1')]].filter((r) => r[2]);
+      row.forEach(([x, y, el]) => { el.style.display = ''; place(el, x, y); });
+      $('#npc2') && ($('#npc2').style.display = 'none');
+      st.say('媽祖的<b>神轎</b>迎面來了！大家都跪在路中間等著鑽轎腳。轎子到頭上時<b>按住畫面</b>趴低，轎子過去再放開。', 'temple');
+      setTip('轎子靠近時按住畫面趴低');
+      const npcEl = $('#npc');
+      st.tween(600, (k, e) => { av.x = AV[0] + (P[0] - AV[0]) * e; av.y = AV[1] + (P[1] - AV[1]) * e; });
+      const scf = (y) => .3 + .7 * Math.max(0, Math.min(1, (y - FAR_Y) / (600 - FAR_Y)));
+      const sed = actor(`<g transform="translate(0 -150)">${art('mz-sedan-crew', 300, 300, '')}</g>`, P[0], { y: FAR_Y, persp: true, scf, speed: 80, sway: 1.5, bob: 3, layer: $('#sedanLayer') });
+      st.sfx.chime(); sed.go(P[0], null, 600);
+      let warned = false, passing = false, early = false;
+      const offTouch = st.touch({ down() { lowHeld = true; }, up() { lowHeld = false; } });
+      st.zoom(200, 480, 330, 700);
+      const underUrl = artUrl('mz-sedan-under');
+      tickHook = (dt) => {
+        av.want = lowHeld ? 1 : 0;
+        row.forEach((r) => {
+          const nOver = Math.abs(sed.y - r[1]) < 60 && !passing;
+          r.low = (r.low || 0) + ((nOver ? 1 : 0) - (r.low || 0)) * Math.min(1, dt * 8);
+          r[2].setAttribute('transform', `translate(${r[0]} ${r[1] + r.low * 24}) rotate(${(r.low * -8).toFixed(1)}) scale(1 ${(1 - r.low * .38).toFixed(3)})`);
+        });
+        if (passing) return;
+        const near = sed.y > 545;
+        sed.hold = near && av.low < .7;
+        if (sed.hold && !warned) { warned = true; st.say('轎班停下來等你了，<b>按住畫面</b>趴低！', 'temple'); }
+        if (!near && lowHeld && sed.y < 480 && !early) { early = true; st.floatText('還沒到喔', av.x, av.y - 150, '#FFE0C0'); }
+        if (sed.y >= 590 && av.low > .7) {
+          passing = true; sed.el.style.display = 'none'; st.reset(250);
+          const ov = st.add(`<g data-nophoto opacity="0"><rect width="360" height="645" fill="#2A0E08"/>${underUrl ? `<image href="${underUrl}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : `<circle cx="180" cy="300" r="170" fill="#FFE08A" opacity=".5"/>`}</g>`);
+          st.sfx.bowl(); st.sfx.buzz?.([20, 40, 20]);
+          st.tween(350, (k) => ov.setAttribute('opacity', k.toFixed(2)));
+          st.later(500, () => { for (let i = 0; i < 4; i++) st.later(i * 220, () => st.burst('star', rand(60, 300), rand(300, 520), 6)); });
+          st.later(1700, () => {
+            st.tween(450, (k) => ov.setAttribute('opacity', (1 - k).toFixed(2)), () => ov.remove());
+            step(); st.sfx.chime(); st.floatText('鑽過轎腳了！', av.x, av.y - 150);
+            sed.x = P[0]; sed.y = 440; sed.ty = 500; sed.hold = false; sed.el.style.display = '';
+            st.say('轎子轉個彎，停到你的<b>香案</b>前了。', 'temple');
+            sed.go(TABLE[0] + 20, () => {
+              tickHook = null; offTouch(); lowHeld = false; av.want = 0;
+              row.slice(1).forEach((r) => { r[2].style.display = 'none'; });
+              phaseAmulet(sed, npcEl);
+            }, 500);
+          });
+        }
+      };
+    }
     function sedanCome() {
+      if (hasArt('mz-sedan-crew')) return sedanComeNew();
       // 路中間跪了一排信徒，一起等鑽轎腳
       const row = [[320, 600, $('#npc')], [112, 612, $('#npc1')], [30, 604, $('#npc2')]].filter((r) => r[2]);
       row.forEach(([x, y, el]) => { el.style.display = ''; place(el, x, y); });
