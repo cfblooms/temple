@@ -411,6 +411,9 @@ const zhongqiu = {
     let acc = 0, lastA = null, phase = 'peel';
     st.set(`${backdrop('zhongqiu', { wall: ['#1E2440', '#3A3050'], table: 430, tableColor: ['#8A6A4A', '#5A4430'], extra: `<circle id="moon" cx="280" cy="100" r="46" fill="#FFF0B8" opacity=".75"/><circle cx="280" cy="100" r="70" fill="#FFF0B8" opacity=".12"/>`, over: `<circle id="moon" cx="280" cy="100" r="46" fill="url(#fGlow)" opacity="0"/>` })}
       <circle id="ring" cx="${POM[0]}" cy="${POM[1]}" r="96" fill="none" stroke="#FFF4D8" stroke-width="3" stroke-dasharray="8 8" opacity=".6"/>
+      <g pointer-events="none"><!-- 瓷盤高腳座：柚子不再飄在桌子上面，而是放在盤子上 -->
+        <ellipse cx="${POM[0]}" cy="448" rx="38" ry="7" fill="#1A1020" opacity=".4"/><path d="M${POM[0] - 8} 440 L${POM[0] - 5} 392 L${POM[0] + 5} 392 L${POM[0] + 8} 440Z" fill="#D8C8A8"/><ellipse cx="${POM[0]}" cy="441" rx="34" ry="6" fill="#E8DCC0"/>
+        <ellipse cx="${POM[0]}" cy="${POM[1] + 66}" rx="74" ry="14" fill="#C8B896"/><ellipse cx="${POM[0]}" cy="${POM[1] + 62}" rx="74" ry="14" fill="#F6EEDC" stroke="#D8C8A0" stroke-width="2"/><ellipse cx="${POM[0]}" cy="${POM[1] + 62}" rx="52" ry="9" fill="#EADFC4"/></g>
       <g id="pom" transform="translate(${POM[0]} ${POM[1]})">${pomelo()}</g>
       <g id="tiger" transform="translate(${TIGER[0]} ${TIGER[1]})">${img(tigerAwakeUrl, 140, 168)}</g>
       <g id="hat" class="fest-hit" filter="url(#fToy)" style="display:none">${art('zq-hat', 100, 90, hat)}</g>

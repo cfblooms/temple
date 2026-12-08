@@ -16,7 +16,8 @@ const FONT = '"Noto Serif TC", "Songti TC", "PMingLiU", serif';
 const LIFT = 72; // 筆尖在手指上方幾個螢幕像素
 const BOX = { x: 180, y: 318, s: 176 }; // 描字的田字格（中心、邊長）
 const AV = { x: 180, base: 612, w: 140, h: 152 };
-const DESK_MUYU = [262, 412], BIG_MUYU = [180, 470];
+const SINK = 11; // 人往上提一點，膝蓋陷在蒲團的坐面上
+const DESK_MUYU = [262, 404], BIG_MUYU = [180, 470];
 
 const CHANTS = [
   ['amtb', '南無阿彌陀佛', '念佛號，求心安、為家人祈福'],
@@ -82,13 +83,15 @@ const svgOf = () => `
     <text id="jxDeskTag" x="98" y="404" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">抄經</text>
   </g>
   <g id="jxDeskMuyuG" class="stall-prop" role="button" tabindex="0" aria-label="木魚，點了開始敲木魚">
+    <ellipse cx="${DESK_MUYU[0] + 2}" cy="${DESK_MUYU[1] - 31}" rx="31" ry="5" fill="#1A0A04" opacity=".5"/><!-- 木魚底下的陰影：貼在桌面上，不再像飄著 -->
     ${muyuSVG('jxSm', { x: DESK_MUYU[0], y: DESK_MUYU[1] - 34, s: .42 })}
-    <text x="${DESK_MUYU[0]}" y="404" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">敲木魚</text>
+    <text x="${DESK_MUYU[0]}" y="410" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">敲木魚</text>
   </g>
   <!-- 你 -->
-  <ellipse cx="${AV.x}" cy="${AV.base}" rx="58" ry="9" fill="url(#jxShadow)"/>
+  <ellipse cx="${AV.x}" cy="${AV.base + 1}" rx="68" ry="11" fill="url(#jxShadow)"/>
   ${ART['./assets/jx/cushion.webp'] ? `<image href="${ART['./assets/jx/cushion.webp']}" x="${AV.x - 60}" y="${AV.base - 28}" width="120" height="32"/>` : `<ellipse cx="${AV.x}" cy="${AV.base - 4}" rx="52" ry="11" fill="#C8463A"/><ellipse cx="${AV.x}" cy="${AV.base - 7}" rx="44" ry="7" fill="#E0644E"/>`}
-  <image id="jxMe" x="${AV.x - AV.w / 2}" y="${AV.base - AV.h}" width="${AV.w}" height="${AV.h}"/>
+  <image id="jxMe" x="${AV.x - AV.w / 2}" y="${AV.base - AV.h - SINK}" width="${AV.w}" height="${AV.h}"/>
+  ${ART['./assets/jx/cushion.webp'] ? `<svg x="${AV.x - 60}" y="${AV.base - 16}" width="120" height="20" viewBox="0 12 120 20" overflow="hidden" pointer-events="none"><image href="${ART['./assets/jx/cushion.webp']}" x="0" y="0" width="120" height="32"/></svg>` : ''}<!-- 蒲團前緣畫在人前面：膝蓋和小腿陷進蒲團裡，才是「跪在上面」 -->
 
   <!-- ===== 抄經：大張紙 ===== -->
   <g id="jxTrace" style="display:none">
@@ -144,7 +147,7 @@ export function initJingxin(api) {
   function paintMe() {
     const c = me(); const w = AV.w * c.scale, h = AV.h * c.scale;
     const el = S('jxMe'); el.setAttribute('href', c.kneel);
-    el.setAttribute('width', w); el.setAttribute('height', h); el.setAttribute('x', AV.x - w / 2); el.setAttribute('y', AV.base - h);
+    el.setAttribute('width', w); el.setAttribute('height', h); el.setAttribute('x', AV.x - w / 2); el.setAttribute('y', AV.base - h - SINK);
   }
   const svgAt = (cx, cy) => { const p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(svg.getScreenCTM().inverse()); };
 
