@@ -4,6 +4,7 @@ import { art, hasArt, artUrl, sitImg, sitArt, clamp, rand, pick, place } from '.
 import burnerUrl from '../assets/burner.webp';
 import lighterUrl from '../assets/lighter.webp';
 import tigerSleepUrl from '../assets/tiger-sleep.webp';
+import { day2, day4, day5 } from './chunjie2.js';
 import hongbaoUrl from '../assets/cai/hongbao.webp';
 import fruitUrl from '../assets/offer/fruit.webp';
 import flowersUrl from '../assets/offer/flowers.webp';
@@ -845,7 +846,7 @@ const chunjie = {
   days: ['搶頭香', '回娘家發紅包', '赤狗日早早睡', '接神擺四果', '開工放鞭炮'],
   play(st, o) {
     const day = clamp(o.day || 1, 1, 5);
-    [touxiang, hongbao, sleepIn, jieshen, kaigong][day - 1](st, o);
+    [touxiang, day2, sleepIn, day4, (s, oo) => day5(s, oo, kaigong)][day - 1](st, o);
   },
 };
 
@@ -1119,7 +1120,8 @@ function jieshen(st, o) {
 }
 
 // 初五：開工放鞭炮，迎財神
-function kaigong(st, o) {
+function kaigong(st, o, next) {
+  const prog = next ? () => {} : (...a) => st.progress(...a);
   const X = 250, TOP = 70, SEG = 15, FUSE = [X, TOP + SEG * 26 + 18], REST = [90, 520];
   // 有鞭炮串圖：整串一張圖，從下面一節一節剪掉（圖裡炮身在 23%～93%，最下面是引信）
   const FC = hasArt('cj-firecracker'), FC_TOP = 12, FC_H = FUSE[1] + 4 - FC_TOP, FC_W = FC_H * 160 / 985;
@@ -1131,7 +1133,7 @@ function kaigong(st, o) {
     <circle cx="${FUSE[0]}" cy="${FUSE[1]}" r="16" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 4" id="fuseRing"/>
     <g id="lighter" class="fest-hit" filter="url(#fToy)"><g id="flame" style="display:none"><circle cy="-4" r="12" fill="url(#fGlow)"/><path d="M0 -15 C6 -8 6 -1 0 1 C-6 -1 -6 -8 0 -15 Z" fill="#FF9A3A"/></g><image href="${lighterUrl}" x="-57" y="-1.5" width="60" height="60"/></g>`);
   const lt = st.$('#lighter'); place(lt, ...REST);
-  st.progress(0, 2);
+  prog(0, 2);
   st.say('初五開工、迎財神！按住打火機，把火靠近鞭炮最下面的<b>引信</b>，停一下就會點著。', 'temple');
   st.hold(lt, {
     magnet: () => (phase === 'light' ? [...FUSE, 44] : null),
@@ -1148,7 +1150,7 @@ function kaigong(st, o) {
   function fire() {
     if (phase !== 'light') return; phase = 'pop'; st.buttons([]);
     st.$('#flame').style.display = 'none'; flyTo(st, lt, pos, REST, 300); st.$('#fuseRing').setAttribute('opacity', '0');
-    st.reset(); st.progress(1, 2);
+    st.reset(); prog(1, 2);
     const bang = () => {
       const i = SEG - 1 - popped; if (i < 0) { done(); return; }
       const y = TOP + i * 26 + 12;
@@ -1164,7 +1166,9 @@ function kaigong(st, o) {
     bang();
   }
   function done() {
-    st.world.setAttribute('transform', ''); st.progress(2, 2); st.sfx.chime();
+    st.world.setAttribute('transform', '');
+    if (next) { st.sfx.chime(); st.floatText('點著了！', 180, 300, '#FFE08A'); st.later(1200, next); return; }
+    st.progress(2, 2); st.sfx.chime();
     st.floatText('開工大吉', 180, 300, '#FFE08A');
     o.done('劈哩啪啦！開工大吉，財神爺聽到鞭炮聲就會來。要不要順便去財神殿拜一下？');
     st.later(50, () => st.buttons([{ label: '去財神殿迎財神', primary: true, on: () => o.goHall('cai') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
