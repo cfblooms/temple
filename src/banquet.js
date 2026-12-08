@@ -31,12 +31,13 @@ export const DISHES = [
 const CAIWEI = { id: 'caiwei', name: '菜尾湯', luck: '惜福，隔天更入味', kind: 'soup', c: '#B8783A', bonus: true };
 const MAINS = DISHES.filter((d) => !d.first && !d.last);
 const CHEER = ['好彩頭！', '讚啦！', '來來來，呷！', '總舖師好手藝！', '香喔～'];
-// 五個座位排在圓桌後緣（你坐正中間）：每位只露出一顆大大的頭，脖子以下被桌面擋住＝坐在桌子後面。
+// 五個座位排在圓桌後緣（你坐正中間）：每位是一顆「正面」大頭，下巴以下被桌面擋住＝坐在桌子後面。
 // [x, y]：y 是「頭頂往下 40」，說話泡泡、搶菜按鈕都以這點為準。
 const RIM = (x) => 376 + 40 * ((x - 180) / 150) ** 2; // 桌面後緣的 y（量自 table.webp 的透明邊）
-const HEAD_W = 72; // 一顆頭的寬（角色圖整張的寬）
-const NECK = 1.06; // 頭頂到肩膀上緣＝寬的 1.06 倍（角色圖脖子約在整張高度 45%）
-const SEATS = [76, 128, 180, 232, 284].map((x) => [x, Math.round(RIM(x) - HEAD_W * NECK + 40)]);
+const HEAD_D = 68; // 一顆頭的直徑（正面頭像圓框；有去背大頭圖時是圖的寬）
+const TUCK = 2; // 頭像下緣塞到桌緣後面多少
+const SEATS = [76, 128, 180, 232, 284].map((x) => [x, Math.round(RIM(x) + TUCK - HEAD_D + 40)]);
+const DRAW_ORDER = [0, 4, 1, 3, 2]; // 兩邊先畫、中間（你）最後畫，重疊時中間在最上面
 const ME_SEAT = 2;
 // 同桌香客：上菜時會聊天，還會跟你搶第一口
 const CHAT = ['這道我小時候最愛吃！', '阿嬤以前也會煮這個', '總舖師今天手氣很好喔', '先幫我留一塊啦', '吃完這攤再去上香', '這個要配白飯才對味', '我等這道等好久了', '拍照拍照，先不要動！', '今年拜拜大家都平安', '吃飽才有力氣拜拜'];
@@ -133,7 +134,7 @@ export function initBanquet(api) {
   let phase = 'idle', menu = [], idx = 0, run = 0, guests = [], grabs = 0;
   // 香客冒一句話（頭上的對話框）
   function guestSay(i, text, ms = 1800) {
-    const [x, y] = SEATS[i], w = Math.min(160, 16 + text.length * 11), bx = Math.max(4, Math.min(356 - w, x - w / 2)), by = y - 46;
+    const [x, y] = SEATS[i], w = Math.min(160, 16 + text.length * 11), bx = Math.max(4, Math.min(356 - w, x - w / 2)), by = y - 66; // 泡泡在頭像圓框上面，不蓋到臉
     const g = S('bzSay');
     g.innerHTML = `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${w}" height="22" rx="11" fill="#FFF8EC" stroke="#C89A5A"/><path d="M${(x - 5).toFixed(1)} ${by + 21} l5 7 l5 -7z" fill="#FFF8EC"/><text x="${(bx + w / 2).toFixed(1)}" y="${by + 15}" text-anchor="middle" font-size="11" fill="#5A3A1A">${esc(text)}</text>`;
     clearTimeout(guestSay.t); guestSay.t = setTimeout(() => { g.innerHTML = ''; }, ms);
@@ -173,15 +174,19 @@ export function initBanquet(api) {
     const mine = me();
     const others = shuffle(chars.filter((c) => c.id !== mine.id), seeded('guest' + dayKey())).slice(0, SEATS.length - 1);
     guests = [...others.slice(0, ME_SEAT), mine, ...others.slice(ME_SEAT)];
-    S('bzGuests').innerHTML = SEATS.map(([x, y], i) => {
-      // 整張角色圖放大、頭頂對齊，脖子落在桌緣下面，身體全被桌面擋住，只看到一顆大頭
-      const c = guests[i], k = Math.min(1, c.scale || 1), w = HEAD_W * k, h = w * 2.1, isMe = i === ME_SEAT;
-      const top = -40 + HEAD_W * NECK * (1 - k); // 小朋友的頭小一點，肩膀一樣落在桌緣
-      const cut = -40 + HEAD_W * NECK - 4; // 桌緣以下裁掉（旁邊的座位桌面擋不到身體）
+    S('bzGuests').innerHTML = DRAW_ORDER.map((i) => {
+      // 正面大頭：有去背大頭圖（*-head.webp）就直接放；沒有就把正面頭像（*-face.webp）裝進圓框，像一張張大頭貼排在桌子後面
+      const [x, y] = SEATS[i], c = guests[i], isMe = i === ME_SEAT, d = HEAD_D, r = d / 2, top = -40;
+      const ring = isMe ? '#FFE08A' : '#FFF4E0';
+      const head = c.head
+        ? `<image href="${c.head}" x="${-r}" y="${top}" width="${d}" height="${d * 1.1}" preserveAspectRatio="xMidYMax meet"/>`
+        : `<clipPath id="bzCut${i}"><circle cx="0" cy="${top + r}" r="${r - 2}"/></clipPath>
+      <circle cx="0" cy="${top + r + 2}" r="${r + 1}" fill="#2A0E06" opacity=".28"/>
+      <image clip-path="url(#bzCut${i})" href="${c.face}" x="${-r}" y="${top}" width="${d}" height="${d}" preserveAspectRatio="xMidYMid slice"/>
+      <circle cx="0" cy="${top + r}" r="${r - 1.5}" fill="none" stroke="${ring}" stroke-width="3"/>`;
       return `<g class="bz-guest" id="bzG${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" style="${show ? '' : 'display:none'}">
-      <clipPath id="bzCut${i}"><rect x="${-w}" y="${(top - 10).toFixed(1)}" width="${2 * w}" height="${(cut - top + 10).toFixed(1)}"/></clipPath>
-      <image clip-path="url(#bzCut${i})" href="${c.kneel}" x="${(-w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMin meet"/>
-      ${isMe ? `<text x="0" y="${(top - 4).toFixed(1)}" text-anchor="middle" class="bz-tag">你</text>` : ''}
+      ${head}
+      ${isMe ? `<text x="0" y="${top - 4}" text-anchor="middle" class="bz-tag">你</text>` : ''}
     </g>`;
     }).join('');
   }
