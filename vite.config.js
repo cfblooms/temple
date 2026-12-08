@@ -48,12 +48,13 @@ function bootHead(single) {
         const css = readFileSync(resolve('public/fonts/fonts.css'), 'utf8').trim();
         const first = css.match(/url\((\/fonts\/huninn-0\.[\w]+\.woff2)\)/)?.[1];
         const bg = ctx.bundle ? '/' + Object.values(ctx.bundle).find((a) => a.type === 'asset' && /^assets\/hall-bg-[\w-]+\.webp$/.test(a.fileName))?.fileName : '/src/assets/hall-bg.webp';
-        const boot = `<script>try{var u=localStorage.getItem('temple-boot-bg');if(!/^\\/assets\\/[\\w.-]+\\.webp$/.test(u||''))u=${JSON.stringify(bg)};var l=document.createElement('link');l.rel='preload';l.as='image';l.href=u;l.setAttribute('fetchpriority','high');document.head.appendChild(l)}catch(e){}</script>`;
+        const boot = `<script>try{var u=localStorage.getItem('temple-boot-bg');if(!/^\\/assets\\/[\\w.-]+\\.webp$/.test(u||''))u=${JSON.stringify(bg)};var l=document.createElement('link');l.rel='preload';l.as='image';l.href=u;l.setAttribute('fetchpriority','high');document.head.appendChild(l);document.documentElement.style.setProperty('--boot-bg','url('+u+')')}catch(e){}</script>`;
         return html.replace('<!--BOOT-->', [first && `<link rel="preload" href="${first}" as="font" type="font/woff2" crossorigin>`, `<style>${css}</style>`, boot].filter(Boolean).join('\n'));
       },
     },
   };
 }
+
 
 // `npm run build`        -> dist/ for Cloudflare Pages (PWA, multi-file)
 // `npm run build:single` -> dist-single/index.html, one self-contained file for quick sharing

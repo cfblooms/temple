@@ -29,4 +29,11 @@
   .fest-chip > span { display: none; }
   .fest-chip svg { width: 22px; height: 22px; }
   #sceneWrap:has(#basketBtn[hidden]) .fest-chip { right: 44px; }
+
+  /* 「今日」膠囊（合併節慶倒數＋小任務）：放在原本任務那顆的位置，只留圖示 */
+  .today-chip { top: 6px; left: auto; right: 6px; min-height: 0; padding: 4px 6px; gap: 0; }
+  .today-chip b, .today-chip span { display: none; }
+  .today-chip.ready::after { position: absolute; top: 1px; right: 1px; }
+  .app:has(.say:not(.gone)) #sceneWrap > .today-chip { opacity: 0; pointer-events: none; }
+  #sceneWrap > .today-chip { transition: opacity .2s; }
 }
