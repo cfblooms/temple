@@ -3,6 +3,8 @@ const faces = import.meta.glob('./assets/chars/*-face.webp', { eager: true, impo
 const kneels = import.meta.glob('./assets/chars/*-kneel.webp', { eager: true, import: 'default' });
 // 閉眼祈禱版（同樣跪姿、閉眼微笑）：有圖的角色在上香、拜拜時會換上；目前先有墨鏡女孩
 const prays = import.meta.glob('./assets/chars/*-pray.webp', { eager: true, import: 'default' });
+// 正面大頭去背版（頭＋一點點肩膀、透明背景）：辦桌坐在桌子後面用；還沒有圖的角色用圓框正面頭像
+const heads = import.meta.glob('./assets/chars/*-head.webp', { eager: true, import: 'default' });
 
 const LIST = [
   ['dad', '爸爸'], ['mom', '媽媽'], ['agong', '阿公'], ['ama', '阿嬤'],
@@ -22,6 +24,7 @@ export const CHARS = LIST.map(([id, name, scale = 1]) => ({
   face: faces[`./assets/chars/${id}-face.webp`],
   kneel: kneels[`./assets/chars/${id}-kneel.webp`],
   pray: prays[`./assets/chars/${id}-pray.webp`],
+  head: heads[`./assets/chars/${id}-head.webp`],
 }));
 export const DEFAULT_CHAR = 'shades';
 export const charById = (id) => CHARS.find((c) => c.id === id) || CHARS.find((c) => c.id === DEFAULT_CHAR);
