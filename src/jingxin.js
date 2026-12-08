@@ -6,6 +6,7 @@
 import { SUTRAS } from './sutras.js';
 import { muyuSVG, strikeMuyu, makeChant } from './muyu.js';
 import { reduce, sleep, tween, pick, daily, yesterdayKey } from './stall.js';
+import { initNightWin } from './real/nightwin.js';
 
 // 正式圖檔：有就自動換上（bg 背景、brush 毛筆、paper 抄經紙）
 const ART = import.meta.glob('./assets/jx/*.webp', { eager: true, import: 'default' });
@@ -15,7 +16,7 @@ const FONT = '"Noto Serif TC", "Songti TC", "PMingLiU", serif';
 const LIFT = 72; // 筆尖在手指上方幾個螢幕像素
 const BOX = { x: 180, y: 318, s: 176 }; // 描字的田字格（中心、邊長）
 const AV = { x: 180, base: 612, w: 140, h: 152 };
-const DESK_MUYU = [262, 478], BIG_MUYU = [180, 470];
+const DESK_MUYU = [262, 412], BIG_MUYU = [180, 470];
 
 const CHANTS = [
   ['amtb', '南無阿彌陀佛', '念佛號，求心安、為家人祈福'],
@@ -48,7 +49,7 @@ const svgOf = () => `
     <radialGradient id="jxDim" cx=".5" cy=".62" r=".75"><stop offset="0" stop-color="#140806" stop-opacity=".55"/><stop offset="1" stop-color="#140806" stop-opacity=".92"/></radialGradient>
     <pattern id="jxGrid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M0 0h44v44" fill="none" stroke="#A08060" stroke-width="1" opacity=".35"/></pattern>
   </defs>
-  ${BG ? `<image href="${BG}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : `
+  ${BG ? `<image href="${BG}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/><g id="jxNightWin" pointer-events="none"></g>` : `
   <rect width="360" height="645" fill="url(#jxWall)"/>
   <rect y="430" width="360" height="215" fill="url(#jxFloor)"/><rect y="430" width="360" height="215" fill="url(#jxGrid)"/>
   <rect y="424" width="360" height="8" fill="#5A3A22"/>
@@ -75,14 +76,14 @@ const svgOf = () => `
   <path d="M178 420v-34M182 420v-30" stroke="#B0603A" stroke-width="1.4"/><circle cx="178" cy="386" r="1.6" fill="#FF7A3A"/><circle cx="182" cy="390" r="1.6" fill="#FF7A3A"/>`}
   <!-- 桌上的抄經紙、筆架 -->
   <g id="jxDeskPaper" class="stall-prop" role="button" tabindex="0" aria-label="抄經紙，點了開始抄經">
-    ${PAPER ? `<image href="${PAPER}" x="52" y="404" width="72" height="40" preserveAspectRatio="none" transform="skewX(-14) translate(108 0)"/>` : `<rect x="58" y="420" width="76" height="24" rx="2" fill="#FBF4E2" stroke="#C9B48A" transform="skewX(-14) translate(104 0)"/>
-    <path d="M78 428h42M76 434h40" stroke="#3B2A1E" stroke-width="1.4" opacity=".5" transform="skewX(-14) translate(104 0)"/>`}
-    ${BRUSH ? `<image href="${BRUSH}" x="62" y="400" width="36" height="44" transform="rotate(-22 80 444)"/>` : `<path d="M70 438l26-34" stroke="#7A4A22" stroke-width="3.4" stroke-linecap="round"/><path d="M70 438l-4 5" stroke="#1A0A08" stroke-width="4" stroke-linecap="round"/>`}
-    <text id="jxDeskTag" x="98" y="470" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">抄經</text>
+    ${PAPER ? `<image href="${PAPER}" x="52" y="342" width="72" height="34" preserveAspectRatio="none" transform="skewX(-14) translate(93 0)"/>` : `<rect x="58" y="352" width="76" height="22" rx="2" fill="#FBF4E2" stroke="#C9B48A" transform="skewX(-14) translate(87 0)"/>
+    <path d="M78 360h42M76 366h40" stroke="#3B2A1E" stroke-width="1.4" opacity=".5" transform="skewX(-14) translate(87 0)"/>`}
+    ${BRUSH ? `<image href="${BRUSH}" x="62" y="334" width="34" height="42" transform="rotate(-22 80 376)"/>` : `<path d="M70 372l26-34" stroke="#7A4A22" stroke-width="3.4" stroke-linecap="round"/><path d="M70 372l-4 5" stroke="#1A0A08" stroke-width="4" stroke-linecap="round"/>`}
+    <text id="jxDeskTag" x="98" y="404" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">抄經</text>
   </g>
   <g id="jxDeskMuyuG" class="stall-prop" role="button" tabindex="0" aria-label="木魚，點了開始敲木魚">
     ${muyuSVG('jxSm', { x: DESK_MUYU[0], y: DESK_MUYU[1] - 34, s: .42 })}
-    <text x="${DESK_MUYU[0]}" y="470" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">敲木魚</text>
+    <text x="${DESK_MUYU[0]}" y="404" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">敲木魚</text>
   </g>
   <!-- 你 -->
   <ellipse cx="${AV.x}" cy="${AV.base}" rx="58" ry="9" fill="url(#jxShadow)"/>
@@ -133,6 +134,7 @@ export function initJingxin(api) {
   host.innerHTML = svgOf();
   const svg = host.querySelector('svg');
   const S = (id) => svg.querySelector('#' + id);
+  const nightWin = S('jxNightWin') ? initNightWin(S('jxNightWin'), () => api.state?.fxLight !== false) : null; // 晚上圓窗外的竹林變夜色
   const jx = state.jx || (state.jx = {});
   jx.sutra ||= 'xin'; jx.pos ||= { xin: 0, dabei: 0 }; jx.copies ||= { xin: 0, dabei: 0 }; jx.pending ||= 0;
   jx.copy ||= {}; jx.muyu ||= {}; jx.sheng ||= 0; jx.dedic ||= [];
@@ -456,6 +458,7 @@ export function initJingxin(api) {
 
   return {
     enter() {
+      nightWin?.set('jx', false, '');
       paintMe(); mode = 'idle'; crun++;
       S('jxTrace').style.display = 'none'; S('jxChant').style.display = 'none'; desk(true);
       const today = dayKey();

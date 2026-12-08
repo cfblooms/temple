@@ -103,6 +103,7 @@ export const SCENE_SVG = (bg) => `
   <image id="hallBg" href="${bg}" x="0" y="0" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
   <!-- 神明眨眼：平日背景上疊一小塊閉眼的眼睛（見 blink.js） -->
   <image id="blinkImg" x="0" y="0" width="1" height="1" preserveAspectRatio="none" style="display:none;pointer-events:none"/>
+  <g id="winNight" pointer-events="none"></g>
 
   <!-- 神明光暈與點擊區 -->
   <g id="mainOnlyA">

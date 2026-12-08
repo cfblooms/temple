@@ -588,7 +588,7 @@ export function initNightMarket(api) {
     enter() {
       backToLobby(); today(); paintHud();
       const fresh = Object.keys(GAMES).every((g) => freeLeft(g) === FREE);
-      say(`走出山門，廟口夜市燈都亮了！套圈圈、撈金魚、射氣球${fresh ? '<b>每攤今天都送三輪免費</b>' : '隨你挑'}。贏來的彩券可以到點心攤換糖葫蘆、雞蛋糕、珍奶，拿去拜拜也可以。`);
+      say(`走出山門，${new Date().getHours() >= 17 || new Date().getHours() < 2 ? '廟口夜市燈都亮了！' : '夜市還沒到最熱鬧的時候，遊戲攤先開了。'}套圈圈、撈金魚、射氣球${fresh ? '<b>每攤今天都送三輪免費</b>' : '隨你挑'}。贏來的彩券可以到點心攤換糖葫蘆、雞蛋糕、珍奶，拿去拜拜也可以。`);
     },
     leave() { run++; busy = false; game = null; poi = null; aim = null; rDrag = null; },
   };

@@ -54,7 +54,7 @@ function lunarYearOfToday() { return new Date().getFullYear(); } // 正月十三
 const qigui = {
   play(st, o) {
     const { state, save, real } = o;
-    const ALTAR = [180, 300], BASKET = [180, 540];
+    const ALTAR = [180, 313], BASKET = [180, 540];
     const year = lunarYearOfToday();
     const loan = state.qigui && state.qigui.y < year && !state.qigui.back ? state.qigui : null;
     const already = real && state.qigui?.y === year; // 今年已經乞過：可以再玩，但不會改掉借據
@@ -69,14 +69,14 @@ const qigui = {
       <rect x="20" y="330" width="320" height="18" fill="#E8B060" opacity=".5"/>
 ` , over: `<text x="180" y="452" text-anchor="middle" class="fest-tip" id="qgInfo"></text>` })}
       ${guiShan()}
-      <g id="qgTray" transform="translate(${ALTAR[0]} ${ALTAR[1] + 24}) scale(1.3)">${trayArt()}</g>
-      <g id="qgNext" opacity="0" pointer-events="none"><g opacity=".35">${turtle(110, 80)}</g><ellipse rx="52" ry="40" fill="none" stroke="#FFE29A" stroke-width="2.5" stroke-dasharray="6 5"/><text id="qgNextTxt" y="-48" text-anchor="middle" class="fest-small" fill="#FFE29A"></text></g>
+      <g id="qgTray" transform="translate(${ALTAR[0]} 324) scale(1.3)">${trayArt()}</g>
+      <g id="qgNext" opacity="0" pointer-events="none"><g opacity=".35" transform="scale(1 .66)">${turtle(110, 80)}</g><ellipse rx="52" ry="28" fill="none" stroke="#FFE29A" stroke-width="2.5" stroke-dasharray="6 5"/><text id="qgNextTxt" y="-36" text-anchor="middle" class="fest-small" fill="#FFE29A"></text></g>
       <clipPath id="qgBF"><path d="${RIM_FRONT}"/></clipPath><clipPath id="qgBH"><path d="M-70 -90H70V-20H-70Z"/></clipPath>
       <g id="qgBasket" transform="translate(${BASKET[0]} ${BASKET[1]})">${art('qg-basket', 110, 100, basket)}
         <g id="qgIn" pointer-events="none"></g>
         <g id="qgBasketFront" pointer-events="none" style="display:none"><g clip-path="url(#qgBF)">${art('qg-basket', 110, 100, basket)}</g><g clip-path="url(#qgBH)">${art('qg-basket', 110, 100, basket)}</g></g></g>
-      <g id="qgGui" class="fest-hit" filter="url(#fToy)"><circle r="60" fill="#000" opacity="0"/><g id="qgGuiArt">${turtle(110, 80)}</g></g>
-      <g id="qgBack" style="display:none" class="fest-hit" filter="url(#fToy)"><circle r="60" fill="#000" opacity="0"/><g id="qgBackArt">${turtle(110, 80)}</g></g>`);
+      <g id="qgGui" class="fest-hit" filter="url(#fToy)"><circle r="60" fill="#000" opacity="0"/><g id="qgGuiArt" transform="scale(1 .66)">${turtle(110, 80)}</g></g>
+      <g id="qgBack" style="display:none" class="fest-hit" filter="url(#fToy)"><circle r="60" fill="#000" opacity="0"/><g id="qgBackArt" transform="scale(1 .66)">${turtle(110, 80)}</g></g>`);
     const gui = st.$('#qgGui'), info = st.$('#qgInfo');
     let shownLv = 0;
     const nextEl = st.$('#qgNext');
@@ -87,9 +87,9 @@ const qigui = {
       // 下一號的虛線輪廓：看得到再擲一次能換多大隻
       const nx = streak && level < 3 ? SIZES[level + 1] : null;
       nextEl.setAttribute('opacity', nx ? '1' : '0');
-      if (nx) { place(nextEl, ALTAR[0], ALTAR[1] - 6, nx.s); st.$('#qgNextTxt').textContent = `${nx.name}・${jinTxt(nx.jin)}`; }
+      if (nx) { place(nextEl, ALTAR[0], ALTAR[1] - 2, nx.s); st.$('#qgNextTxt').textContent = `${nx.name}・${jinTxt(nx.jin)}`; }
     };
-    place(gui, ...ALTAR, SIZES[0].s); gui.style.opacity = '.45';
+    place(gui, ...ALTAR, SIZES[0].s); gui.style.opacity = '.7'; // 紅龜平躺在托盤上（俯視圖壓扁成透視），還沒乞到前淡一點
 
     if (loan) giveBack(); else intro();
 

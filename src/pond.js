@@ -160,13 +160,16 @@ const svgOf = () => `
   <text x="${BUCKET[0]}" y="636" text-anchor="middle" class="xr-tag">小烏龜</text>
   <g id="pTurtle" class="stall-prop" tabindex="0" role="button" aria-label="小烏龜，拖到池面上放進水裡" style="display:none">${turtleSide(40)}</g>
   <g id="pTray" transform="translate(${TRAY[0]} ${TRAY[1]})">${art('tray') ? `<image href="${art('tray')}" x="-37" y="-14" width="74" height="22"/>` : '<rect x="-32" y="-10" width="64" height="14" rx="4" fill="#A0703E" stroke="#6A4420" stroke-width="1.2"/>'}</g>
+  <g id="pTrayLamps" pointer-events="none">${[-18, 18].map((dx) => `<g transform="translate(${TRAY[0] + dx} ${TRAY[1] - 4}) scale(.62)">${lampSVG()}</g>`).join('')}</g><!-- 托盤上擺著還沒點的蓮花燈（不然空盤子叫「蓮花水燈」看不懂） -->
   <text x="${TRAY[0]}" y="636" text-anchor="middle" class="xr-tag">蓮花水燈</text>
   <g id="pLamp" class="stall-prop" tabindex="0" role="button" aria-label="蓮花水燈，拖到池裡放水燈" style="display:none">${lampSVG()}</g>
   <g id="pScoop" class="stall-prop" tabindex="0" role="button" aria-label="魚飼料，拖到池面上撒下去" transform="translate(${SCOOP_REST[0]} ${SCOOP_REST[1]})">${scoopSVG()}</g>
   <text x="${SCOOP_REST[0]}" y="636" text-anchor="middle" class="xr-tag" id="pScoopTag">魚飼料</text>
   <circle id="pEntryRing" cx="${ENTRY[0]}" cy="${ENTRY[1]}" r="20" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
   <circle id="pLampRing" cx="${LAMP_IN[0]}" cy="${LAMP_IN[1]}" r="22" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
-  <g id="pStage" transform="translate(12 222)"><rect x="0" y="-14" width="96" height="20" rx="10" fill="rgb(40 20 10 / .55)"/><text id="pStageT" x="48" y="0" text-anchor="middle" class="fs-stage"></text></g>
+  ${art('bg') ? `<!-- 池名寫在背景圖右上那塊空白木牌上（不再另外浮一顆膠囊） -->
+  <g transform="rotate(-5 311 211)" pointer-events="none"><text x="311" y="207" text-anchor="middle" class="fs-sign" style="font-size:9px;letter-spacing:0">許願放生池</text><text id="pStageT" x="311" y="223" text-anchor="middle" class="fs-sign" style="font-size:8.5px;letter-spacing:0;fill:#FFF4E0"></text></g>`
+    : `<g id="pStage" transform="translate(12 222)"><rect x="0" y="-14" width="96" height="20" rx="10" fill="rgb(40 20 10 / .55)"/><text id="pStageT" x="48" y="0" text-anchor="middle" class="fs-stage"></text></g>`}
 </svg>`;
 
 export function initPond(api) {
@@ -431,7 +434,7 @@ export function initPond(api) {
     onTap: () => say('按住<b>蓮花燈</b>，拖到池面發亮的圈圈放下。'),
     async onDrop() {
       if (!lDraft) return;
-      S('pLamp').style.display = 'none'; sfx.chime(); ripple(LAMP_IN[0], LAMP_IN[1], 24);
+      S('pLamp').style.display = 'none'; S('pTrayLamps').style.display = ''; sfx.chime(); ripple(LAMP_IN[0], LAMP_IN[1], 24);
       const rec = { wish: lDraft.wish, who: lDraft.who, t: Date.now() };
       fs.lamps.push(rec); if (fs.lamps.length > 30) fs.lamps.shift(); fs.lDay = dayKey(); lDraft = null; save();
       const L = addLampFloat(0, [...LAMP_IN]);
@@ -458,7 +461,7 @@ export function initPond(api) {
       const wish = body.querySelector('#pLWish').value.trim().replace(/\s+/g, ' ') || '一切平安';
       if (!wallet.spend(LAMP_COST, '放生池水燈')) { say(`福氣幣不夠（要 ${LAMP_COST}）。每天來餵魚、上香都能攢福氣。`); return; }
       lDraft = { wish, who }; closeSheet();
-      S('pLamp').style.display = ''; lamp.home();
+      S('pLamp').style.display = ''; S('pTrayLamps').style.display = 'none'; lamp.home();
       cam?.zoom(TRAY[0], TRAY[1] - 90, 260);
       say('蓮花燈點亮了。按住它，拖到<b>池面發亮的圈圈</b>放下。');
     });
@@ -489,7 +492,7 @@ export function initPond(api) {
   return {
     enter() {
       run++; busy = false; tDraft = null; lDraft = null; spos = [...SCOOP_REST]; placeScoop();
-      S('pTurtle').style.display = 'none'; S('pLamp').style.display = 'none';
+      S('pTurtle').style.display = 'none'; S('pLamp').style.display = 'none'; S('pTrayLamps').style.display = '';
       paint(); start();
       const st = stageNo(), left = FEEDS - fedToday();
       say(fs.last === dayKey()

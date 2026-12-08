@@ -52,7 +52,7 @@ const FACE = [180, 250], BELLY = [180, 302];
 const NOTE_REST = [296, 612];
 const SACK = [60, 446];
 // 金橘盆（供桌左邊桌面）：每丟一個煩惱換一顆金橘放進盆裡，滿 12 顆就「滿盆好運」
-const BASIN = [112, 386], KQ_FULL = 12;
+const BASIN = [88, 388], KQ_FULL = 12;
 const kqSlot = (i) => { const rows = [[5, 0], [4, 1], [3, 2]]; let k = i; for (const [n, r] of rows) { if (k < n) return [BASIN[0] + (k - (n - 1) / 2) * 10.5, BASIN[1] - 21 - r * 7]; k -= n; } return BASIN; };
 
 const noteSvg = () => art('note')
