@@ -956,9 +956,13 @@ function hongbao(st, o) {
 // 初三：赤狗日，不出門、早早睡（幫虎爺蓋被子、關燈）
 function sleepIn(st, o) {
   const TIGER = [180, 412]; // 臥在背景圖的圓地毯上
-  // 被子：從虎爺腳邊（摺成一長條）往上拉到肩膀。BOT＝被子下緣（墊子前緣），FULL＝蓋好的高度
-  const BOT = 500, START = 474, FULL = 432;
-  let top = START, phase = 'cover', cord = 0, pulling = false, noise = 0, wakes = 0, lastP = null, waking = false;
+  // 被子：虎爺橫躺（頭在左、身體往右），被子先摺成一捲放在尾巴那頭，往左拉蓋到脖子。
+  // HEM＝被子左緣（白色被頭）的 x：START 摺在尾巴邊，FULL 蓋到脖子、不遮臉。BOT＝被子下緣（墊子前緣）
+  const BOT = 498, START = 272, FULL = 206, R = 300;
+  // 虎爺背部的高度（量自 tiger-sleep.webp 的輪廓，再墊高幾點當被子厚度）
+  const BACK = [[196, 364], [214, 360], [230, 364], [244, 374], [256, 390], [268, 414], [280, 440], [292, 462], [304, 476]];
+  const backY = (x) => { for (let i = 1; i < BACK.length; i++) { const [x0, y0] = BACK[i - 1], [x1, y1] = BACK[i]; if (x <= x1) return y0 + (y1 - y0) * clamp((x - x0) / (x1 - x0), 0, 1); } return BACK[BACK.length - 1][1]; };
+  let grab = null, hem = START, phase = 'cover', cord = 0, pulling = false, noise = 0, wakes = 0, lastP = null, waking = false;
   // 台灣紅底牡丹花布（有 Gemini 花布圖 cj-quilt 就用圖當花紋）
   const quiltPat = hasArt('cj-quilt')
     ? `<pattern id="quiltPat" patternUnits="userSpaceOnUse" width="90" height="90"><image href="${artUrl('cj-quilt')}" width="90" height="90" preserveAspectRatio="xMidYMid slice"/></pattern>`
@@ -969,7 +973,7 @@ function sleepIn(st, o) {
       </pattern>`;
   st.set(`${backdrop('chunjie-night', { wall: ['#3A3456', '#262040'], table: 470, tableColor: ['#6A4A6A', '#4A3450'], extra: `<circle cx="80" cy="110" r="28" fill="#FFF3C0"/><circle cx="92" cy="102" r="28" fill="#3A3456"/><ellipse cx="${TIGER[0]}" cy="${TIGER[1] + 58}" rx="130" ry="30" fill="#E0544A"/>` })}
     <defs>${quiltPat}
-      <linearGradient id="quiltShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF" stop-opacity=".18"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2A0006" stop-opacity=".35"/></linearGradient>
+      <linearGradient id="quiltShade" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFF" stop-opacity=".18"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2A0006" stop-opacity=".35"/></linearGradient>
       <radialGradient id="lampGlow"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".55"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>
       <linearGradient id="lampShade" x1="0" x2="1"><stop offset="0" stop-color="#F2D08A"/><stop offset=".5" stop-color="#FFF2C8"/><stop offset="1" stop-color="#E0B868"/></linearGradient>
     </defs>
@@ -977,7 +981,8 @@ function sleepIn(st, o) {
     <g transform="translate(${TIGER[0]} ${TIGER[1]})">${img(tigerSleepUrl, 220, 160)}</g>
     <g id="blanket">
       <path id="blkP" fill="url(#quiltPat)"/><path id="blkS" fill="url(#quiltShade)"/>
-      <path id="blkFold" fill="#FFF6EA" stroke="#E8D6C0" stroke-width="1.5"/>
+      <path id="blkRoll" fill="none" stroke="#2A0006" stroke-width="9" stroke-linecap="round" opacity=".28" transform="translate(6 0)"/>
+      <path id="blkFold" fill="none" stroke="#FFF6EA" stroke-width="4.5" stroke-linecap="round"/>
       <path id="blkStitch" fill="none" stroke="#FFF6EA" stroke-width="1.4" stroke-dasharray="4 4" opacity=".7"/>
     </g>
     <g id="lamp" transform="translate(302 236)">
@@ -1008,31 +1013,36 @@ function sleepIn(st, o) {
     st.sfx.knock(); st.floatText('！', TIGER[0] - 30, TIGER[1] - 70, '#FFE08A');
     st.$('#zzz').textContent = '';
     st.say(wakes > 1 ? '又吵醒了…虎爺翻個身。<b>慢慢地</b>拉，像怕吵醒小嬰兒那樣。' : '太大力了！虎爺張開一隻眼睛。噓～<b>慢慢地</b>拉，量表不要變紅。', 'cat');
-    if (phase === 'cover') { top = Math.min(START, top + 20); drawBlanket(); }
+    if (phase === 'cover') { hem = Math.min(START, hem + 20); drawBlanket(); }
     st.later(1300, () => { waking = false; st.$('#zzz').textContent = 'z z z'; });
   }
-  // 被子蓋在虎爺身上：上緣隨身體起伏（中間高），左右兩邊垂到墊子外，下緣有一點弧度
+  // 被子蓋在虎爺身上：上緣沿著背部起伏，右邊垂到墊子外，左緣是白色被頭，隨手指往左拉
+  const along = (x0, x1, dy = 0) => { const pts = []; for (let x = x0; x <= x1 + .1; x += 4) pts.push(`${x.toFixed(1)} ${(backY(x) + dy).toFixed(1)}`); return pts; };
   const drawBlanket = () => {
-    const L = 64, R = 300, hump = 14 * (START - top) / (START - FULL);
-    const edge = `M${L} ${top + 10} C${L + 40} ${top - hump} ${R - 40} ${top - hump} ${R} ${top + 10}`;
-    const body = `${edge} C${R + 14} ${top + 30} ${R + 18} ${BOT - 14} ${R + 6} ${BOT} Q${TIGER[0]} ${BOT + 12} ${L - 6} ${BOT} C${L - 18} ${BOT - 14} ${L - 14} ${top + 30} ${L} ${top + 10}Z`;
+    const top = along(hem, R);
+    // 左緣：被頭微微往左鼓（被子的厚度），下緣貼著墊子
+    const hy = backY(hem), lip = `C${hem - 10} ${hy + 34} ${hem - 12} ${BOT - 34} ${hem - 4} ${BOT}`;
+    const body = `M${top.join(' L')} C${R + 10} ${backY(R) + 8} ${R + 12} ${BOT - 10} ${R + 4} ${BOT} Q${(hem + R) / 2} ${BOT + 10} ${hem - 4} ${BOT} C${hem - 12} ${BOT - 34} ${hem - 10} ${hy + 34} ${hem} ${hy}Z`;
     st.$('#blkP').setAttribute('d', body); st.$('#blkS').setAttribute('d', body);
-    // 白色被頭（摺邊）
-    st.$('#blkFold').setAttribute('d', `${edge} L${R + 2} ${top + 22} C${R - 40} ${top + 12 - hump} ${L + 40} ${top + 12 - hump} ${L - 2} ${top + 22}Z`);
-    st.$('#blkStitch').setAttribute('d', `M${L + 14} ${top + 38} C${L + 50} ${top + 28 - hump} ${R - 50} ${top + 28 - hump} ${R - 14} ${top + 38}`);
+    // 白色滾邊＋被頭內側一點陰影，看起來是捲起來的厚被子
+    const edge = `M${hem} ${hy} ${lip}`;
+    st.$('#blkFold').setAttribute('d', edge); st.$('#blkRoll').setAttribute('d', edge);
+    const sx = hem + 16;
+    st.$('#blkStitch').setAttribute('d', sx < R - 10 ? `M${sx} ${backY(sx) + 8} C${sx - 8} ${backY(sx) + 44} ${sx - 10} ${BOT - 34} ${sx - 4} ${BOT - 6}` : '');
   };
   drawBlanket();
   st.progress(0, 2);
-  st.say('初三是「赤狗日」，習俗是不出門、不拜年、早點睡。虎爺已經睡著了，按住<b>被子邊邊</b>往上拉，幫祂蓋好。動作要<b>輕</b>，太快會吵醒祂。', 'temple');
+  st.say('初三是「赤狗日」，習俗是不出門、不拜年、早點睡。虎爺已經睡著了，祂頭朝左、身體橫躺著，按住尾巴那頭摺好的<b>被子</b>往左拉，蓋到脖子就好、別蓋住臉。動作要<b>輕</b>，太快會吵醒祂。', 'temple');
   st.touch({
-    down(p) { pulling = phase === 'lamp'; lastP = null; },
+    down(p) { pulling = phase === 'lamp'; lastP = null; grab = null; },
     move(p) {
       if (phase !== 'end') hear(p);
       if (waking) return;
       if (phase === 'cover') {
-        const want = clamp(p.y - st.lift() * .4, FULL, START);
-        if (want < top) { top = want; drawBlanket(); }
-        if (top <= FULL + 2) { phase = 'lamp'; st.progress(1, 2); st.sfx.pop(); st.burst('heart', TIGER[0], TIGER[1] - 40, 6); st.say('蓋好了，虎爺打呼嚕。最後把右上角燈的<b>拉繩</b>輕輕往下拉，關燈睡覺。', 'cat'); }
+        if (grab == null) grab = hem - p.x; // 抓住被子哪裡都行，被頭跟著手指往左
+        const want = clamp(p.x + grab, FULL, START);
+        if (want < hem) { hem = want; drawBlanket(); }
+        if (hem <= FULL + 2) { phase = 'lamp'; st.progress(1, 2); st.sfx.pop(); st.burst('heart', TIGER[0], TIGER[1] - 40, 6); st.say('蓋好了，虎爺打呼嚕。最後把右上角燈的<b>拉繩</b>輕輕往下拉，關燈睡覺。', 'cat'); }
       } else if (phase === 'lamp' && pulling) {
         const dy = clamp(p.y - st.lift() * .4 - 284, 0, 50);
         cord = dy; st.$('#cordK').setAttribute('transform', `translate(0 ${dy})`); st.$('#cordL').setAttribute('y2', 44 + dy);
@@ -1049,7 +1059,7 @@ function sleepIn(st, o) {
     ['Z', 'z', 'Z'].forEach((z, i) => st.later(400 + i * 500, () => st.floatText(z, TIGER[0] + 60 + i * 14, TIGER[1] - 60 - i * 16, '#FFF3C0')));
     st.later(1600, () => o.done(`${wakes ? `中間吵醒虎爺 ${wakes} 次，最後還是哄睡了。` : '一次都沒吵醒虎爺，好溫柔！'}晚安。初三在家好好休息，把過年的元氣補回來。`));
   }
-  st.buttons([{ label: '幫我蓋好、關燈', on: () => { top = FULL; drawBlanket(); phase = 'lamp'; lightsOff(); } }]);
+  st.buttons([{ label: '幫我蓋好、關燈', on: () => { hem = FULL; drawBlanket(); phase = 'lamp'; lightsOff(); } }]);
 }
 
 // 初四：接神，擺四果
