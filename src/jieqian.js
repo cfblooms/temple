@@ -162,7 +162,7 @@ const svgOf = () => `
   </g>`}
   <!-- 廟公（櫃台後面，下半身被櫃台擋住） -->
   <g clip-path="url(#jqCounter)">
-    <g id="jqGong" transform="translate(180 352)" class="stall-prop" data-jq="gong" role="button" tabindex="0" aria-label="廟公">
+    <g id="jqGong" transform="translate(180 352) scale(.62)" class="stall-prop" data-jq="gong" role="button" tabindex="0" aria-label="廟公">
       <g class="jq-idle">${GONG ? `<image href="${GONG}" x="-100" y="-175" width="200" height="300"/>` : gongSVG()}</g>
     </g>
   </g>

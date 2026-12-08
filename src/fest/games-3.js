@@ -3,6 +3,7 @@ import { art, hasArt, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 import tigerAwakeUrl from '../assets/tiger-awake.webp';
 import tigerHappyUrl from '../assets/tiger-happy.webp';
+import coinUrl from '../assets/cai/coin.webp';
 
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function flyTo(st, el, from, to, ms, s0 = 1, s1 = 1, done) {
@@ -469,7 +470,7 @@ const zhongqiu = {
 
 /* ================= 重陽：放風箏 ================= */
 const kite = `${hit(70, 90)}<path d="M0 -40 L30 0 L0 44 L-30 0Z" fill="#E0443E" stroke="#B02A22" stroke-width="2"/><path d="M0 -40 V44 M-30 0 H30" stroke="#F3C64A" stroke-width="2"/><circle r="9" fill="#F3C64A"/><path d="M0 44 q-10 14 4 22 q12 8 -2 20" stroke="#E0443E" stroke-width="2" fill="none"/>`;
-const coin = `<circle r="13" fill="#F3C64A" stroke="#C8963E" stroke-width="2"/><rect x="-4" y="-4" width="8" height="8" fill="#C8963E"/>`;
+const coin = img(coinUrl, 30, 33); // 財神殿的金幣圖（原圖 183×200）
 
 const chongyang = {
   play(st, o) {

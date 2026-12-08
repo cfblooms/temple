@@ -94,9 +94,9 @@ export const JI_SVG = (bg) => `
   </g>
 
   <!-- 醉意：酒葫蘆越敬越滿 -->
-  <g id="jDrunk" pointer-events="none" transform="translate(${GOURD_REST[0] + 28} ${GOURD_REST[1] - 14})">
-    <rect x="-4" y="-4" width="16" height="50" rx="8" fill="#3A1A0E" opacity=".55"/>
-    ${Array.from({ length: DRUNK }, (_, i) => `<circle class="ji-pip" cx="4" cy="${38 - i * 9.5}" r="3.4" fill="#5A3A1A"/>`).join('')}
+  <g id="jDrunk" pointer-events="none" transform="translate(${GOURD_REST[0] - 22} ${GOURD_REST[1] - 38})">
+    <rect x="-5" y="-7" width="54" height="14" rx="7" fill="#FFF3DC" opacity=".82" stroke="#C9A66A" stroke-width="1"/>
+    ${Array.from({ length: DRUNK }, (_, i) => `<circle class="ji-pip" cx="${i * 10 + 2}" cy="0" r="3.4" fill="#E2D2B2" stroke="#B89A66" stroke-width=".8"/>`).join('')}
   </g>
 
   <!-- 破扇（拜墊右前方，可以拿起來搧） -->
@@ -127,7 +127,7 @@ export function initJigong(api) {
   const poured = () => ji.wineDay === dayKey();
   const paintWine = () => {
     wine.setAttribute('opacity', poured() ? '.95' : '0');
-    S('jDrunk').querySelectorAll('.ji-pip').forEach((c, i) => c.setAttribute('fill', i < (ji.tipsy || 0) ? '#F2B33A' : '#5A3A1A'));
+    S('jDrunk').querySelectorAll('.ji-pip').forEach((c, i) => c.setAttribute('fill', i < (ji.tipsy || 0) ? '#E8921E' : '#E2D2B2'));
   };
   paintWine();
   const gourd = makePourer({

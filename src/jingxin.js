@@ -75,9 +75,9 @@ const svgOf = () => `
   <path d="M178 420v-34M182 420v-30" stroke="#B0603A" stroke-width="1.4"/><circle cx="178" cy="386" r="1.6" fill="#FF7A3A"/><circle cx="182" cy="390" r="1.6" fill="#FF7A3A"/>`}
   <!-- 桌上的抄經紙、筆架 -->
   <g id="jxDeskPaper" class="stall-prop" role="button" tabindex="0" aria-label="抄經紙，點了開始抄經">
-    <rect x="58" y="420" width="76" height="24" rx="2" fill="#FBF4E2" stroke="#C9B48A" transform="skewX(-14) translate(104 0)"/>
-    <path d="M78 428h42M76 434h40" stroke="#3B2A1E" stroke-width="1.4" opacity=".5" transform="skewX(-14) translate(104 0)"/>
-    <path d="M70 438l26-34" stroke="#7A4A22" stroke-width="3.4" stroke-linecap="round"/><path d="M70 438l-4 5" stroke="#1A0A08" stroke-width="4" stroke-linecap="round"/>
+    ${PAPER ? `<image href="${PAPER}" x="52" y="404" width="72" height="40" preserveAspectRatio="none" transform="skewX(-14) translate(108 0)"/>` : `<rect x="58" y="420" width="76" height="24" rx="2" fill="#FBF4E2" stroke="#C9B48A" transform="skewX(-14) translate(104 0)"/>
+    <path d="M78 428h42M76 434h40" stroke="#3B2A1E" stroke-width="1.4" opacity=".5" transform="skewX(-14) translate(104 0)"/>`}
+    ${BRUSH ? `<image href="${BRUSH}" x="62" y="400" width="36" height="44" transform="rotate(-22 80 444)"/>` : `<path d="M70 438l26-34" stroke="#7A4A22" stroke-width="3.4" stroke-linecap="round"/><path d="M70 438l-4 5" stroke="#1A0A08" stroke-width="4" stroke-linecap="round"/>`}
     <text id="jxDeskTag" x="98" y="470" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">抄經</text>
   </g>
   <g id="jxDeskMuyuG" class="stall-prop" role="button" tabindex="0" aria-label="木魚，點了開始敲木魚">
