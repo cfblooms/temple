@@ -34,9 +34,9 @@ const CHEER = ['好彩頭！', '讚啦！', '來來來，呷！', '總舖師好�
 // 五個座位排在圓桌後緣（你坐正中間）：每位是一顆「正面」大頭，下巴以下被桌面擋住＝坐在桌子後面。
 // [x, y]：y 是「頭頂往下 40」，說話泡泡、搶菜按鈕都以這點為準。
 const RIM = (x) => 372 + 14 * ((x - 180) / 140) ** 2; // 桌面後緣的 y（量自 table.webp 的透明邊；新圓桌是平視，桌面很扁）
-const HEAD_D = 68; // 一顆頭的直徑（正面頭像圓框；有去背大頭圖時是圖的寬）
+const HEAD_D = 62; // 一顆頭的直徑（正面頭像圓框；有去背大頭圖時是圖的寬）
 const TUCK = 2; // 頭像下緣塞到桌緣後面多少
-const SEATS = [76, 128, 180, 232, 284].map((x) => [x, Math.round(RIM(x) + TUCK - HEAD_D + 40)]);
+const SEATS = [56, 118, 180, 242, 304].map((x) => [x, Math.round(RIM(x) + TUCK - HEAD_D + 40)]);
 const DRAW_ORDER = [0, 4, 1, 3, 2]; // 兩邊先畫、中間（你）最後畫，重疊時中間在最上面
 const ME_SEAT = 2;
 // 同桌香客：上菜時會聊天，還會跟你搶第一口
@@ -179,7 +179,7 @@ export function initBanquet(api) {
       const [x, y] = SEATS[i], c = guests[i], isMe = i === ME_SEAT, d = HEAD_D, r = d / 2, top = -40;
       const ring = isMe ? '#FFE08A' : '#FFF4E0';
       // 去背大頭圖是 460×480 的統一畫布（臉寬固定佔一半，各角色臉大小一致），底邊塞到桌緣後面
-      const HW = 92, HH = HW * 480 / 460;
+      const HW = 78, HH = HW * 480 / 460;
       const head = c.head
         ? `<image href="${c.head}" x="${-HW / 2}" y="${(top + d + 6 - HH).toFixed(1)}" width="${HW}" height="${HH.toFixed(1)}"/>`
         : `<clipPath id="bzCut${i}"><circle cx="0" cy="${top + r}" r="${r - 2}"/></clipPath>
