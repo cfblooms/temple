@@ -1,5 +1,5 @@
 // 第四批節慶小遊戲：元宵前「乞龜」、七月最後一天「搶孤」
-import { art, hasArt, clamp, rand, pick, place } from './core.js';
+import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 import { tossJiao } from '../jiaotoss.js';
 
@@ -37,6 +37,12 @@ const basket = `<path d="M-46 -10 L-38 34 Q0 44 38 34 L46 -10Z" fill="#C89A5A" s
   <ellipse cy="-10" rx="46" ry="10" fill="#E8C07A" stroke="#8A6030" stroke-width="2"/><path d="M-40 -12 Q0 -70 40 -12" stroke="#8A6030" stroke-width="5" fill="none"/>
   <rect x="-20" y="8" width="40" height="16" rx="3" fill="#E0443E"/><text y="21" text-anchor="middle" class="fest-small" fill="#FFE29A">平安</text>`;
 
+// 紅龜裝在籃子裡（籃子自己的座標）：籃口內緣是橢圓，中心 (0,-9)、半徑 36×7（照 qg-basket.webp 量的）。
+// 疊法：籃子整張（後面）→ 紅龜 → 籃口前緣以下的籃身（RIM_FRONT）＋提把（qgBH），紅龜看起來是放在籃子裡，只露出龜背。
+const RIM_FRONT = 'M-36 -9A36 7 0 0 0 36 -9H70V70H-70V-9Z';
+const IN_Y = -5, IN_K = .6; // 籃內紅龜的位置和大小（寬 66，籃口寬 72）
+const inBasket = (lv) => `<g transform="translate(0 ${IN_Y}) scale(${IN_K} ${(IN_K * .72).toFixed(3)})">${turtleOf(lv, 110, 80)}</g>`;
+
 // 龜山：廟裡兩旁地上一層層疊起來的紅龜粿（裝飾，看起來很多很熱鬧）
 function guiShan() {
   const pile = (cx, flip) => { let h = ''; [[3, 606], [2, 576], [1, 548]].forEach(([n, y], r) => { for (let i = 0; i < n; i++) { const x = cx + (i - (n - 1) / 2) * 44; h += `<g transform="translate(${x} ${y}) scale(${flip}.42 .42)">${turtle(110, 80)}</g>`; } }); return h; };
@@ -64,11 +70,12 @@ const qigui = {
       ${guiShan()}
       <g id="qgTray" transform="translate(${ALTAR[0]} ${ALTAR[1] + 24}) scale(1.3)">${tray}</g>
       <g id="qgNext" opacity="0" pointer-events="none"><g opacity=".35">${turtle(110, 80)}</g><ellipse rx="52" ry="40" fill="none" stroke="#FFE29A" stroke-width="2.5" stroke-dasharray="6 5"/><text id="qgNextTxt" y="-48" text-anchor="middle" class="fest-small" fill="#FFE29A"></text></g>
+      <clipPath id="qgBF"><path d="${RIM_FRONT}"/></clipPath><clipPath id="qgBH"><path d="M-70 -90H70V-20H-70Z"/></clipPath>
+      <g id="qgBasket" transform="translate(${BASKET[0]} ${BASKET[1]})">${art('qg-basket', 110, 100, basket)}
+        <g id="qgIn" pointer-events="none"></g>
+        <g id="qgBasketFront" pointer-events="none" style="display:none"><g clip-path="url(#qgBF)">${art('qg-basket', 110, 100, basket)}</g><g clip-path="url(#qgBH)">${art('qg-basket', 110, 100, basket)}</g></g></g>
       <g id="qgGui" class="fest-hit" filter="url(#fToy)"><circle r="60" fill="#000" opacity="0"/><g id="qgGuiArt">${turtle(110, 80)}</g></g>
-      <g id="qgBasket" transform="translate(${BASKET[0]} ${BASKET[1]})">${art('qg-basket', 110, 100, basket)}</g>
-      <g id="qgBack" style="display:none" class="fest-hit" filter="url(#fToy)"><circle r="60" fill="#000" opacity="0"/><g id="qgBackArt">${turtle(110, 80)}</g></g>
-      <clipPath id="qgBF"><path d="M-60 -9 Q0 19 60 -9 L60 70 L-60 70Z"/></clipPath>
-      <g id="qgBasketFront" pointer-events="none" style="display:none" transform="translate(${BASKET[0]} ${BASKET[1]})"><g clip-path="url(#qgBF)">${art('qg-basket', 110, 100, basket)}</g></g>`);
+      <g id="qgBack" style="display:none" class="fest-hit" filter="url(#fToy)"><circle r="60" fill="#000" opacity="0"/><g id="qgBackArt">${turtle(110, 80)}</g></g>`);
     const gui = st.$('#qgGui'), info = st.$('#qgInfo');
     let shownLv = 0;
     const nextEl = st.$('#qgNext');
@@ -91,25 +98,28 @@ const qigui = {
       let pos = [...BASKET], done = false;
       if (loan.lv >= 3) st.$('#qgBackArt').innerHTML = turtleOf(3, 110, 80);
       gui.style.display = 'none'; el.style.display = '';
-      place(el, BASKET[0], BASKET[1] - 20, s);
+      // 一開始紅龜裝在籃子裡（qgIn），手指按下去才換成拿在手上的那隻（qgBack）
+      const bk = clamp(s * 1.25, 1, 2.2), inBk = [BASKET[0], BASKET[1] + IN_Y * bk], artEl = st.$('#qgBackArt'), front = st.$('#qgBasketFront');
+      const showIn = (on) => { st.$('#qgIn').innerHTML = on ? inBasket(loan.lv) : ''; front.style.display = on ? '' : 'none'; artEl.style.opacity = on ? '0' : '1'; };
+      place(st.$('#qgBasket'), ...BASKET, bk); place(el, ...inBk, s); showIn(true);
       st.progress(0, 4);
       st.say(`去年你向神明乞了一隻<b>${SIZES[loan.lv].name}（${jinTxt(loan.jin)}）</b>，今年要<b>加倍還</b>！籃子裡是做好的 ${jinTxt(twice)} 紅龜粿，按住把它端到神桌上。`, 'temple');
       st.hold(el, {
         magnet: () => (done ? null : [ALTAR[0], ALTAR[1], 50]),
-        onStart() { if (!done) st.zoom(180, 420, 280); },
+        onStart() { if (!done) { showIn(false); st.zoom(180, 420, 280); } },
         onMove(x, y) { if (done) return; pos = [x, y]; place(el, x, y, s * 1.05); },
         onUp() {
           if (done) return;
-          if (D(pos, ALTAR) < 40) back(); else flyTo(st, el, pos, [BASKET[0], BASKET[1] - 20], 300, s, s);
+          if (D(pos, ALTAR) < 40) back(); else flyTo(st, el, pos, inBk, 300, s, s, () => !done && showIn(true));
         },
       });
       st.buttons([{ label: '幫我端上去', on: back }]);
       function back() {
-        if (done) return; done = true; st.reset(); place(el, ...ALTAR, s);
+        if (done) return; done = true; st.reset(); showIn(false); place(el, ...ALTAR, s);
         st.sfx.bowl(); st.burst('star', ...ALTAR, 18); st.progress(1, 4);
         if (real) { state.qigui.back = year; save(); }
         st.say(`還願完成！${jinTxt(twice)}的紅龜擺上神桌，會分給大家吃平安。今年也可以再乞一隻。`, 'temple');
-        st.buttons([{ label: '再乞一隻', primary: true, on: () => { el.style.display = 'none'; gui.style.display = ''; intro(true); } }]);
+        st.buttons([{ label: '再乞一隻', primary: true, on: () => { el.style.display = 'none'; gui.style.display = ''; place(st.$('#qgBasket'), ...BASKET, 1); intro(true); } }]);
       }
     }
 
@@ -168,7 +178,7 @@ const qigui = {
     function take() {
       const sz = SIZES[level]; let pos = [...ALTAR], done = false;
       gui.style.opacity = '1'; showSize();
-      const bs = clamp(sz.s * 1.3, 1, 2.2), BIN = [BASKET[0], BASKET[1] - 15 * bs]; // 籃子跟著紅龜的大小換大一點的
+      const bs = clamp(sz.s * 1.3, 1, 2.2), BIN = [BASKET[0], BASKET[1] + IN_Y * bs]; // 籃子跟著紅龜的大小換大一點的
       st.tween(300, (k, e) => place(st.$('#qgBasket'), ...BASKET, 1 + (bs - 1) * e));
       st.buttons([{ label: '幫我放進籃子', on: () => put() }]);
       st.say(`按住<b>${sz.name}</b>，把它端到下面的竹籃裡帶回家。`, 'temple');
@@ -180,10 +190,15 @@ const qigui = {
       });
       function put() {
         if (done) return; done = true; st.buttons([]);
-        // 紅龜「放進」籃子：籃子跟著紅龜變大，籃子前緣（qgBasketFront）蓋在紅龜前面，看起來是裝在裡面
-        const bf = st.$('#qgBasketFront');
-        place(st.$('#qgBasket'), ...BASKET, bs); place(bf, ...BASKET, bs); bf.style.display = '';
-        flyTo(st, gui, pos, BIN, 220, sz.s, sz.s * .82); st.reset();
+        // 紅龜「放進」籃子：飛到籃口後換成籃子裡的那隻（qgIn），籃身前緣和提把（qgBasketFront）蓋在前面，只露出龜背
+        place(st.$('#qgBasket'), ...BASKET, bs);
+        const k = IN_K * bs / sz.s; // 籃內紅龜換算成手上那隻的縮放
+        flyTo(st, gui, pos, [BIN[0], BIN[1] - 14 * bs], 220, sz.s, sz.s * k, () => {
+          gui.style.display = 'none'; st.$('#qgBasketFront').style.display = '';
+          const inEl = st.$('#qgIn'); inEl.innerHTML = inBasket(level);
+          st.tween(160, (_, e) => inEl.setAttribute('transform', `translate(0 ${(-14 * (1 - e)).toFixed(1)})`));
+        });
+        st.reset();
         st.sfx.pop(); st.burst('star', BASKET[0], BASKET[1] - 30, 16); st.progress(4, 4);
         if (keep) { state.qigui = { y: year, lv: level, jin: sz.jin }; save(); }
         const twice = jinTxt(sz.jin * 2);
@@ -262,18 +277,27 @@ const qianggu = {
   play(st, o) {
     const ME = hasArt('qgu-pole') ? 120 : 130, RIVAL = hasArt('qgu-pole') ? 239 : 236; // 兩根孤柱的 x（對齊孤柱圖裡的柱子）
     const worldH = BASE_Y + 80 - (PLAT - STACK_STEPS * 40 - 120);
+    // 有 Gemini 的夜景長背景（qgu-bg）和前景人群（qgu-crowd）就用圖：
+    // 背景在最後面、往上爬時慢慢往下捲（視差，比孤柱慢）；孤柱在中間；人群在最前面、站在孤柱腳下
+    const BG = hasArt('qgu-bg'), CROWD = hasArt('qgu-crowd');
+    const BG_W = 440, BG_H = Math.round(BG_W * 1290 / 720);
+    const CAM_MIN = CROWD ? -50 : 0, CAM_MAX = 380 - (PLAT - STACK_STEPS * 40 - 30) + 40;
+    const CROWD_W = 400, CROWD_H = Math.round(CROWD_W * 368 / 1080), CROWD_X = -20, CROWD_Y = BASE_Y - 16;
+    // 人群切成幾條，各自上下晃，看起來像一群人在跳、在揮手
+    const CROWD_COLS = [[-20, 26], [26, 80], [80, 134], [134, 182], [182, 234], [234, 278], [278, 332], [332, 380]];
     let my = 0, rv = 0, beatAt = 0, beatMs = 900, run = 0, tapped = true, over = false, combo = 0, started = false;
     const TOP = PLAT - STACK_STEPS * 40 - 30; // 旗子
     const yOf = (n) => (n <= POLE_STEPS ? BASE_Y - n * STEP_H : PLAT - (n - POLE_STEPS) * 40);
     // 孤棧：竹架堆供品的尖塔
     const stack = (x) => `<path d="M${x - 34} ${PLAT} L${x - 6} ${TOP + 26} L${x + 6} ${TOP + 26} L${x + 34} ${PLAT}Z" fill="#C8A060" stroke="#8A6030" stroke-width="2"/>
       ${Array.from({ length: 7 }, (_, i) => { const y = PLAT - 20 - i * 46, w = 30 - i * 3.6; return `<rect x="${x - w}" y="${y - 10}" width="${w * 2}" height="14" rx="5" fill="${['#E0443E', '#F3C64A', '#7BB35A', '#F09A2A'][i % 4]}"/>`; }).join('')}`;
-    st.set(`<g id="qgWorld">
+    st.set(`${BG ? `<g id="qgBg" pointer-events="none"><image href="${artUrl('qgu-bg')}" x="${-(BG_W - 360) / 2}" y="0" width="${BG_W}" height="${BG_H}" preserveAspectRatio="xMidYMid slice"/></g>` : ''}
+    <g id="qgWorld">
       <defs><linearGradient id="qgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1230"/><stop offset=".7" stop-color="#3A2050"/><stop offset="1" stop-color="#6A3040"/></linearGradient>
       <linearGradient id="qgPole" x1="0" x2="1"><stop offset="0" stop-color="#7A4A22"/><stop offset=".45" stop-color="#E8C890"/><stop offset="1" stop-color="#6A3A18"/></linearGradient></defs>
-      <rect x="0" y="${PLAT - STACK_STEPS * 40 - 400}" width="360" height="${worldH + 800}" fill="url(#qgSky)"/>
+      ${BG ? '' : `<rect x="0" y="${PLAT - STACK_STEPS * 40 - 400}" width="360" height="${worldH + 800}" fill="url(#qgSky)"/>
       ${Array.from({ length: 40 }, () => `<circle cx="${rand(0, 360)}" cy="${rand(TOP - 300, BASE_Y)}" r="${rand(.6, 1.5)}" fill="#FFF8D8" opacity="${rand(.3, .8)}"/>`).join('')}
-      <circle cx="300" cy="${TOP - 60}" r="26" fill="#FFF2C0" opacity=".9"/>
+      <circle cx="300" cy="${TOP - 60}" r="26" fill="#FFF2C0" opacity=".9"/>`}
       ${hasArt('qgu-pole') ? `<g transform="translate(180 ${(PLAT + BASE_Y) / 2 + 20})">${art('qgu-pole', 300, BASE_Y - PLAT + 80, '')}</g>` : `
       ${[ME, RIVAL].map((x) => `<rect x="${x - 9}" y="${PLAT}" width="18" height="${BASE_Y - PLAT + 40}" fill="url(#qgPole)"/>${Array.from({ length: 6 }, (_, i) => `<path d="M${x - 8} ${PLAT + 40 + i * 80} q4 14 0 26" stroke="#FFF6D8" stroke-width="2" opacity=".6" fill="none"/>`).join('')}`).join('')}
       <rect x="60" y="${PLAT - 6}" width="240" height="16" fill="#8A3020"/><rect x="60" y="${PLAT - 10}" width="240" height="6" fill="#E8B060"/>
@@ -281,14 +305,19 @@ const qianggu = {
       ${stack(ME)}${stack(RIVAL)}
       <g id="qgFlagMe" transform="translate(${ME} ${TOP})">${art('qgu-flag', 50, 70, flagSvg)}</g>
       <g id="qgFlagRv" transform="translate(${RIVAL} ${TOP})">${art('qgu-flag', 50, 70, flagSvg)}</g>
-      <rect x="0" y="${BASE_Y + 30}" width="360" height="400" fill="#3A2418"/>
-      ${Array.from({ length: 14 }, (_, i) => `<circle cx="${12 + i * 26}" cy="${BASE_Y + 50 + (i % 2) * 8}" r="12" fill="#1E120C"/>`).join('')}
+      ${CROWD ? '' : `<rect x="0" y="${BASE_Y + 30}" width="360" height="400" fill="#3A2418"/>
+      ${Array.from({ length: 14 }, (_, i) => `<circle cx="${12 + i * 26}" cy="${BASE_Y + 50 + (i % 2) * 8}" r="12" fill="#1E120C"/>`).join('')}`}
       <g id="qgRv"><g class="pa">${poseA('qgu-rival', '#3A6AB8')}</g><g class="pb" style="display:none">${poseB('qgu-rival', '#3A6AB8')}</g></g>
       <g id="qgMe"><g class="pa">${poseA('qgu-climber', '#E0443E')}</g><g class="pb" style="display:none">${poseB('qgu-climber', '#E0443E')}</g></g>
       <g id="qgRing" pointer-events="none"><circle r="20" fill="none" stroke="#FFE29A" stroke-width="4"/></g>
       <g id="qgTarget" pointer-events="none"><circle r="20" fill="none" stroke="#FFF" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/></g>
+      ${CROWD ? `<rect x="-40" y="${CROWD_Y + CROWD_H - 4}" width="440" height="400" fill="#1A0E12"/>
+      <g id="qgCrowd" pointer-events="none">${CROWD_COLS.map(([x0, x1], i) => `<clipPath id="qgCc${i}"><rect x="${x0}" y="${CROWD_Y - 80}" width="${x1 - x0}" height="${CROWD_H + 160}"/></clipPath>
+        <g clip-path="url(#qgCc${i})"><g class="qgc"><image href="${artUrl('qgu-crowd')}" x="${CROWD_X}" y="${CROWD_Y}" width="${CROWD_W}" height="${CROWD_H}"/></g></g>`).join('')}</g>` : ''}
     </g>
     <text id="qgJudge" x="180" y="250" text-anchor="middle" class="fest-sign" style="font-size:26px" opacity="0"></text>`);
+    const bgEl = st.$('#qgBg'), crowdEls = [...st.svg.querySelectorAll('#qgCrowd .qgc')];
+    let cheer = 0; // 人群歡呼程度：爬得好、搶到旗子時跳高一點
     const W = st.$('#qgWorld'), meEl = st.$('#qgMe'), rvEl = st.$('#qgRv'), ring = st.$('#qgRing'), target = st.$('#qgTarget'), judge = st.$('#qgJudge');
     let camY = 0;
     const am = climbAnim(), ar = climbAnim();
@@ -310,9 +339,19 @@ const qianggu = {
     const draw = () => {
       const now = performance.now(), dt = Math.min(.05, (now - lastDraw) / 1000); lastDraw = now;
       // 世界往下捲，讓自己的爬手維持在畫面 y≈380
-      const want = clamp(380 - yOf(my), 0, 380 - TOP + 40);
+      const want = clamp(380 - yOf(my), CAM_MIN, CAM_MAX);
       camY += (want - camY) * .18;
       W.setAttribute('transform', `translate(0 ${camY.toFixed(1)})`);
+      if (bgEl) bgEl.setAttribute('transform', `translate(0 ${((645 - BG_H) * (1 - (camY - CAM_MIN) / (CAM_MAX - CAM_MIN))).toFixed(1)})`);
+      if (crowdEls.length) {
+        const tt = now / 1000;
+        crowdEls.forEach((c, i) => {
+          const amp = 1.8 + cheer * 5, sp = 2.4 + i * .37 + cheer * 3;
+          const y = -Math.abs(Math.sin(tt * sp + i * 1.7)) * amp, r = Math.sin(tt * (1.3 + i * .2) + i) * (.8 + cheer * 1.5);
+          c.setAttribute('transform', `translate(0 ${y.toFixed(1)}) rotate(${r.toFixed(2)} ${(CROWD_COLS[i][0] + CROWD_COLS[i][1]) / 2} ${CROWD_Y + CROWD_H})`);
+        });
+        cheer = Math.max(0, cheer - dt * .8);
+      }
       if (am.t >= 1) { am.from = am.to = my; }
       const myY = animPose(meEl, am, ME, dt);
       // 對手：每爬滿一格做一次伸手拉身
@@ -322,6 +361,8 @@ const qianggu = {
       place(target, ME, myY - 44); // 手抓的位置
     };
     draw(); st.progress(0, 4);
+    // 還沒開始爬：人群先在底下晃著等
+    if (crowdEls.length) { const idle = () => { if (!st.alive || started) return; draw(); requestAnimationFrame(idle); }; requestAnimationFrame(idle); }
     st.zoom(180, 400, 300, 0);
     st.say('七月最後一天、關鬼門前搶孤！孤柱抹滿了牛油很滑。<b>黃色圓圈縮到手上的虛線圈時點一下畫面</b>（或按「抓！」），抓得準就往上爬，沒抓到會滑下來。先爬上孤棚，再爬孤棧搶<b>順風旗</b>。', 'temple');
     st.buttons([{ label: '開始爬', primary: true, on: begin }]);
@@ -358,7 +399,7 @@ const qianggu = {
       if (!started || over || tapped) return;
       const err = Math.abs(performance.now() - beatAt);
       tapped = true;
-      if (err < 110) { climb(2); combo++; judgeText(combo >= 3 ? `完美！連 ${combo}` : '完美！', '#FFE29A'); st.sfx.pop(); st.sfx.buzz?.(12); }
+      if (err < 110) { climb(2); combo++; judgeText(combo >= 3 ? `完美！連 ${combo}` : '完美！', '#FFE29A'); cheer = Math.min(1, cheer + .35); st.sfx.pop(); st.sfx.buzz?.(12); }
       else if (err < 230) { climb(1); combo = 0; judgeText('好', '#FFF4D8'); st.sfx.knock(); }
       else miss('太早了');
       nextBeat();
@@ -367,7 +408,7 @@ const qianggu = {
       const was = my; my = Math.min(TOTAL, my + n);
       startClimb(am, was, my);
       st.burst('spark', ME, yOf(my) - 30, 5);
-      if (was < POLE_STEPS && my >= POLE_STEPS) { st.say('爬上<b>孤棚</b>了！接著爬孤棧，越上面越快喔。', 'temple'); st.sfx.chime(); }
+      if (was < POLE_STEPS && my >= POLE_STEPS) { cheer = 1; st.say('爬上<b>孤棚</b>了！接著爬孤棧，越上面越快喔。', 'temple'); st.sfx.chime(); }
       st.progress(my >= TOTAL ? 4 : my >= POLE_STEPS + 4 ? 3 : my >= POLE_STEPS ? 2 : my >= 4 ? 1 : 0, 4);
       if (my >= TOTAL) end(true);
     }
@@ -383,6 +424,7 @@ const qianggu = {
     }
     function end(win) {
       over = true; st.buttons([]); ring.style.display = 'none'; target.style.display = 'none';
+      if (crowdEls.length) { cheer = win ? 1 : .5; const keep = () => { if (!st.alive) return; draw(); if (cheer > 0) requestAnimationFrame(keep); }; requestAnimationFrame(keep); }
       const fl = st.$(win ? '#qgFlagMe' : '#qgFlagRv');
       const x = win ? ME : RIVAL;
       st.tween(700, (k, e) => place(fl, x + e * (win ? -20 : 20), TOP - e * 30, 1 + e * .4, -e * 20));

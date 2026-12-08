@@ -10,12 +10,14 @@ const ART = import.meta.glob('./assets/fs/*.webp', { eager: true, import: 'defau
 const art = (k) => ART[`./assets/fs/${k}.webp`];
 
 /* ---------- 數值 ---------- */
-const POND = { cx: 180, cy: 405, rx: 165, ry: 124 }; // 池面
-const SWIM = { rx: 138, ry: 96 }; // 魚游的範圍
-const ROCK = [286, 322]; // 烏龜曬太陽的石頭
+// 池面：照背景圖 fs/bg.webp 量的水面（藍色範圍約 x 10–346、y 234–456），魚、烏龜、水燈都只在這裡面
+const POND = { cx: 178, cy: 345, rx: 166, ry: 109 };
+const SWIM = { rx: 128, ry: 72 }; // 魚游的範圍（留邊，不會游到池邊石頭上）
+const ROCK = [248, 290]; // 烏龜曬太陽的石頭（背景圖池中那顆大石頭）
+const ROCK_R = { rx: 46, ry: 32 }; // 石頭佔掉的水面，魚要繞開
 const SCOOP_REST = [300, 606], BUCKET = [62, 612], TRAY = [180, 616];
-const ENTRY = [128, 518]; // 小烏龜下水的地方
-const LAMP_IN = [180, 500];
+const ENTRY = [118, 398]; // 小烏龜下水的地方（池面左下，手指在池邊地上不會擋到）
+const LAMP_IN = [176, 424]; // 水燈放下去的地方（池面靠近你這一側）
 const FEEDS = 3; // 每天可以餵幾勺
 const LAMP_COST = 10; // 水燈香油錢（福氣幣）
 const FEED_GIFT = 10; // 每天第一次餵魚
@@ -48,7 +50,13 @@ const TURTLE_LINE = [
 
 const KEY = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const inPond = (x, y, sx = POND.rx - 14, sy = POND.ry - 12) => ((x - POND.cx) / sx) ** 2 + ((y - POND.cy) / sy) ** 2 < 1;
-const randIn = () => { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()); return [POND.cx + Math.cos(a) * SWIM.rx * r, POND.cy + Math.sin(a) * SWIM.ry * r]; };
+const onRock = (x, y, pad = 0) => ((x - ROCK[0]) / (ROCK_R.rx + pad)) ** 2 + ((y - ROCK[1]) / (ROCK_R.ry + pad)) ** 2 < 1;
+const randIn = () => {
+  for (;;) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()), p = [POND.cx + Math.cos(a) * SWIM.rx * r, POND.cy + Math.sin(a) * SWIM.ry * r];
+    if (!onRock(...p, 14)) return p;
+  }
+};
 const NS = 'http://www.w3.org/2000/svg';
 const mk = (tag, attrs = {}, html = '') => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (html) el.innerHTML = html; return el; };
 
@@ -141,23 +149,24 @@ const svgOf = () => `
     <g id="pRip"></g>
   </g>
   <g id="pRock" transform="translate(${ROCK[0]} ${ROCK[1]})">
-    ${art('rock') ? `<image href="${art('rock')}" x="-40" y="-30" width="80" height="44"/>` : '<path d="M-36 8c-4 -22 14 -34 38 -32s38 14 32 32c-6 8 -64 8 -70 0z" fill="#9A9080" stroke="#7A705E" stroke-width="1.4"/><path d="M-20 -14q14 -8 30 -4" stroke="#B8AE9E" stroke-width="2" fill="none"/>'}
+    ${art('rock') ? `<image href="${art('rock')}" x="-40" y="-30" width="80" height="44"/>` : art('bg') ? '' : '<path d="M-36 8c-4 -22 14 -34 38 -32s38 14 32 32c-6 8 -64 8 -70 0z" fill="#9A9080" stroke="#7A705E" stroke-width="1.4"/><path d="M-20 -14q14 -8 30 -4" stroke="#B8AE9E" stroke-width="2" fill="none"/>'}
     <g id="pSun"></g>
   </g>
   <g id="pFly" style="display:none"><path d="M-8 -3l8 3-8 3M8 -3l-8 3 8 3" fill="#BFE6FF" opacity=".8"/><path d="M-1 0h14" stroke="#3E6FD8" stroke-width="2" stroke-linecap="round"/></g>
   <g id="pJump" style="display:none"></g>
+  <g id="pSplash"></g>
   <!-- 地上的道具 -->
   <g id="pBucket" transform="translate(${BUCKET[0]} ${BUCKET[1]})">${bucketSVG()}<g id="pPeek" transform="translate(0 -40)">${turtleSide(30)}</g></g>
   <text x="${BUCKET[0]}" y="636" text-anchor="middle" class="xr-tag">小烏龜</text>
-  <g id="pTurtle" class="stall-prop" tabindex="0" role="button" aria-label="小烏龜，拖到池邊放進池裡" style="display:none">${turtleSide(40)}</g>
-  <g id="pTray" transform="translate(${TRAY[0]} ${TRAY[1]})">${art('tray') ? `<image href="${art('tray')}" x="-34" y="-14" width="68" height="22"/>` : '<rect x="-32" y="-10" width="64" height="14" rx="4" fill="#A0703E" stroke="#6A4420" stroke-width="1.2"/>'}</g>
+  <g id="pTurtle" class="stall-prop" tabindex="0" role="button" aria-label="小烏龜，拖到池面上放進水裡" style="display:none">${turtleSide(40)}</g>
+  <g id="pTray" transform="translate(${TRAY[0]} ${TRAY[1]})">${art('tray') ? `<image href="${art('tray')}" x="-37" y="-14" width="74" height="22"/>` : '<rect x="-32" y="-10" width="64" height="14" rx="4" fill="#A0703E" stroke="#6A4420" stroke-width="1.2"/>'}</g>
   <text x="${TRAY[0]}" y="636" text-anchor="middle" class="xr-tag">蓮花水燈</text>
   <g id="pLamp" class="stall-prop" tabindex="0" role="button" aria-label="蓮花水燈，拖到池裡放水燈" style="display:none">${lampSVG()}</g>
   <g id="pScoop" class="stall-prop" tabindex="0" role="button" aria-label="魚飼料，拖到池面上撒下去" transform="translate(${SCOOP_REST[0]} ${SCOOP_REST[1]})">${scoopSVG()}</g>
   <text x="${SCOOP_REST[0]}" y="636" text-anchor="middle" class="xr-tag" id="pScoopTag">魚飼料</text>
   <circle id="pEntryRing" cx="${ENTRY[0]}" cy="${ENTRY[1]}" r="20" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
   <circle id="pLampRing" cx="${LAMP_IN[0]}" cy="${LAMP_IN[1]}" r="22" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
-  <g id="pStage" transform="translate(16 286)"><rect x="0" y="-14" width="96" height="20" rx="10" fill="rgb(40 20 10 / .55)"/><text id="pStageT" x="48" y="0" text-anchor="middle" class="fs-stage"></text></g>
+  <g id="pStage" transform="translate(12 222)"><rect x="0" y="-14" width="96" height="20" rx="10" fill="rgb(40 20 10 / .55)"/><text id="pStageT" x="48" y="0" text-anchor="middle" class="fs-stage"></text></g>
 </svg>`;
 
 export function initPond(api) {
@@ -180,7 +189,7 @@ export function initPond(api) {
     S('pStageT').textContent = STAGES[st].name;
     S('pMurk').setAttribute('opacity', st === 0 ? '.28' : '0');
     // 荷葉、蓮花
-    const pads = [[78, 352, 15, 20], [104, 470, 17, 200], [252, 474, 16, 120], [208, 318, 13, 300], [312, 420, 14, 60], [52, 420, 12, 160], [160, 510, 13, 250]];
+    const pads = [[62, 318, 15, 20], [112, 412, 17, 200], [252, 398, 16, 120], [150, 272, 13, 300], [304, 352, 14, 60], [42, 362, 12, 160], [204, 432, 13, 250]];
     S('pPads').innerHTML = st < 1 ? '' : pads.slice(0, st >= 2 ? 7 : 4).map(([x, y, r, rot], i) => `<g transform="translate(${x} ${y})">${lilySVG(r, rot)}${st >= 2 && i % 2 === 0 ? `<g transform="translate(2 -2)">${lotusSVG()}</g>` : ''}</g>`).join('');
     // 魚
     const want = STAGES[st].fish + (st >= 3 ? 1 : 0);
@@ -212,7 +221,7 @@ export function initPond(api) {
     return { el, x, y, a: Math.random() * 6.28, v: 7, to: randIn(), ph: 0, turtle: true };
   }
   function addLampFloat(i, at) {
-    const [x, y] = at || [POND.cx - 90 + (i % 4) * 58, POND.cy - 30 + Math.floor(i / 4) * 70 + (i % 2) * 14];
+    const [x, y] = at || [POND.cx - 104 + (i % 4) * 50, POND.cy - 24 + Math.floor(i / 4) * 56 + (i % 2) * 12];
     const el = mk('g', { class: 'fs-lamp' }, lampSVG(1));
     S('pLamps').appendChild(el);
     const L = { el, x, y, ox: x, oy: y, ph: Math.random() * 6 };
@@ -231,7 +240,7 @@ export function initPond(api) {
     let d = want - f.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     f.a += Math.max(-2.6 * dt, Math.min(2.6 * dt, d)) * (f.turtle ? .6 : 1);
     f.x += Math.cos(f.a) * speed * dt; f.y += Math.sin(f.a) * speed * dt;
-    if (!inPond(f.x, f.y, SWIM.rx + 10, SWIM.ry + 10)) { f.a += Math.PI * dt * 3; f.to = randIn(); }
+    if (!inPond(f.x, f.y, SWIM.rx + 10, SWIM.ry + 10) || (!f.home && onRock(f.x, f.y, 6))) { f.a += Math.PI * dt * 3; f.to = randIn(); }
     f.ph += dt * (speed / 6);
     f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) rotate(${(f.a * 57.3).toFixed(1)})`);
     f.tail?.setAttribute('transform', `rotate(${(Math.sin(f.ph) * 14).toFixed(1)} -11 0)`);
@@ -259,6 +268,18 @@ export function initPond(api) {
     const c = mk('circle', { cx: x, cy: y, r: 2, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 1.4, opacity: '.8' });
     S('pRip').appendChild(c);
     tween(ms, (k) => { c.setAttribute('r', (2 + r * k).toFixed(1)); c.setAttribute('opacity', (.8 * (1 - k)).toFixed(2)); }).then(() => c.remove());
+  }
+  function splash(x, y) { // 入水水花：幾顆水珠往上噴再落回水面
+    const n = reduce ? 4 : 10;
+    for (let i = 0; i < n; i++) {
+      const d = mk('ellipse', { cx: x, cy: y, rx: 1.8, ry: 2.6, fill: '#E8F8FF', opacity: '.95' });
+      S('pSplash').appendChild(d);
+      const vx = (Math.random() - .5) * 36, h = 14 + Math.random() * 18;
+      tween(520 + Math.random() * 200, (k) => { d.setAttribute('cx', (x + vx * k).toFixed(1)); d.setAttribute('cy', (y - Math.sin(k * Math.PI) * h).toFixed(1)); d.setAttribute('opacity', (.95 * (1 - k * k)).toFixed(2)); }).then(() => d.remove());
+    }
+    const c = mk('ellipse', { cx: x, cy: y, rx: 4, ry: 2, fill: '#FFFFFF', opacity: '.8' });
+    S('pRip').appendChild(c);
+    tween(400, (k) => { c.setAttribute('rx', (4 + 14 * k).toFixed(1)); c.setAttribute('ry', (2 + 5 * k).toFixed(1)); c.setAttribute('opacity', (.8 * (1 - k)).toFixed(2)); }).then(() => c.remove());
   }
   function eat(p, f) {
     food = food.filter((q) => q !== p); p.el.remove();
@@ -301,7 +322,7 @@ export function initPond(api) {
     const moved = drag.moved; drag = null; scoop.classList.remove('held');
     if (!moved) { feed(); return; }
     const at = [spos[0], spos[1] - 18];
-    if (inPond(...at)) pour(at); else { say('拿到<b>池面上</b>再放開，飼料才會撒進水裡。'); homeScoop(); }
+    if (inPond(...at) && !onRock(...at)) pour(at); else { say('拿到<b>池面上</b>再放開，飼料才會撒進水裡。'); homeScoop(); }
   };
   scoop.addEventListener('pointerup', scoopUp); scoop.addEventListener('pointercancel', scoopUp);
   scoop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); feed(); } });
@@ -324,7 +345,7 @@ export function initPond(api) {
     placeScoop(-50); sfx.rattle(.5);
     for (let i = 0; i < 8; i++) {
       const x = at[0] + (Math.random() - .5) * 44, y = at[1] + (Math.random() - .5) * 26;
-      if (!inPond(x, y)) continue;
+      if (!inPond(x, y) || onRock(x, y)) continue;
       const el = mk('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2, fill: i % 2 ? '#C8783E' : '#E89A4A', stroke: '#8A4A1E', 'stroke-width': .5 });
       S('pFood').appendChild(el); food.push({ el, x, y, age: 0 });
       setTimeout(() => ripple(x, y, 8, 500), i * 40);
@@ -356,17 +377,24 @@ export function initPond(api) {
   let tDraft = null;
   const turtle = makeCarrier({
     svg, el: S('pTurtle'), sfx, cam, ring: S('pEntryRing'), lift: 64, radius: 30,
-    rest: () => [BUCKET[0], BUCKET[1] - 40], target: () => ENTRY, zoom: () => [ENTRY[0] + 30, ENTRY[1] - 60, 240],
-    onTap: () => say('按住<b>小烏龜</b>，拖到池邊發亮的圈圈放下。'),
+    rest: () => [BUCKET[0], BUCKET[1] - 40], target: () => ENTRY, zoom: () => [ENTRY[0] + 40, ENTRY[1] + 40, 300],
+    onTap: () => say('按住<b>小烏龜</b>，拖到池面上發亮的圈圈放下。'),
     async onDrop() {
       if (!tDraft) return;
-      S('pTurtle').style.display = 'none'; sfx.pop(); ripple(ENTRY[0], ENTRY[1] - 8, 22); burst('drop', ENTRY[0], ENTRY[1] - 8, 8);
       const t = { name: tDraft.name, wish: tDraft.wish, t: Date.now() };
       fs.turtles.push(t); fs.tDay = dayKey(); tDraft = null; save();
-      // 游一小段給你看，然後回到池子裡
-      const sw = makeSwimmer(); sw.x = ENTRY[0]; sw.y = ENTRY[1] - 16; sw.a = -1.2; sw.to = fs.turtles.length <= 3 ? [ROCK[0] - 20, ROCK[1] + 10] : randIn();
+      // 從水面上方輕輕放下 → 撲通入水（水花＋漣漪）→ 在水裡游起來
+      const el = S('pTurtle'), [ex, ey] = ENTRY;
+      await tween(reduce ? 1 : 260, (k) => el.setAttribute('transform', `translate(${ex} ${(ey + 10 * k * k).toFixed(1)}) scale(${(1 - .25 * k).toFixed(3)})`));
+      el.style.display = 'none'; el.setAttribute('transform', `translate(${ex} ${ey})`);
+      sfx.pop(); splash(ex, ey);
+      ripple(ex, ey, 20, 900); setTimeout(() => ripple(ex, ey, 30, 1100), 180); setTimeout(() => ripple(ex, ey, 42, 1300), 380);
+      // 游一小段給你看；前三隻游去石頭邊爬上去曬太陽
+      const toRock = fs.turtles.length <= 3;
+      const sw = makeSwimmer(); sw.x = ex; sw.y = ey; sw.a = -.6; sw.home = toRock; sw.to = toRock ? [ROCK[0] - 50, ROCK[1] + 10] : randIn();
+      sw.el.setAttribute('opacity', '0'); tween(500, (k) => sw.el.setAttribute('opacity', k.toFixed(2)));
       swimmers.push(sw);
-      await sleep(1800); cam?.reset();
+      await sleep(2200); cam?.reset();
       emit('text', ENTRY[0] + 30, ENTRY[1] - 70, { text: `${t.name}：${WISHES.find((w) => w[0] === t.wish)[1]}`, color: '#BFF0A8', life: 2 });
       if (fs.turtles.length <= 3) { sw.el.remove(); swimmers = swimmers.filter((x) => x !== sw); }
       paint();
@@ -391,7 +419,7 @@ export function initPond(api) {
       tDraft = { name: inp.value.trim().replace(/\s+/g, '') || inp.placeholder, wish };
       closeSheet(); S('pPeek').style.display = 'none'; S('pTurtle').style.display = ''; turtle.home();
       cam?.zoom(BUCKET[0] + 60, BUCKET[1] - 90, 260);
-      say(`「${esc(tDraft.name)}」從水桶裡探出頭。按住牠，拖到<b>池邊發亮的圈圈</b>放下。`);
+      say(`「${esc(tDraft.name)}」從水桶裡探出頭。按住牠，拖到<b>池面上發亮的圈圈</b>，輕輕放進水裡。`);
     });
   }
 
@@ -399,7 +427,7 @@ export function initPond(api) {
   let lDraft = null;
   const lamp = makeCarrier({
     svg, el: S('pLamp'), sfx, cam, ring: S('pLampRing'), lift: 64, radius: 30,
-    rest: () => [TRAY[0], TRAY[1] - 10], target: () => LAMP_IN, zoom: () => [LAMP_IN[0], LAMP_IN[1] - 50, 240],
+    rest: () => [TRAY[0], TRAY[1] - 10], target: () => LAMP_IN, zoom: () => [LAMP_IN[0], LAMP_IN[1] + 30, 300],
     onTap: () => say('按住<b>蓮花燈</b>，拖到池面發亮的圈圈放下。'),
     async onDrop() {
       if (!lDraft) return;
@@ -407,7 +435,7 @@ export function initPond(api) {
       const rec = { wish: lDraft.wish, who: lDraft.who, t: Date.now() };
       fs.lamps.push(rec); if (fs.lamps.length > 30) fs.lamps.shift(); fs.lDay = dayKey(); lDraft = null; save();
       const L = addLampFloat(0, [...LAMP_IN]);
-      const to = [POND.cx + (Math.random() - .5) * 160, POND.cy - 20 + (Math.random() - .5) * 60];
+      const to = [POND.cx - 40 + (Math.random() - .5) * 140, POND.cy + (Math.random() - .5) * 50];
       await tween(2400, (k) => { L.ox = LAMP_IN[0] + (to[0] - LAMP_IN[0]) * k; L.oy = LAMP_IN[1] + (to[1] - LAMP_IN[1]) * k; });
       burst('spark', L.ox, L.oy - 10, reduce ? 4 : 14);
       cam?.reset();

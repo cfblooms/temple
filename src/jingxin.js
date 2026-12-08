@@ -86,7 +86,7 @@ const svgOf = () => `
   </g>
   <!-- 你 -->
   <ellipse cx="${AV.x}" cy="${AV.base}" rx="58" ry="9" fill="url(#jxShadow)"/>
-  <ellipse cx="${AV.x}" cy="${AV.base - 4}" rx="52" ry="11" fill="#C8463A"/><ellipse cx="${AV.x}" cy="${AV.base - 7}" rx="44" ry="7" fill="#E0644E"/>
+  ${ART['./assets/jx/cushion.webp'] ? `<image href="${ART['./assets/jx/cushion.webp']}" x="${AV.x - 60}" y="${AV.base - 28}" width="120" height="32"/>` : `<ellipse cx="${AV.x}" cy="${AV.base - 4}" rx="52" ry="11" fill="#C8463A"/><ellipse cx="${AV.x}" cy="${AV.base - 7}" rx="44" ry="7" fill="#E0644E"/>`}
   <image id="jxMe" x="${AV.x - AV.w / 2}" y="${AV.base - AV.h}" width="${AV.w}" height="${AV.h}"/>
 
   <!-- ===== 抄經：大張紙 ===== -->

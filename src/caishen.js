@@ -8,6 +8,7 @@ import coinUrl from './assets/cai/coin.webp';
 import hongbaoUrl from './assets/cai/hongbao.webp';
 import jiaoFlat from './assets/jiao-flat.webp';
 import jiaoRound from './assets/jiao-round.webp';
+import { AV_W, AV_H } from './chars.js';
 import { tossJiao } from './jiaotoss.js';
 import { initCaiku } from './caiku.js';
 import { wallet, EARN } from './wallet.js';
@@ -58,28 +59,28 @@ export const CAI_SVG = (bg) => `
   <circle transform="translate(182 380) scale(1.38) translate(-182 -380)" id="cHaloC" cx="180" cy="300" r="58" fill="url(#cHalo)" opacity=".3" style="mix-blend-mode:screen"/>
   <rect transform="translate(182 380) scale(1.38) translate(-182 -380)" class="hit" data-cai="deity" role="button" tabindex="0" aria-label="向財神爺問安" x="148" y="255" width="66" height="95" rx="20" fill="transparent"/>
 
-  <!-- 財氣 -->
-  <g pointer-events="none">
+  <!-- 財氣（左邊柱子前；手機上畫面上緣會被裁一點、上面還有神明列和小按鈕，所以放在神像高度，不放左上角） -->
+  <g pointer-events="none" transform="translate(4 196) scale(.86)">
     <rect x="10" y="10" width="104" height="30" rx="15" fill="#3A1208" opacity=".7"/>
     <text x="24" y="31" font-family="Huninn, sans-serif" font-size="15" fill="#FFE08A">財氣 <tspan id="cWealth">0</tspan></text>
   </g>
 
   <!-- 聚寶盆（左前方） -->
-  <ellipse id="cBowlSh" cx="58" cy="594" rx="44" ry="7" fill="url(#cContact)"/>
-  <g id="cBowl" class="cai-bowl" data-cai="bowl"><image id="cBowlImg" href="${bowlUrl}" x="8" y="500" width="100" height="96" filter="url(#cLit)"/></g>
-  <text id="cCombo" x="58" y="492" text-anchor="middle" font-family="Huninn, sans-serif" font-size="16" font-weight="700" fill="#FFE08A" stroke="#5A1A08" stroke-width="3" paint-order="stroke" opacity="0" pointer-events="none"></text>
+  <ellipse id="cBowlSh" cx="44" cy="606" rx="34" ry="6" fill="url(#cContact)"/>
+  <g id="cBowl" class="cai-bowl" data-cai="bowl"><image id="cBowlImg" href="${bowlUrl}" x="5" y="533" width="78" height="75" filter="url(#cLit)"/></g>
+  <text id="cCombo" x="44" y="522" text-anchor="middle" font-family="Huninn, sans-serif" font-size="16" font-weight="700" fill="#FFE08A" stroke="#5A1A08" stroke-width="3" paint-order="stroke" opacity="0" pointer-events="none"></text>
 
   <!-- 大金元寶（右前方） -->
-  <ellipse cx="304" cy="586" rx="44" ry="7" fill="url(#cContact)"/>
+  <ellipse cx="317" cy="597" rx="34" ry="6" fill="url(#cContact)"/>
   <g id="cIngot" class="cai-ingot hit" data-cai="ingot" role="button" tabindex="0" aria-label="摸摸大金元寶">
-    <image href="${ingotUrl}" x="256" y="512" width="96" height="76" filter="url(#cLit)"/>
+    <image href="${ingotUrl}" x="280" y="540" width="74" height="58" filter="url(#cLit)"/>
   </g>
 
   <!-- 人偶 -->
   <image style="display:none" id="cAvatar" filter="url(#cLit)" x="117" y="396" width="130" height="142" preserveAspectRatio="xMidYMax meet"/>
 
   <!-- 金幣（下方，往聚寶盆甩） -->
-  <circle id="cAim" cx="58" cy="528" r="30" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="5 5" opacity="0" pointer-events="none"/>
+  <circle id="cAim" cx="44" cy="556" r="24" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="5 5" opacity="0" pointer-events="none"/>
   <g id="cCoin" class="cai-coin" data-cai="coin" role="button" tabindex="0" aria-label="拿金幣丟進聚寶盆">
     <circle cx="0" cy="0" r="24" fill="transparent"/>
     <image href="${coinUrl}" x="-14" y="-15" width="28" height="30"/>
@@ -111,17 +112,17 @@ export function initCaishen(api) {
   function rubDone() {
     const t = dayKey();
     ingot.classList.remove('glow'); void ingot.getBoundingClientRect(); ingot.classList.add('glow');
-    burst('spark', 304, 540, 24); sfx.chime(); sfx.buzz([10, 40, 10]);
+    burst('spark', 317, 565, 24); sfx.chime(); sfx.buzz([10, 40, 10]);
     if (cai.rubDay === t) { say('今天已經摸過元寶了，財氣滿滿。明天再來摸，連續天數會繼續累積。', 'god'); return; }
     const y = new Date(); y.setDate(y.getDate() - 1);
     cai.streak = cai.rubDay === dayKey(y) ? cai.streak + 1 : 1;
     cai.rubDay = t;
     const bonus = Math.min(cai.streak - 1, 6) * 10;
-    addWealth(88 + bonus, 304, 520);
-    wallet.earn(EARN.ingot, '摸財神元寶', 304, 490);
+    addWealth(88 + bonus, 317, 545);
+    wallet.earn(EARN.ingot, '摸財神元寶', 317, 515);
     say(`摸到金元寶了！今日財氣 +88${bonus ? `，連續 ${cai.streak} 天再加 ${bonus}` : ''}。${cai.streak >= 7 ? '連續一整週，財神爺都記住你了。' : '明天再來，連續天數越多，財氣越高。'}福氣幣 +${EARN.ingot}。`, 'god');
   }
-  ingot.addEventListener('pointerdown', (e) => { e.preventDefault(); ingot.setPointerCapture(e.pointerId); const p = pt(e); rub = { x: p.x, y: p.y, d: 0, last: 0 }; cam?.zoom(304, 520, 200); });
+  ingot.addEventListener('pointerdown', (e) => { e.preventDefault(); ingot.setPointerCapture(e.pointerId); const p = pt(e); rub = { x: p.x, y: p.y, d: 0, last: 0 }; cam?.zoom(317, 545, 200); });
   ingot.addEventListener('pointermove', (e) => {
     if (!rub) return;
     const p = pt(e); rub.d += Math.hypot(p.x - rub.x, p.y - rub.y); rub.x = p.x; rub.y = p.y;
@@ -142,13 +143,13 @@ export function initCaishen(api) {
 
   /* ----- 擲金幣進聚寶盆 ----- */
   const coin = S('cCoin'), aim = S('cAim');
-  const HOME = [200, 612], MOUTH = { x: 58, y: 530, r: 34 };
-  // 聚寶盆左右慢慢移動（中心 46～94），投中會連擊加倍
-  const BX = 70, BA = reduce ? 0 : 24, BP = 5200;
+  const HOME = [200, 612], MOUTH = { x: 44, y: 557, r: 28 };
+  // 聚寶盆左右慢慢移動（中心 44～88；縮小放低，才不會擋到旁邊跪著的香客），投中會連擊加倍
+  const BX = 66, BA = reduce ? 0 : 22, BP = 5200;
   let bowlT0 = performance.now(), bowlRaf = 0, combo = 0;
   const bowlX = (now = performance.now()) => BX + BA * Math.sin(((now - bowlT0) / BP) * Math.PI * 2);
   const moveBowl = (now) => {
-    const dx = bowlX(now) - 58; MOUTH.x = 58 + dx;
+    const dx = bowlX(now) - 44; MOUTH.x = 44 + dx;
     S('cBowlImg').setAttribute('transform', `translate(${dx.toFixed(1)} 0)`);
     S('cBowlSh').setAttribute('transform', `translate(${dx.toFixed(1)} 0)`);
     S('cAim').setAttribute('cx', MOUTH.x.toFixed(1)); S('cCombo').setAttribute('x', MOUTH.x.toFixed(1));
@@ -357,7 +358,8 @@ export function initCaishen(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日開運小事</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，理財投資請量力而為。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，理財投資請量力而為。</p>
+      <button class="btn gold" data-share="qian" data-hall="cai" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   /* ----- 補財庫（src/caiku.js） ----- */
@@ -371,7 +373,7 @@ export function initCaishen(api) {
 
   return {
     enter(char) {
-      const el = S('cAvatar'), h = 130 * char.scale, w = 120 * char.scale;
+      const el = S('cAvatar'), h = AV_H * char.scale, w = AV_W * char.scale;
       el.setAttribute('href', char.kneel); el.setAttribute('width', w); el.setAttribute('height', h);
       el.setAttribute('x', 182 - w / 2); el.setAttribute('y', 536 - h);
       paintWealth(); combo = 0; showCombo(); startBowl();

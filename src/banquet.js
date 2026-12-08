@@ -1,4 +1,4 @@
-// 廟口流水席辦桌：拜拜完的平安宴。一張紅圓桌坐十個人（你＋九位香客），總舖師從出菜口一道一道出菜，
+// 廟口流水席辦桌：拜拜完的平安宴。一張紅圓桌坐五個人（你＋四位香客，每位只露出一顆大頭），總舖師從出菜口一道一道出菜，
 // 你把菜端上桌（每道都有好彩頭），冷盤先上、甜湯最後；吃完舉杯「乾杯」，再把剩菜打包回家（菜尾），
 // 隔天回來就多一道「菜尾湯」。每天一桌，十二道菜慢慢收集成菜單。
 // 場景 360 × 645；SVG 裡的 id 都加 bz 前綴。
@@ -31,9 +31,13 @@ export const DISHES = [
 const CAIWEI = { id: 'caiwei', name: '菜尾湯', luck: '惜福，隔天更入味', kind: 'soup', c: '#B8783A', bonus: true };
 const MAINS = DISHES.filter((d) => !d.first && !d.last);
 const CHEER = ['好彩頭！', '讚啦！', '來來來，呷！', '總舖師好手藝！', '香喔～'];
-// 十個座位圍著圓桌後半圈（你坐正中間），人畫在桌子後面，桌面擋住下半身＝坐著
-const SEATS = Array.from({ length: 10 }, (_, i) => { const a = Math.PI * (.92 + i / 9 * 1.16); return [180 + Math.cos(a) * 150, 404 + Math.sin(a) * 74]; });
-const ME_SEAT = 5;
+// 五個座位排在圓桌後緣（你坐正中間）：每位只露出一顆大大的頭，脖子以下被桌面擋住＝坐在桌子後面。
+// [x, y]：y 是「頭頂往下 40」，說話泡泡、搶菜按鈕都以這點為準。
+const RIM = (x) => 376 + 40 * ((x - 180) / 150) ** 2; // 桌面後緣的 y（量自 table.webp 的透明邊）
+const HEAD_W = 72; // 一顆頭的寬（角色圖整張的寬）
+const NECK = 1.06; // 頭頂到肩膀上緣＝寬的 1.06 倍（角色圖脖子約在整張高度 45%）
+const SEATS = [76, 128, 180, 232, 284].map((x) => [x, Math.round(RIM(x) - HEAD_W * NECK + 40)]);
+const ME_SEAT = 2;
 // 同桌香客：上菜時會聊天，還會跟你搶第一口
 const CHAT = ['這道我小時候最愛吃！', '阿嬤以前也會煮這個', '總舖師今天手氣很好喔', '先幫我留一塊啦', '吃完這攤再去上香', '這個要配白飯才對味', '我等這道等好久了', '拍照拍照，先不要動！', '今年拜拜大家都平安', '吃飽才有力氣拜拜'];
 const GRAB = ['這道我要先夾！', '第一塊是我的！', '筷子準備好！', '讓我來讓我來～'];
@@ -76,7 +80,7 @@ const svgOf = () => `
     <radialGradient id="bzShadow"><stop offset="0" stop-color="#2A0E06" stop-opacity=".45"/><stop offset="1" stop-color="#2A0E06" stop-opacity="0"/></radialGradient>
   </defs>
   <image href="${bgUrl}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
-  <!-- 十個座位（桌子後面一圈，你在正中間） -->
+  <!-- 五個座位（桌子後緣一排大頭，你在正中間） -->
   <g id="bzGuests"></g>
   <!-- 紅圓桌 -->
   <ellipse cx="180" cy="640" rx="150" ry="10" fill="url(#bzShadow)"/>
@@ -84,7 +88,10 @@ const svgOf = () => `
   <!-- 出菜口 -->
   <g transform="translate(${TRAY[0]} ${TRAY[1]})">
     <ellipse cx="0" cy="6" rx="40" ry="7" fill="url(#bzShadow)"/>
-    <rect x="-38" y="-6" width="76" height="12" rx="3" fill="#C0C0C8" stroke="#8A8A92"/>
+    <!-- 不鏽鋼出菜台：上亮下暗的金屬漸層＋邊緣反光，不要平面灰條 -->
+    <defs><linearGradient id="bzTrayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F4F8"/><stop offset=".45" stop-color="#C9CAD2"/><stop offset="1" stop-color="#8E909A"/></linearGradient></defs>
+    <rect x="-38" y="-6" width="76" height="12" rx="4" fill="url(#bzTrayG)" stroke="#6E7079" stroke-width=".8"/>
+    <path d="M-34 -3.6h68" stroke="#FFF" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
   </g>
   <image href="${chefUrl}" x="${TRAY[0] - 34}" y="${TRAY[1] - 150}" width="68" height="137"/>
   <text x="${TRAY[0]}" y="${TRAY[1] - 154}" text-anchor="middle" class="bz-tag">總舖師出菜</text>
@@ -164,13 +171,17 @@ export function initBanquet(api) {
   }
   function paintGuests(show) {
     const mine = me();
-    const others = shuffle(chars.filter((c) => c.id !== mine.id), seeded('guest' + dayKey())).slice(0, 9);
+    const others = shuffle(chars.filter((c) => c.id !== mine.id), seeded('guest' + dayKey())).slice(0, SEATS.length - 1);
     guests = [...others.slice(0, ME_SEAT), mine, ...others.slice(ME_SEAT)];
     S('bzGuests').innerHTML = SEATS.map(([x, y], i) => {
-      const c = guests[i], k = c.scale || 1, w = 74 * k, h = 80 * k, isMe = i === ME_SEAT;
+      // 整張角色圖放大、頭頂對齊，脖子落在桌緣下面，身體全被桌面擋住，只看到一顆大頭
+      const c = guests[i], k = Math.min(1, c.scale || 1), w = HEAD_W * k, h = w * 2.1, isMe = i === ME_SEAT;
+      const top = -40 + HEAD_W * NECK * (1 - k); // 小朋友的頭小一點，肩膀一樣落在桌緣
+      const cut = -40 + HEAD_W * NECK - 4; // 桌緣以下裁掉（旁邊的座位桌面擋不到身體）
       return `<g class="bz-guest" id="bzG${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" style="${show ? '' : 'display:none'}">
-      <image href="${c.kneel}" x="${(-w / 2).toFixed(1)}" y="${(62 - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>
-      ${isMe ? `<text x="0" y="${(56 - h).toFixed(1)}" text-anchor="middle" class="bz-tag">你</text>` : ''}
+      <clipPath id="bzCut${i}"><rect x="${-w}" y="${(top - 10).toFixed(1)}" width="${2 * w}" height="${(cut - top + 10).toFixed(1)}"/></clipPath>
+      <image clip-path="url(#bzCut${i})" href="${c.kneel}" x="${(-w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMin meet"/>
+      ${isMe ? `<text x="0" y="${(top - 4).toFixed(1)}" text-anchor="middle" class="bz-tag">你</text>` : ''}
     </g>`;
     }).join('');
   }

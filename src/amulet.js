@@ -100,7 +100,8 @@ export function initAmulet({ svg, state, save, say, sfx, burst, emit, openSheet,
       tail = `<p class="amu-msg"><b>十二種平安符全部集滿了！</b>媽祖保佑你樣樣平安，福氣 +${ALL_FU}。</p>`;
     }
     book(`<div class="amu-new" style="--c:${a.color}"><span class="amu-bag big"><i>${a.name}</i></span>
-      <p><b>${first ? '新的平安符！' : '又求到一個'}「${esc(a.name)}」</b><br>${a.note}${first ? `<br>福氣 +${NEW_FU}` : ''}</p></div>${tail}`);
+      <p><b>${first ? '新的平安符！' : '又求到一個'}「${esc(a.name)}」</b><br>${a.note}${first ? `<br>福氣 +${NEW_FU}` : ''}</p></div>${tail}
+      <button class="btn gold" data-share="amulet" data-id="${a.id}">存成平安符圖・分享給朋友</button>`);
     say(`過爐完成，「${esc(a.name)}」平安符收進收集冊了。${a.note}`, 'god');
   }
 

@@ -10,6 +10,7 @@ import jiaoFlat from './assets/jiao-flat.webp';
 import jiaoRound from './assets/jiao-round.webp';
 import { tossJiao } from './jiaotoss.js';
 import { wallet } from './wallet.js';
+import { AV_W, AV_H } from './chars.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -95,7 +96,7 @@ export const YUE_SVG = (bg) => `
 </svg>`;
 
 export function initYuelao(api) {
-  const { $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, chars, me } = api;
+  const { $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, chars, me, cam } = api;
   const host = $('#yueHost');
   host.innerHTML = YUE_SVG(bgUrl);
   const svg = host.querySelector('svg');
@@ -156,9 +157,9 @@ export function initYuelao(api) {
         run++; paint();
         if (run < 3) { sfx.chime(); out.insertAdjacentHTML('beforeend', `<p><b>聖筊！</b>第 ${run} 個了，再擲一次。</p>`); return; }
         yue.thread = { date: dayKey() }; save(); sfx.chime(); sfx.buzz([20, 60, 20]);
-        out.insertAdjacentHTML('beforeend', '<p><b>三個聖筊！</b>月老答應了，給你一個紅線香火袋。接下來把紅線綁到月老的姻緣簿上。</p>');
-        btn.textContent = '收下，去綁紅線'; btn.className = 'btn gold';
-        btn.onclick = () => { closeSheet(); burst('heart', 180, 300, reduce ? 4 : 14); hintTie(); };
+        out.insertAdjacentHTML('beforeend', '<p><b>三個聖筊！</b>月老答應了，給你一個紅線香火袋。很多廟的習慣是先把紅線拿到香爐上<b>順時針過爐三圈</b>，再收在身上（常見說法是放錢包，不綁手上）。</p>');
+        btn.textContent = '收下，拿去過爐'; btn.className = 'btn gold';
+        btn.onclick = () => { closeSheet(); passBurner(); };
         tries.textContent = '';
         return;
       }
@@ -167,6 +168,31 @@ export function initYuelao(api) {
       out.insertAdjacentHTML('beforeend', `<p><b>陰筊</b>，月老覺得還差一點。${yue.askTries < 3 ? '深呼吸，重新稟報一次，再從頭擲。' : ''}</p>`);
     });
   }
+
+  // 紅線過爐：香火袋在香爐上方順時針繞三圈，沾香火
+  const BURNER = [184, 392]; // 月老閣香爐（正殿 378 + burnerDy 14）
+  function passBurner() {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    g.setAttribute('href', pouchUrl); g.setAttribute('width', '34'); g.setAttribute('height', '34'); g.setAttribute('x', '-17'); g.setAttribute('y', '-17');
+    g.setAttribute('pointer-events', 'none');
+    svg.appendChild(g);
+    cam?.zoom?.(BURNER[0], BURNER[1] + 10, 220);
+    sfx.chime();
+    say('把紅線香火袋拿到香爐上，<b>順時針過爐三圈</b>，沾沾香火…', 'god');
+    const t0 = performance.now(), ms = reduce ? 600 : 3000;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms), ang = k * Math.PI * 6; // 右 → 前 → 左 → 後，從上面看是順時針
+      const x = BURNER[0] + Math.cos(ang) * 30, y = BURNER[1] - 32 + Math.sin(ang) * 8;
+      g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.sin(ang) * 10).toFixed(1)})`);
+      if (Math.random() < .25) emit('smoke', BURNER[0] + (Math.random() - .5) * 20, BURNER[1] - 10);
+      if (k < 1) { requestAnimationFrame(step); return; }
+      g.remove(); cam?.reset?.(600);
+      burst('heart', 180, 300, reduce ? 4 : 14); sfx.chime();
+      setTimeout(() => { say('過爐完成，紅線收好了。接下來把紅線綁到月老手上的<b>姻緣簿</b>：按住你的手（或左下角的紅線軸）拉過去。', 'god'); hintTieGlow(); }, 300);
+    };
+    requestAnimationFrame(step);
+  }
+  const hintTieGlow = () => { S('yTarget')?.setAttribute('opacity', '.9'); setTimeout(() => S('yTarget')?.setAttribute('opacity', '0'), 1600); };
 
   /* ----- 綁紅線：從人偶的手拉到姻緣簿 ----- */
   const thread = S('yThread'), glow = S('yThreadGlow'), target = S('yTarget');
@@ -183,6 +209,7 @@ export function initYuelao(api) {
     e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
     pull = { el: e.currentTarget }; target.setAttribute('opacity', '.9');
     const p = pt(e); thread.setAttribute('d', curve(p.x, p.y)); sfx.pop();
+    cam?.zoom(BOOK[0] - 10, 410, 270); // 拉近到「手到姻緣簿」那一段，線頭和書都在畫面裡
   };
   const movePull = (e) => {
     if (!pull) return;
@@ -193,13 +220,13 @@ export function initYuelao(api) {
     if (!pull) return;
     pull = null; target.setAttribute('opacity', '0');
     const p = pt(e);
-    if (Math.hypot(p.x - BOOK[0], p.y - 40 - BOOK[1]) < 46) tieDone();
-    else { thread.setAttribute('d', ''); say('紅線沒有搭到姻緣簿，再拉一次，拉到月老手上的書再放開。'); }
+    if (Math.hypot(p.x - BOOK[0], p.y - 40 - BOOK[1]) < 46) { tieDone(); cam?.reset(2200); }
+    else { thread.setAttribute('d', ''); cam?.reset(300); say('紅線沒有搭到姻緣簿，再拉一次，拉到月老手上的書再放開。'); }
   };
   for (const id of ['yAvatar', 'ySpool']) {
     const el = S(id);
     el.addEventListener('pointerdown', startPull); el.addEventListener('pointermove', movePull);
-    el.addEventListener('pointerup', endPull); el.addEventListener('pointercancel', () => { pull = null; thread.setAttribute('d', ''); target.setAttribute('opacity', '0'); });
+    el.addEventListener('pointerup', endPull); el.addEventListener('pointercancel', () => { pull = null; thread.setAttribute('d', ''); target.setAttribute('opacity', '0'); cam?.reset(300); });
   }
   function tieDone() {
     yue.tieDay = dayKey(); save();
@@ -336,7 +363,8 @@ export function initYuelao(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日戀愛小練習</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，感情的事還是要靠兩個人好好溝通。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，感情的事還是要靠兩個人好好溝通。</p>
+      <button class="btn gold" data-share="qian" data-hall="yue" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const ACTS = { thread: () => (!yue.thread || yue.tieDay === dayKey() ? openAsk() : hintTie()), ask: openAsk, tie: hintTie, plaque: openPlaque, candy: offerCandy, qian: openQian, match: openMatch };
@@ -346,7 +374,7 @@ export function initYuelao(api) {
 
   return {
     enter(char) {
-      const el = S('yAvatar'), h = 130 * char.scale, w = 120 * char.scale;
+      const el = S('yAvatar'), h = AV_H * char.scale, w = AV_W * char.scale;
       el.setAttribute('href', char.kneel); el.setAttribute('width', w); el.setAttribute('height', h);
       el.setAttribute('x', 182 - w / 2); el.setAttribute('y', 593 - h);
       hands = [182, 593 - h * 0.52];

@@ -10,6 +10,7 @@ import { makeCarrier } from './carry.js';
 import { muyuSVG, strikeMuyu, makeChant, MUYU_TOP } from './muyu.js';
 import { lunarOf } from './fest/core.js';
 import lighterUrl from './assets/lighter.webp';
+import burnerUrl from './assets/burner.webp';
 
 // 美術：有 Gemini 圖就用圖（src/assets/fh/*.webp），沒有先用向量畫
 const ART = import.meta.glob('./assets/fh/*.webp', { eager: true, import: 'default' });
@@ -90,28 +91,42 @@ export function nextWindow(F, from = new Date()) {
 }
 const rangeText = (F, w) => { const end = addDays(w.start, F.days - 1), L = lun(w.start), L2 = lun(end); return `國曆 ${md(w.start)}～${md(end)}（農曆${L ? `${LM[L.mon - 1]}月${LD(L.day)}` : ''}～${L2 ? LD(L2.day) : ''}）`; };
 
-/* ---------- 每天的頁面：一頁最多 3 行 × 13 字 ---------- */
+/* ---------- 每天的頁面：一頁最多 32 字（經本左右兩頁，各 4 行 × 4 字直書） ---------- */
 const PUNCT = /[，。、；：！？]/;
+const PAGE_MAX = 32;
 function pagesOf(F, i) {
   const out = [];
   for (const v of F.day(i)) {
-    // 太長就在句號切開
-    const parts = v.s.length > 39 ? v.s.split(/(?<=。)/).filter(Boolean) : [v.s];
+    // 太長就在句號、逗號切開，還是太長就硬切
+    const parts = v.s.length > PAGE_MAX ? v.s.split(/(?<=[。，])/).filter(Boolean) : [v.s];
     let buf = '';
-    for (const p of parts) { if ((buf + p).length > 39 && buf) { out.push({ ...v, s: buf }); buf = ''; } buf += p; }
-    if (buf) out.push({ ...v, s: buf });
+    const flush = () => { if (buf) out.push({ ...v, s: buf }); buf = ''; };
+    for (let p of parts) {
+      if ((buf + p).length > PAGE_MAX) flush();
+      while (p.length > PAGE_MAX) { out.push({ ...v, s: p.slice(0, PAGE_MAX) }); p = p.slice(PAGE_MAX); }
+      buf += p;
+    }
+    flush();
   }
   return out;
 }
 const taps = (s) => [...s].filter((c) => !PUNCT.test(c)).length;
 
 /* ---------- 場景 ---------- */
-const AV = { x: 128, base: 632, w: 132, h: 142 };
-const MUYU = [276, 618], MUYU_S = .58;
-const BOOK = { x: 52, y: 380, w: 256, h: 92 };
-const ALTAR_Y = 330, LAMP_AT = [180, ALTAR_Y + 2], LAMP_REST = [44, 560], OIL_REST = [44, 560], LIGHTER_REST = [44, 590];
+// 位置都對齊背景圖（src/assets/fh/bg.webp）：供桌桌面 y≈350、經本兩頁 x 103–260 / y 405–480、紅拜墊中心 (180, 585)
+const AV = { x: 180, base: 606, w: 112, h: 121 }; // 跪在背景的紅拜墊上；頭頂剛好在經本下緣，不擋字
+const MUYU = [286, 622], MUYU_S = .52;
+const BOOK = { x: 103, y: 405, w: 157, h: 75 };
+// 經本：直書，右頁先、由右往左一行一行；每行 4 字、每頁 4 行（一頁最多 32 字，見 pagesOf）
+const BK = { rows: 4, cols: 4, ch: 14, cw: 15.5, top: 415, pages: [[186, 253], [111, 177]] };
+function charXY(i) {
+  const per = BK.rows * BK.cols, pg = BK.pages[Math.min(1, Math.floor(i / per))], j = i % per;
+  const col = Math.floor(j / BK.rows), row = j % BK.rows;
+  return [pg[1] - BK.cw * (col + .5), BK.top + BK.ch * row + BK.ch * .5];
+}
+const ALTAR_Y = 348, LAMP_AT = [180, ALTAR_Y + 2], LAMP_REST = [44, 560], OIL_REST = [44, 560], LIGHTER_REST = [44, 590];
 const WICK = [180, ALTAR_Y - 64];
-const STAR_XY = [[112, 134], [136, 124], [160, 130], [180, 144], [206, 150], [234, 142], [258, 124], [222, 166], [196, 168]];
+const STAR_XY = [[112, 150], [136, 140], [160, 146], [180, 160], [206, 166], [234, 158], [258, 140], [222, 178], [196, 180]];
 
 const lampSVG = () => art('doudeng')
   ? `<image href="${art('doudeng')}" x="-42" y="-92" width="84" height="96"/>`
@@ -136,6 +151,25 @@ const oilSVG = () => art('oil')
     <ellipse cx="0" cy="-24" rx="17" ry="4" fill="#E8B83A"/>
     <path d="M-8 -12h16" stroke="#C8302A" stroke-width="2"/>`;
 
+// 牌位：上面雲頭、中間漆面（紅＝消災祿位、金＝超薦蓮位）、下面蓮花座。有 Gemini 圖（fh/tablet-red.webp、fh/tablet-gold.webp）就用圖
+const TAB = { w: 60, top: 128, h: 158 };
+function tabletSVG(id, x, kind, head, headId = '') {
+  const red = kind === 'red', img = art(red ? 'tablet-red' : 'tablet-gold');
+  const body = img
+    ? `<image href="${img}" x="0" y="0" width="${TAB.w}" height="${TAB.h}" preserveAspectRatio="xMidYMax meet"/>`
+    : `<path d="M4 26q0 -24 26 -24t26 24z" fill="url(#fhGold)"/>
+      <path d="M12 22q4 -12 18 -12t18 12" fill="none" stroke="#FFF1B8" stroke-width="1" opacity=".7"/>
+      <rect x="6" y="22" width="48" height="114" rx="3" fill="url(#${red ? 'fhLacquer' : 'fhLacquerGold'})" stroke="url(#fhGold)" stroke-width="2"/>
+      <rect x="10" y="40" width="40" height="92" rx="2" fill="none" stroke="${red ? '#F2C66A' : '#9A6A1E'}" stroke-width=".8" opacity=".75"/>
+      <path d="M2 136h56l-4 8h-48z" fill="url(#fhGold)"/>
+      <rect x="-1" y="144" width="62" height="11" rx="2" fill="url(#fhGold)"/>
+      <path d="M2 148.5h56" stroke="#8A5418" stroke-width=".8" opacity=".6"/>
+      <path d="M14 136q16 -8 32 0" fill="none" stroke="#FFF1B8" stroke-width=".8" opacity=".6"/>`;
+  return `<g id="${id}" transform="translate(${x} ${TAB.top})" filter="url(#fhDrop)">${body}
+    <text x="30" y="34" text-anchor="middle" class="fh-board-h${red ? '' : ' dark'}"${headId ? ` id="${headId}"` : ''}>${head}</text>
+    <g id="${id === 'fhBoardL' ? 'fhNamesL' : 'fhNamesR'}" class="fh-names${red ? '' : ' dark'}"></g></g>`;
+}
+
 const svgOf = () => `
 <svg viewBox="0 0 360 645" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="法會壇" class="stall-svg fh-svg" tabindex="-1">
   <defs>
@@ -143,6 +177,13 @@ const svgOf = () => `
     <radialGradient id="fhHalo"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".95"/><stop offset=".6" stop-color="#FFC860" stop-opacity=".35"/><stop offset="1" stop-color="#FFC860" stop-opacity="0"/></radialGradient>
     <radialGradient id="fhStarGlow"><stop offset="0" stop-color="#FFF4C0"/><stop offset=".4" stop-color="#FFD86A" stop-opacity=".7"/><stop offset="1" stop-color="#FFD86A" stop-opacity="0"/></radialGradient>
     <radialGradient id="fhShadow"><stop offset="0" stop-color="#2A0E06" stop-opacity=".5"/><stop offset="1" stop-color="#2A0E06" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fhGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset=".45" stop-color="#E2A93E"/><stop offset="1" stop-color="#A86A1E"/></linearGradient>
+    <linearGradient id="fhLacquer" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E1C16"/><stop offset=".45" stop-color="#C9342A"/><stop offset="1" stop-color="#8A1A14"/></linearGradient>
+    <linearGradient id="fhLacquerGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D9A845"/><stop offset=".45" stop-color="#F8DE8C"/><stop offset="1" stop-color="#CF9A38"/></linearGradient>
+    <linearGradient id="fhNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E4688"/><stop offset="1" stop-color="#18264E"/></linearGradient>
+    <linearGradient id="fhPillOn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4574A"/><stop offset="1" stop-color="#B42A22"/></linearGradient>
+    <linearGradient id="fhPillOff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBF2"/><stop offset="1" stop-color="#F6E6C6"/></linearGradient>
+    <filter id="fhDrop" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3A0E06" flood-opacity=".45"/></filter>
     <radialGradient id="fhFlame" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".5" stop-color="#FFB840"/><stop offset="1" stop-color="#FF6A20" stop-opacity="0"/></radialGradient>
   </defs>
   ${art('bg') ? `<image href="${art('bg')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : `
@@ -152,32 +193,30 @@ const svgOf = () => `
   <g opacity=".22" stroke="#2A0E06">${Array.from({ length: 7 }, (_, i) => `<path d="M0 ${500 + i * 22}h360"/>`).join('')}</g>
   <g id="fhHangings">${[60, 120, 240, 300].map((x) => `<g transform="translate(${x} 80)"><path d="M0 0v12" stroke="#7A1A10"/><ellipse cx="0" cy="24" rx="10" ry="13" fill="#E8402A"/><path d="M-10 24h20" stroke="#FFD86A" stroke-width="1.2"/><path d="M0 37v8" stroke="#FFD86A" stroke-width="1.6"/></g>`).join('')}</g>`}
   <!-- 法會分頁 -->
-  <g id="fhTabs"></g>
-  <!-- 中間：佛號牌（水懺、梁皇）或斗姆元君＋北斗九皇（禮斗） -->
-  <circle cx="180" cy="232" r="92" fill="url(#fhHalo)"/>
-  <g id="fhBuddha">
-    <path d="M150 312q30 -18 60 0q-30 12 -60 0z" fill="#F3A6B8"/><path d="M158 310q22 -26 44 0" fill="#F7C6D2" stroke="#E07A98" stroke-width="1"/>
-    <rect x="160" y="150" width="40" height="156" rx="6" fill="#B8322A" stroke="#E0A440" stroke-width="3"/>
-    <text id="fhPlaque" x="180" y="229" text-anchor="middle" class="fh-plaque" writing-mode="tb">南無本師釋迦牟尼佛</text>
+  <g id="fhTabs" filter="url(#fhDrop)"></g>
+  <!-- 中間神龕裡：佛號牌（水懺、梁皇）或斗姆元君＋北斗九皇（禮斗） -->
+  <g id="fhBuddha" filter="url(#fhDrop)">
+    <path d="M161 266h38l-3 -6h-32z" fill="url(#fhGold)"/>
+    <rect x="163" y="186" width="34" height="76" rx="4" fill="url(#fhLacquer)" stroke="url(#fhGold)" stroke-width="2"/>
+    <rect x="166.5" y="189.5" width="27" height="69" rx="2" fill="none" stroke="#F2C66A" stroke-width=".7" opacity=".8"/>
+    <text x="187" y="194" class="fh-plaque" writing-mode="tb">南無本師</text>
+    <text x="173" y="193" class="fh-plaque" writing-mode="tb">釋迦牟尼佛</text>
   </g>
   <g id="fhDou" style="display:none">
-    <path id="fhDipper" d="${STAR_XY.slice(0, 7).map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')}" stroke="#FFE9A8" stroke-width="1" stroke-dasharray="2 3" fill="none" opacity=".5"/>
-    <g id="fhStars">${STAR_XY.map(([x, y], i) => `<g class="fh-star" data-i="${i}" transform="translate(${x} ${y})"><circle r="11" fill="url(#fhStarGlow)" opacity="0" class="glow"/><path d="M0 -5l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#8A7A6A" class="core"/></g>`).join('')}</g>
-    <rect x="160" y="178" width="40" height="84" rx="6" fill="#2A3E7A" stroke="#E0A440" stroke-width="3"/>
-    <text x="180" y="220" text-anchor="middle" class="fh-plaque" writing-mode="tb">斗姆元君</text>
+    <path id="fhDipper" d="${STAR_XY.slice(0, 7).map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')}" stroke="#FFE9A8" stroke-width="1" stroke-dasharray="2 3" fill="none" opacity=".55"/>
+    <g id="fhStars">${STAR_XY.map(([x, y], i) => `<g class="fh-star" data-i="${i}" transform="translate(${x} ${y})"><circle r="11" fill="url(#fhStarGlow)" opacity="0" class="glow"/><path d="M0 -5l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#FFF1C8" stroke="#7A4A1A" stroke-width=".6" opacity=".55" class="core"/></g>`).join('')}</g>
+    <g filter="url(#fhDrop)"><path d="M161 266h38l-3 -6h-32z" fill="url(#fhGold)"/>
+    <rect x="163" y="196" width="34" height="66" rx="4" fill="url(#fhNight)" stroke="url(#fhGold)" stroke-width="2"/>
+    <text x="180" y="204" class="fh-plaque" writing-mode="tb" text-anchor="start">斗姆元君</text></g>
   </g>
-  <!-- 牌位：左紅（消災祿位）右黃（超薦蓮位） -->
-  <g id="fhBoardL" transform="translate(28 132)"><rect width="72" height="190" rx="6" fill="#C8302A" stroke="#E0A440" stroke-width="2.4"/><path d="M-4 0h80l-6 -10h-68z" fill="#E0A440"/>
-    <text x="36" y="18" text-anchor="middle" class="fh-board-h" id="fhBoardLH">消災祿位</text><g id="fhNamesL" class="fh-names"></g></g>
-  <g id="fhBoardR" transform="translate(260 132)"><rect width="72" height="190" rx="6" fill="#F2D27A" stroke="#B88A2A" stroke-width="2.4"/><path d="M-4 0h80l-6 -10h-68z" fill="#B88A2A"/>
-    <text x="36" y="18" text-anchor="middle" class="fh-board-h dark">超薦蓮位</text><g id="fhNamesR" class="fh-names dark"></g></g>
-  <!-- 供桌 -->
-  <path d="M40 ${ALTAR_Y}h280l10 48h-300z" fill="#E8B83A"/><path d="M40 ${ALTAR_Y}h280v10h-280z" fill="#C8302A"/>
-  <path d="M120 ${ALTAR_Y + 10}l-6 38M240 ${ALTAR_Y + 10}l6 38" stroke="#B88A2A" stroke-width="2"/>
-  <g id="fhCandles">${[86, 274].map((x) => `<g transform="translate(${x} ${ALTAR_Y + 2})"><rect x="-5" y="-30" width="10" height="30" rx="2" fill="#E0402A"/><ellipse cx="0" cy="-36" rx="4" ry="7" fill="url(#fhFlame)" class="fh-flicker"/></g>`).join('')}</g>
-  <g id="fhFlowers">${[120, 240].map((x) => `<g transform="translate(${x} ${ALTAR_Y + 2})"><path d="M-6 0h12l-2 -14h-8z" fill="#3E9E86"/><circle cx="-5" cy="-20" r="5" fill="#FFB0C0"/><circle cx="5" cy="-22" r="5" fill="#FFE08A"/><circle cx="0" cy="-28" r="5" fill="#FF8A9A"/></g>`).join('')}</g>
-  <g id="fhBurner" transform="translate(180 ${ALTAR_Y + 4})"><path d="M-24 -4q0 -18 24 -18t24 18z" fill="#B8862A"/><rect x="-26" y="-6" width="52" height="6" rx="2" fill="#8A5A1E"/>
-    <path d="M-6 -22l-2 -22M0 -22v-24M6 -22l2 -22" stroke="#B0603A" stroke-width="1.6"/><circle cx="-8" cy="-44" r="1.6" fill="#FF7A3A"/><circle cx="0" cy="-46" r="1.6" fill="#FF7A3A"/><circle cx="8" cy="-44" r="1.6" fill="#FF7A3A"/></g>
+  <!-- 牌位：左紅（消災祿位）右金（超薦蓮位），疊在背景兩塊小牌位上 -->
+  ${tabletSVG('fhBoardL', 64, 'red', '消災祿位', 'fhBoardLH')}
+  ${tabletSVG('fhBoardR', 236, 'gold', '超薦蓮位')}
+  <!-- 供桌上的香爐（背景只有燭台和花） -->
+  <g id="fhBurner" transform="translate(180 ${ALTAR_Y + 2})">
+    <path d="M-7 -30l-3 -26M0 -30v-30M7 -30l3 -26" stroke="#B0603A" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="-10" cy="-56" r="1.7" fill="#FF7A3A"/><circle cx="0" cy="-60" r="1.7" fill="#FF7A3A"/><circle cx="10" cy="-56" r="1.7" fill="#FF7A3A"/>
+    <image href="${burnerUrl}" x="-30" y="-40" width="60" height="44"/></g>
   <rect id="fhLampRing" x="${LAMP_AT[0] - 40}" y="${LAMP_AT[1] - 96}" width="80" height="100" rx="10" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
   <g id="fhLampSpot" style="display:none"><ellipse cx="${LAMP_AT[0]}" cy="${LAMP_AT[1]}" rx="36" ry="7" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3"/><text x="${LAMP_AT[0]}" y="${LAMP_AT[1] - 14}" text-anchor="middle" class="xr-tag">安斗處</text></g>
   <!-- 斗燈 -->
@@ -187,25 +226,19 @@ const svgOf = () => `
   <g id="fhOil" class="stall-prop" role="button" tabindex="0" aria-label="油壺，拿到斗燈上添油" style="display:none">${oilSVG()}</g>
   <g id="fhLighter" class="stall-prop" role="button" tabindex="0" aria-label="打火機，拿到斗燈的燈芯點火" style="display:none"><image href="${lighterUrl}" x="-24" y="-48" width="48" height="48"/></g>
   <rect id="fhWickRing" x="${WICK[0] - 22}" y="${WICK[1] - 22}" width="44" height="44" rx="22" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
-  <!-- 經本 -->
-  <g id="fhBook">
-    <path d="M${BOOK.x - 6} ${BOOK.y + BOOK.h + 6}l14 18h${BOOK.w - 16}l14 -18z" fill="#6A3A1E"/>
-    <rect x="${BOOK.x}" y="${BOOK.y}" width="${BOOK.w}" height="${BOOK.h}" rx="4" fill="#FFF6E2" stroke="#C8A070" stroke-width="2"/>
-    <path d="M${BOOK.x + BOOK.w / 2} ${BOOK.y}v${BOOK.h}" stroke="#E8D4B0" stroke-width="1.4"/>
-    <text id="fhPageT" x="180" y="${BOOK.y - 6}" text-anchor="middle" class="xr-tag fh-page-t"></text>
-    <g id="fhText"></g>
-  </g>
-  <text id="fhProg" x="246" y="506" text-anchor="middle" class="xr-tag"></text>
+  <!-- 經本：字直接寫在背景那本攤開的經書上 -->
+  <g id="fhBook"><g id="fhText"></g></g>
+  <!-- 經本上方的小牌子：平常寫進度，誦經時寫這一頁的標題 -->
+  <g id="fhPill" transform="translate(180 388)"><rect id="fhPillBg" x="-60" y="-11" width="120" height="22" rx="11"/><text id="fhPillT" y="4.5" text-anchor="middle" class="fh-pill-t"></text></g>
   <!-- 一起拜的信眾（共修期間） -->
   <g id="fhCrowd"></g>
   <!-- 你 -->
-  <ellipse cx="${AV.x}" cy="${AV.base}" rx="56" ry="8" fill="url(#fhShadow)"/>
-  <path d="M${AV.x - 46} ${AV.base + 2}q46 -16 92 0q-46 12 -92 0z" fill="#C8302A"/>
+  <ellipse cx="${AV.x}" cy="${AV.base - 2}" rx="44" ry="6" fill="url(#fhShadow)"/>
   <image id="fhMe" x="${AV.x - AV.w / 2}" y="${AV.base - AV.h}" width="${AV.w}" height="${AV.h}"/>
   <!-- 木魚 -->
   ${muyuSVG('fhMuyu', { x: MUYU[0], y: MUYU[1], s: MUYU_S })}
   <circle id="fhBeat" cx="${MUYU[0]}" cy="${MUYU[1] - 46 * MUYU_S}" r="40" fill="none" stroke="#FFE08A" stroke-width="2" opacity="0" pointer-events="none"/>
-  <text id="fhTapHint" x="${MUYU[0] - 6}" y="528" text-anchor="middle" class="xr-tag" opacity="0">點下半部敲木魚</text>
+  <text id="fhTapHint" x="${MUYU[0] - 4}" y="${MUYU[1] - 64}" text-anchor="middle" class="xr-tag" opacity="0">點下半部敲木魚</text>
   <rect id="fhZone" class="muyu-zone" x="0" y="480" width="360" height="165" fill="transparent" style="display:none"/>
 </svg>`;
 
@@ -229,26 +262,28 @@ export function initFahui(api) {
     el.setAttribute('width', w); el.setAttribute('height', h); el.setAttribute('x', AV.x - w / 2); el.setAttribute('y', AV.base - h);
   }
   function paintTabs() {
-    const n = FAHUI.length, gap = 6, w = Math.min(96, (330 - gap * (n - 1)) / n), x0 = 180 - (n * w + (n - 1) * gap) / 2;
+    const n = FAHUI.length, gap = 6, w = Math.min(92, (320 - gap * (n - 1)) / n), x0 = 180 - (n * w + (n - 1) * gap) / 2;
     S('fhTabs').innerHTML = FAHUI.map((x, i) => {
       const on = x.id === fh.cur, r = fh.reg[x.id], wa = windowAt(x);
-      return `<g class="fh-tab${on ? ' on' : ''}" data-fh="${x.id}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${x.name}" transform="translate(${x0 + i * (w + gap)} 92)">
-        <rect width="${w}" height="26" rx="13" fill="${on ? '#E0544A' : '#FFF4E0'}" stroke="${on ? '#FFD86A' : '#C8A070'}" stroke-width="1.6"/>
-        <text x="${w / 2}" y="17.5" text-anchor="middle" class="fh-tab-t${on ? ' on' : ''}">${x.name}</text>
-        ${wa || (r && r.last !== dayKey() && r.mode !== 'wait') ? `<circle cx="${w - 6}" cy="4" r="4.5" fill="${wa ? '#FFD86A' : '#3E9E86'}" stroke="#7A1A10" stroke-width="1"/>` : ''}
+      return `<g class="fh-tab${on ? ' on' : ''}" data-fh="${x.id}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${x.name}" transform="translate(${x0 + i * (w + gap)} 100)">
+        <rect width="${w}" height="24" rx="12" fill="url(#${on ? 'fhPillOn' : 'fhPillOff'})" stroke="${on ? '#F6D27A' : '#D9B676'}" stroke-width="${on ? 1.6 : 1}"/>
+        <rect x="2.5" y="2.5" width="${w - 5}" height="19" rx="9.5" fill="none" stroke="${on ? '#FFE7A6' : '#FFFFFF'}" stroke-width=".7" opacity="${on ? .55 : .9}"/>
+        <text x="${w / 2}" y="16.2" text-anchor="middle" class="fh-tab-t${on ? ' on' : ''}">${x.name}</text>
+        ${wa || (r && r.last !== dayKey() && r.mode !== 'wait') ? `<circle cx="${w - 5}" cy="3" r="4" fill="${wa ? '#FFC93A' : '#3E9E86'}" stroke="#FFF8E8" stroke-width="1.4"/>` : ''}
       </g>`;
     }).join('');
   }
   // 牌位上直書名字，一欄一個人
   function namesCol(list, dark) {
-    if (!list.length) return `<text x="36" y="104" text-anchor="middle" class="fh-empty${dark ? ' dark' : ''}" writing-mode="tb">尚未登記</text>`;
-    const n = Math.min(list.length, 4), cw = 64 / n;
-    const shown = list.slice(0, 4);
+    // 牌位漆面裡面那一格：x 10–50、y 42–130
+    if (!list.length) return `<text x="30" y="58" class="fh-empty${dark ? ' dark' : ''}" writing-mode="tb">尚未登記</text>`;
+    const n = Math.min(list.length, 3), cw = 40 / n;
+    const shown = list.slice(0, 3);
     return shown.map((p, i) => {
-      const x = 68 - cw * (i + .5), nm = p.name.slice(0, 6);
-      const fs = Math.min(15, Math.floor(150 / Math.max(3, nm.length + 2)), cw - 2);
-      return `<text x="${x.toFixed(1)}" y="30" text-anchor="start" writing-mode="tb" class="fh-name" font-size="${fs}">${esc(nm)}${p.kind === 'cj' ? '' : ''}</text>`;
-    }).join('') + (list.length > 4 ? `<text x="36" y="184" text-anchor="middle" class="fh-more">等 ${list.length} 位</text>` : '');
+      const x = 50 - cw * (i + .5), nm = p.name.slice(0, 6);
+      const fs = Math.min(13, Math.floor(84 / Math.max(3, nm.length)), cw - 1.5);
+      return `<text x="${x.toFixed(1)}" y="44" writing-mode="tb" class="fh-name" font-size="${fs}">${esc(nm)}</text>`;
+    }).join('') + (list.length > 3 ? `<text x="30" y="131" text-anchor="middle" class="fh-more">等 ${list.length} 位</text>` : '');
   }
   function paintBoards() {
     const f = F(), r = reg(), list = r ? r.names : [];
@@ -286,32 +321,40 @@ export function initFahui(api) {
     const pool = chars.filter((c) => c.id !== state.char && c.kneel);
     const seed = [...dayKey()].reduce((a, c) => a + c.charCodeAt(0), 0);
     const picks = [0, 1, 2].map((i) => pool[(seed + i * 5) % pool.length]);
-    const spots = [[44, 500, .42], [318, 500, .42], [250, 492, .36]];
+    const spots = [[42, 606, .4], [326, 566, .34], [40, 528, .3]]; // 經本兩側的地板，不擋經本、木魚
     S('fhCrowd').innerHTML = picks.map((c, i) => { const [x, y, s] = spots[i], w = 132 * s * c.scale, h = 142 * s * c.scale; return `<image href="${c.kneel}" x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" opacity=".92"/>`; }).join('');
   }
   function paintBook(page, lit = 0) {
     const g = S('fhText');
     if (!page) {
       g.innerHTML = '';
-      S('fhPageT').textContent = '';
+      paintProg();
       return;
     }
-    S('fhPageT').textContent = page.t;
-    const chs = [...page.s], cols = 13, cw = (BOOK.w - 24) / cols, rh = 26;
+    pill(`${page.t}・${F().short}第 ${(reg()?.segs || 0) + 1}／${F().days} ${F().units ? '卷' : '天'}`, true);
+    const chs = [...page.s];
     let k = 0;
     g.innerHTML = chs.map((c, i) => {
-      const x = BOOK.x + 12 + cw * (i % cols) + cw / 2, y = BOOK.y + 26 + rh * Math.floor(i / cols);
+      const [x, y] = charXY(i);
       const p = PUNCT.test(c), on = p ? k <= lit && k > 0 && k <= lit : k < lit;
       const cls = p ? 'fh-ch p' : `fh-ch${k < lit ? ' on' : k === lit ? ' next' : ''}`;
       if (!p) k++;
-      return `<text x="${x.toFixed(1)}" y="${y}" text-anchor="middle" class="${cls}">${c}</text>`;
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" class="${cls}">${c}</text>`;
     }).join('');
+  }
+  // 經本上方的小牌子：on＝誦經中（朱紅底），平常米白底
+  function pill(text, on = false) {
+    const w = Math.max(80, [...text].length * 10.4 + 24);
+    S('fhPillBg').setAttribute('x', -w / 2); S('fhPillBg').setAttribute('width', w);
+    S('fhPillBg').setAttribute('fill', `url(#${on ? 'fhPillOn' : 'fhPillOff'})`);
+    S('fhPillBg').setAttribute('stroke', on ? '#F6D27A' : '#D9B676');
+    S('fhPillT').classList.toggle('on', on); S('fhPillT').textContent = text;
   }
   function paintProg(extra = '') {
     const f = F(), r = reg();
-    if (!r) { S('fhProg').textContent = `${f.name}・還沒報名`; return; }
+    if (!r) { pill(`${f.name}・還沒報名`); return; }
     const n = r.segs || 0;
-    S('fhProg').textContent = extra || `${f.name}・${r.mode === 'gx' ? '共修' : r.mode === 'wait' ? '等法會開始' : '自修'}・已完成 ${n}／${f.days} ${f.units ? '卷' : '天'}`;
+    pill(extra || `${f.name}・${r.mode === 'gx' ? '共修' : r.mode === 'wait' ? '等法會開始' : '自修'}・已完成 ${n}／${f.days} ${f.units ? '卷' : '天'}`);
   }
   function paintAll() { paintTabs(); paintBoards(); paintCrowd(); paintBook(null); paintProg(); }
 
@@ -386,7 +429,7 @@ export function initFahui(api) {
       if (g.dataset.go === 'save') { r.names = draft; save(); closeSheet(); paintAll(); say('牌位上的名字更新好了。'); return; }
       fh.reg[f.id] = { names: draft, mode: g.dataset.go, joined: dayKey(), segs: 0, last: '', lamp: f.lamp ? { placed: false, lit: false, oil: '' } : null };
       save(); closeSheet(); paintAll(); sfx.chime();
-      burst('spark', 64, 230, reduce ? 3 : 12); if (draft.some((p) => p.kind === 'cj')) burst('spark', 296, 230, reduce ? 3 : 12);
+      burst('spark', 94, 200, reduce ? 3 : 12); if (draft.some((p) => p.kind === 'cj')) burst('spark', 266, 200, reduce ? 3 : 12);
       const nm = draft.map((p) => esc(p.name)).join('、');
       if (g.dataset.go === 'wait') say(`報名好了！<b>${nm}</b> 的名字寫上牌位了。${statusLine(f)}法會那幾天每天來拜一段，記得回來喔。`);
       else say(`報名好了，<b>${nm}</b> 的名字寫上牌位了。${g.dataset.go === 'gx' ? '今天就跟大家一起共修。' : '自己發願拜也很好，每天來一段就可以。'}按「<b>今日功課</b>」開始。`);
@@ -472,8 +515,7 @@ export function initFahui(api) {
     chant = makeChant({ bpm: 76 });
     paintBook(pages[0], 0);
     S('fhZone').style.display = ''; S('fhTapHint').setAttribute('opacity', '1');
-    cam?.zoom(190, 500, 320);
-    paintProg(`${f.name}・第 ${r.segs + 1}／${f.days} ${f.units ? '卷' : '天'}${f.units ? `・${f.units[r.segs]}` : ''}`);
+    cam?.zoom(196, 480, 264); // 拉近經本和木魚，字看得清楚（木魚在右下，鏡頭中心偏右一點才不會切到）
     say(`${f.lamp ? `今天禮拜北斗第${NUM[r.segs]}位星君。` : ''}跟著經本，<b>一字敲一下木魚</b>（點畫面下半部任何地方）。照著金色光圈縮到木魚的節奏敲，慢慢來，心靜下來就好。`);
     beatLoop(run);
   }
@@ -496,8 +538,7 @@ export function initFahui(api) {
     const page = pages[pi];
     // 字亮起來的位置冒一點金光
     const idx = [...page.s].reduce((a, c, i) => { if (a.k < lit && !PUNCT.test(c)) { a.k++; a.i = i; } return a; }, { k: 0, i: 0 }).i;
-    const cols = 13, cw = (BOOK.w - 24) / cols;
-    emit('spark', BOOK.x + 12 + cw * (idx % cols) + cw / 2, BOOK.y + 20 + 26 * Math.floor(idx / cols));
+    emit('spark', ...charXY(idx));
     paintBook(page, lit);
     if (lit < taps(page.s)) return;
     // 這一頁誦完
@@ -518,7 +559,7 @@ export function initFahui(api) {
     // 金光從經本飄到牌位
     for (let i = 0; i < (reduce ? 3 : 14); i++) {
       if (r0 !== run) return;
-      emit('spark', 64, 240); if (f.kinds.includes('cj') && r.names.some((p) => p.kind === 'cj')) emit('spark', 296, 240);
+      emit('spark', 94, 210); if (f.kinds.includes('cj') && r.names.some((p) => p.kind === 'cj')) emit('spark', 266, 210);
       emit('text', 180, BOOK.y - 4, { text: '✦', color: '#FFE08A', size: 10, life: 1 });
       await sleep(90);
     }

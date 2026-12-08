@@ -41,7 +41,7 @@ const P = {
   yingtai: { name: '祝英台', face: '#FCE0C8', robe: '#F28AAE', trim: '#FFFFFF', hat: 'scholar', hatC: '#2A3A5A', prop: 'fan', lady: true },
   jigong: { name: '濟公', face: '#F6CFAE', robe: '#B89A6A', trim: '#6A4A2A', hat: 'monk', hatC: '#B89A6A', prop: 'fan' },
   bully: { name: '惡霸', face: '#E8B89A', robe: '#3A2A2A', trim: '#C8783E', hat: 'cap', hatC: '#2A1A12', fierce: true, beard: 'short', prop: 'none' },
-  scholar: { name: '書生', face: '#F6CFAE', robe: '#E8E0C8', trim: '#2E6FA8', hat: 'scholar', hatC: '#2A3A5A', prop: 'brush' },
+  scholar: { name: '狀元', face: '#F6CFAE', robe: '#E8E0C8', trim: '#2E6FA8', hat: 'scholar', hatC: '#2A3A5A', prop: 'brush' },
   examiner: { name: '主考官', face: '#F6CFAE', robe: '#D8302A', trim: '#FFD24A', hat: 'guan', hatC: '#2A1A12', beard: 'long', prop: 'hu' },
   guanyin: { name: '觀音', face: '#FFF4EA', robe: '#FFFFFF', trim: '#7FC4F0', hat: 'veil', hatC: '#FFFFFF', prop: 'willow', lady: true },
   honghai: { name: '紅孩兒', face: '#FCE0C8', robe: '#E8402A', trim: '#FF9A3A', hat: 'buns', hatC: '#2A1A12', fierce: true, prop: 'spear' },
@@ -121,10 +121,16 @@ const OPENING = { hero: 'jiaguan', cues: [
   { g: 'up', line: '高高舉起「加官晉祿」牌', act: 'raise', ok: '晉祿！' },
 ] };
 
-const STAGE_Y = 418;              // 戲偶底部（被台口板擋住的地方）
-const HERO_X = 130, FOE_X = 236;  // 戲偶的起始位置
-const OPEN_L = 76, OPEN_R = 284;  // 戲口左右
-const BANNER_HOOK = [180, 254], BANNER_REST = [296, 610];
+// 有戲台圖（stage.webp）就照圖上的位置：戲口 x78–280、上緣 238、台口（戲偶下半身藏在後面）368、台口板 368–446
+const HAS_STAGE = !!art('stage');
+const OPEN_T = HAS_STAGE ? 238 : 262;   // 戲口上緣
+const LIP = HAS_STAGE ? 368 : 418;      // 台口：戲偶從這裡以下被擋住
+const STAGE_Y = HAS_STAGE ? 382 : 418;  // 戲偶底部
+const HERO_X = 130, FOE_X = 232;        // 戲偶的起始位置
+const OPEN_L = HAS_STAGE ? 78 : 76, OPEN_R = HAS_STAGE ? 280 : 284;  // 戲口左右
+const BOARD_Y = HAS_STAGE ? 384 : 412;  // 台口板上的招牌
+const BANNER_HOOK = HAS_STAGE ? [180, 206] : [180, 254], BANNER_HUNG = HAS_STAGE ? 32 : 30, BANNER_REST = [296, 600];
+const PUP = HAS_STAGE ? .92 : 1;        // 戲偶圖大小（配合戲口高度）
 const CUE_MS = 4200;
 
 /* ---------- 戲偶 SVG（原點在戲偶底部中心） ---------- */
@@ -161,7 +167,7 @@ function propSVG(p) {
 }
 function puppetSVG(key) {
   const p = P[key], img = art(key);
-  if (img) return `<image href="${img}" x="-58" y="-136" width="116" height="140"/>`;
+  if (img) return `<image href="${img}" x="${-58 * PUP}" y="${-136 * PUP}" width="${116 * PUP}" height="${140 * PUP}" mask="url(#xiPupFade)"/>`; // 跳起來時下緣淡掉，不會看到一刀切的底
   const eyes = p.mask ? '<path d="M-11 -76q4 -5 8 0M3 -76q4 -5 8 0" stroke="#2A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M-10 -64q10 10 20 0" stroke="#D8302A" stroke-width="2.4" fill="#FFF" stroke-linecap="round"/>'
     : p.fierce ? '<path d="M-14 -82l9 4M14 -82l-9 4" stroke="#2A1A12" stroke-width="2.6" stroke-linecap="round"/><circle cx="-8" cy="-74" r="3.6" fill="#FFF"/><circle cx="8" cy="-74" r="3.6" fill="#FFF"/><circle cx="-8" cy="-74" r="2" fill="#2A1A12"/><circle cx="8" cy="-74" r="2" fill="#2A1A12"/><path d="M-7 -62q7 -5 14 0" stroke="#2A1A12" stroke-width="2" fill="none"/>'
     : '<ellipse cx="-8" cy="-74" rx="3.4" ry="4.4" fill="#2A1A12"/><ellipse cx="8" cy="-74" rx="3.4" ry="4.4" fill="#2A1A12"/><circle cx="-7" cy="-76" r="1.3" fill="#FFF"/><circle cx="9" cy="-76" r="1.3" fill="#FFF"/><path d="M-5 -63q5 4 10 0" stroke="#A0523C" stroke-width="2" fill="none" stroke-linecap="round"/>';
@@ -188,7 +194,12 @@ const svgOf = () => `
     <linearGradient id="xiCurtain" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A81E1A"/><stop offset=".5" stop-color="#E8402A"/><stop offset="1" stop-color="#A81E1A"/></linearGradient>
     <radialGradient id="xiLamp"><stop offset="0" stop-color="#FFF2B0" stop-opacity=".9"/><stop offset="1" stop-color="#FF9A3A" stop-opacity="0"/></radialGradient>
     <radialGradient id="xiGlow"><stop offset="0" stop-color="#FFF2B0" stop-opacity=".95"/><stop offset=".6" stop-color="#FFD24A" stop-opacity=".4"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient>
-    <clipPath id="xiOpen"><rect x="${OPEN_L}" y="262" width="${OPEN_R - OPEN_L}" height="${STAGE_Y - 262}"/></clipPath>
+    <clipPath id="xiOpen"><rect x="${OPEN_L}" y="${OPEN_T}" width="${OPEN_R - OPEN_L}" height="${LIP - OPEN_T}"/></clipPath>
+    <linearGradient id="xiFadeG" x1="0" y1="0" x2="0" y2="1"><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+    <mask id="xiPupFade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#xiFadeG)"/></mask>
+    <clipPath id="xiFly"><rect x="${OPEN_L - 24}" y="120" width="${OPEN_R - OPEN_L + 48}" height="${LIP - 120}"/></clipPath>
+    <linearGradient id="xiPleat" x2=".16" spreadMethod="reflect"><stop offset="0" stop-color="#8E1814"/><stop offset=".55" stop-color="#D8402E"/><stop offset="1" stop-color="#F06A48"/></linearGradient>
+    <linearGradient id="xiCurShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
   </defs>
   ${art('stage') ? `<image href="${art('stage')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : `
   <rect width="360" height="645" fill="url(#xiSky)"/>
@@ -210,38 +221,46 @@ const svgOf = () => `
   <path d="M28 246h12M28 278h12M320 246h12M320 278h12" stroke="#FFD24A" stroke-width="3"/>`}
   <!-- 戲口裡面：布景 -->
   <g clip-path="url(#xiOpen)">
-    <rect x="${OPEN_L}" y="262" width="${OPEN_R - OPEN_L}" height="${STAGE_Y - 262}" fill="#2A3A6A" id="xiBack"/>
+    <rect x="${OPEN_L}" y="${OPEN_T}" width="${OPEN_R - OPEN_L}" height="${LIP - OPEN_T}" fill="#2A3A6A" id="xiBack"/>
     <g id="xiScenery"></g>
     <g id="xiLove" opacity="0"></g>
-    <circle id="xiGlowC" cx="${HERO_X}" cy="${STAGE_Y - 70}" r="10" fill="url(#xiGlow)" opacity="0"/>
-    <g id="xiFoe" transform="translate(${FOE_X} ${STAGE_Y})"><g id="xiFoeArt"></g></g>
-    <g id="xiHero" transform="translate(${HERO_X} ${STAGE_Y})"><g id="xiHeroArt"></g></g>
-    <!-- 布幕 -->
-    <rect id="xiCurL" x="${OPEN_L}" y="262" width="${(OPEN_R - OPEN_L) / 2}" height="${STAGE_Y - 262}" fill="url(#xiCurtain)"/>
-    <rect id="xiCurR" x="${(OPEN_L + OPEN_R) / 2}" y="262" width="${(OPEN_R - OPEN_L) / 2}" height="${STAGE_Y - 262}" fill="url(#xiCurtain)"/>
   </g>
+  <g clip-path="url(#xiFly)">
+    <circle id="xiGlowC" cx="${HERO_X}" cy="${STAGE_Y - 70}" r="10" fill="url(#xiGlow)" opacity="0"/>
+    <g id="xiFoe" transform="translate(${FOE_X} ${STAGE_Y})"><g id="xiFoeArt" class="xi-pup"></g></g>
+    <g id="xiHero" transform="translate(${HERO_X} ${STAGE_Y})"><g id="xiHeroArt" class="xi-pup"></g></g>
+  </g>
+  <g clip-path="url(#xiOpen)">
+    <!-- 布幕：有摺痕，拉開時摺痕會擠在一起 -->
+    <g id="xiCurLG"><rect id="xiCurL" x="${OPEN_L}" y="${OPEN_T}" width="${(OPEN_R - OPEN_L) / 2}" height="${LIP - OPEN_T}" fill="url(#xiPleat)"/></g>
+    <g id="xiCurRG"><rect id="xiCurR" x="${(OPEN_L + OPEN_R) / 2}" y="${OPEN_T}" width="${(OPEN_R - OPEN_L) / 2}" height="${LIP - OPEN_T}" fill="url(#xiPleat)"/></g>
+    <rect x="${OPEN_L}" y="${OPEN_T}" width="${OPEN_R - OPEN_L}" height="${LIP - OPEN_T}" fill="url(#xiCurShade)" pointer-events="none"/>
+  </g>
+  <!-- 上方垂幔 -->
+  <path d="M${OPEN_L - 2} ${OPEN_T - 1}H${OPEN_R + 2}v7${Array.from({ length: 8 }, (_, i) => { const w = (OPEN_R - OPEN_L + 4) / 8; return `q${-w / 2} 9 ${-w} 0`; }).join('')}z" fill="#B8241C" stroke="#FFD24A" stroke-width="1.4"/>
   ${art('stage') ? '' : `
   <rect x="${OPEN_L - 6}" y="262" width="6" height="${STAGE_Y - 262}" fill="url(#xiGold)"/><rect x="${OPEN_R}" y="262" width="6" height="${STAGE_Y - 262}" fill="url(#xiGold)"/>`}
-  <!-- 台口板（戲偶的下半身藏在後面） -->
-  <rect x="50" y="398" width="260" height="72" rx="4" fill="#C8302A"/>
+  <!-- 台口板（戲偶的下半身藏在後面）；有戲台圖就用圖上的台口板，只放招牌 -->
+  ${HAS_STAGE ? '' : `<rect x="50" y="398" width="260" height="72" rx="4" fill="#C8302A"/>
   <rect x="50" y="398" width="260" height="72" rx="4" fill="none" stroke="url(#xiGold)" stroke-width="5"/>
-  <rect x="122" y="412" width="116" height="44" rx="6" fill="#FFF4E0" stroke="#FFD24A" stroke-width="2"/>
-  <text id="xiBoard" x="180" y="432" text-anchor="middle" class="xi-board">酬神戲台</text>
-  <text id="xiBoard2" x="180" y="449" text-anchor="middle" class="xi-board2">排練中</text>
-  <path d="M60 416c14 0 14 14 28 14M300 416c-14 0-14 14-28 14" stroke="#FFD24A" stroke-width="3" fill="none"/>
+  <path d="M60 416c14 0 14 14 28 14M300 416c-14 0-14 14-28 14" stroke="#FFD24A" stroke-width="3" fill="none"/>`}
+  ${art('sign') ? `<image href="${art('sign')}" x="42" y="${BOARD_Y - 20}" width="276" height="84"/>`
+    : `<rect x="122" y="${BOARD_Y}" width="116" height="44" rx="6" fill="#FFF4E0" stroke="#FFD24A" stroke-width="2"/>`}
+  <text id="xiBoard" x="180" y="${BOARD_Y + (art('sign') ? 27 : 20)}" text-anchor="middle" class="xi-board">酬神戲台</text>
+  <text id="xiBoard2" x="180" y="${BOARD_Y + (art('sign') ? 41 : 37)}" text-anchor="middle" class="xi-board2">排練中</text>
   <!-- 敬獻彩牌掛的位置 -->
   <g id="xiHung" style="display:none"></g>
   <circle id="xiHookRing" cx="${BANNER_HOOK[0]}" cy="${BANNER_HOOK[1] - 10}" r="30" fill="none" stroke="#FFE08A" stroke-width="2.4" stroke-dasharray="5 4" opacity="0"/>
   <!-- 台下觀眾 -->
   <g id="xiCrowd" opacity=".92">
-    ${[[26, 618, '#3A2A4A'], [70, 630, '#4A2A2A'], [116, 622, '#2A3A4A'], [244, 624, '#3A3A2A'], [290, 632, '#4A2A3A'], [334, 620, '#2A2A4A']].map(([x, y, c], i) => `<g class="xi-fan" style="animation-delay:${i * -.23}s" transform="translate(${x} ${y})"><path d="M-20 30c0-22 8-32 20-32s20 10 20 32z" fill="${c}"/><circle cy="-12" r="14" fill="${c}"/></g>`).join('')}
+    ${art('audience') ? `<g class="xi-fan"><image href="${art('audience')}" x="0" y="560" width="360" height="74" preserveAspectRatio="xMidYMax meet"/></g>` : [[26, 618, '#3A2A4A'], [70, 630, '#4A2A2A'], [116, 622, '#2A3A4A'], [244, 624, '#3A3A2A'], [290, 632, '#4A2A3A'], [334, 620, '#2A2A4A']].map(([x, y, c], i) => `<g class="xi-fan" style="animation-delay:${i * -.23}s" transform="translate(${x} ${y})"><path d="M-20 30c0-22 8-32 20-32s20 10 20 32z" fill="${c}"/><circle cy="-12" r="14" fill="${c}"/></g>`).join('')}
   </g>
   <!-- 提示：後場喊的動作 -->
   <g id="xiCueG" opacity="0">
-    <rect x="22" y="478" width="316" height="58" rx="14" fill="#1A0A08" opacity=".72"/>
-    <text id="xiCueLine" x="180" y="499" text-anchor="middle" class="xi-cue-line"></text>
-    <text id="xiCueG2" x="180" y="524" text-anchor="middle" class="xi-cue-g"></text>
-    <rect id="xiTimer" x="40" y="530" width="280" height="3" rx="1.5" fill="#FFE08A"/>
+    <rect x="40" y="474" width="280" height="64" rx="14" fill="#1A0A08" opacity=".72"/>
+    <text id="xiCueLine" x="180" y="494" text-anchor="middle" class="xi-cue-line"></text>
+    <text id="xiCueG2" x="180" y="526" text-anchor="middle" class="xi-cue-g"></text>
+    <rect id="xiTimer" x="54" y="532" width="252" height="3" rx="1.5" fill="#FFE08A"/>
   </g>
   <!-- 操偶區 -->
   <g id="xiPadG" opacity="0">
@@ -362,7 +381,9 @@ export function initXitai(api) {
     const r = ++run;
     show = { ...o, score: 0, cues: [...OPENING.cues.map((c) => ({ ...c, opening: true })), ...o.play.cues] };
     phase = 'show';
-    S('xiScenery').innerHTML = o.play.sea ? seaSVG : hillSVG;
+    const bgK = o.play.love ? 'bg-love' : o.play.sea ? 'bg-sea' : 'bg-hill';
+    S('xiScenery').innerHTML = art(bgK) ? `<image href="${art(bgK)}" x="${OPEN_L}" y="${OPEN_T}" width="${OPEN_R - OPEN_L}" height="${LIP - OPEN_T}" preserveAspectRatio="xMidYMid slice"/>`
+      : `<g transform="translate(0 ${LIP - 418})">${o.play.sea ? seaSVG : hillSVG}</g>`;
     S('xiBack').setAttribute('fill', o.play.love ? '#5A3A6A' : o.play.sea ? '#1E3A6A' : '#2A3A5A');
     S('xiBoard').textContent = o.real ? `${o.god === 'main' ? '天上聖母' : godName(o.god)}聖誕` : '酬神戲台';
     S('xiBoard2').textContent = o.play.name;
@@ -398,12 +419,31 @@ export function initXitai(api) {
     await curtainCall(r);
   }
 
+  // 旁白太長會超出提示框（鏡頭拉近時兩邊會被切掉）：太長就在逗號斷成兩行
+  function cueText(line) {
+    const t = S('xiCueLine'), MAX = 256;
+    t.textContent = line; t.removeAttribute('font-size');
+    let w = 0; try { w = t.getComputedTextLength(); } catch {}
+    if (w <= MAX) { t.setAttribute('y', 494); return; }
+    const mid = line.length / 2; let cut = -1;
+    for (let i = 0; i < line.length; i++) if ('，、。！？…'.includes(line[i]) && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+    if (cut < 0 || cut > line.length - 3) cut = Math.ceil(mid) - 1;
+    while (line[cut + 1] === '…') cut++;
+    const a = line.slice(0, cut + 1), b = line.slice(cut + 1);
+    t.textContent = ''; t.setAttribute('y', 487);
+    for (const [i, part] of [a, b].entries()) {
+      const sp = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+      sp.setAttribute('x', 180); if (i) sp.setAttribute('dy', 14); sp.textContent = part; t.appendChild(sp);
+    }
+    try { const w2 = t.getComputedTextLength() / 2; if (w2 > MAX) t.setAttribute('font-size', (11.5 * MAX / w2).toFixed(1)); } catch {}
+  }
+
   // 一個提示：等玩家做出對的手勢，或時間到
   let want = null;
   function cue(c, r) {
     return new Promise((resolve) => {
       const [icon, how] = GEST[c.g];
-      S('xiCueLine').textContent = c.line;
+      cueText(c.line);
       S('xiCueG2').textContent = `${icon}　${c.g === 'hit' ? (show.play.love && !c.opening ? '往對方滑過去' : how) : how}`;
       S('xiCueG').setAttribute('opacity', '1');
       const t0 = performance.now();
@@ -421,7 +461,7 @@ export function initXitai(api) {
       const tick = (now) => {
         if (done || r !== run) { if (!done) { done = true; want = null; resolve(0); } return; }
         const k = (now - t0) / CUE_MS;
-        S('xiTimer').setAttribute('width', (280 * Math.max(0, 1 - k)).toFixed(1));
+        S('xiTimer').setAttribute('width', (252 * Math.max(0, 1 - k)).toFixed(1));
         if (k >= 1) { finish(0); return; }
         requestAnimationFrame(tick);
       };
@@ -534,7 +574,7 @@ export function initXitai(api) {
   });
   function hang(name, play) {
     const h = S('xiHung');
-    h.innerHTML = `<g transform="translate(${BANNER_HOOK[0]} ${BANNER_HOOK[1] + 30})">${bannerSVG(esc(name), play, 170)}</g>`;
+    h.innerHTML = `<g transform="translate(${BANNER_HOOK[0]} ${BANNER_HOOK[1] + BANNER_HUNG})">${bannerSVG(esc(name), play, 170)}</g>`;
     h.style.display = '';
   }
 

@@ -175,13 +175,14 @@ export function tossJiao({ tip = '在心裡稟報想問的事', faces = null, ke
       ], { duration: reduce ? 200 : 1100, easing: 'cubic-bezier(.3,.1,.4,1)', fill: 'forwards' });
       const q = (i) => (faces[i] === 'flat' ? 90 : 0);
       const anA = run(a, -30 + r(20), 360 + r(80) + q(0)), anB = run(b, 30 + r(20), -360 + r(80) + q(1));
+      setTimeout(() => sfx.land(0.16), reduce ? 170 : 935); // 第一次碰地（動畫 85%）就出聲，彈跳聲已含在裡面
       setTimeout(() => {
         clearInterval(flip);
         [[a, faces[0], 'jt-a'], [b, faces[1], 'jt-b']].forEach(([n, f, c]) => { n.src = img(f); n.className = `${c} ${f}`; });
       }, reduce ? 150 : 900);
       Promise.all([anA.finished, anB.finished]).then(() => {
-        sfx.knock(); sfx.knock(0.09); sfx.buzz([10, 40, 10]);
-        if (key) { res.textContent = NAME[key]; res.className = 'jt-result on ' + key; if (key === 'sheng') sfx.chime(); }
+        sfx.buzz([12, 50, 10]);
+        if (key) { res.textContent = NAME[key]; res.className = 'jt-result on ' + key; if (key === 'sheng') { sfx.chime(); setTimeout(() => sfx.buzz([20, 60, 30]), 350); } }
         setTimeout(() => { anA.cancel(); anB.cancel(); el.hidden = true; ok(); }, reduce ? 500 : 1100);
       });
     });

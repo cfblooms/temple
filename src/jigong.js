@@ -66,7 +66,7 @@ const GOURD_POUR = (() => { // 葫蘆嘴剛好在杯口上方 26
   const a = GOURD_ANG * Math.PI / 180, [sx, sy] = GOURD_SPOUT;
   return [RIM[0] - (sx * Math.cos(a) - sy * Math.sin(a)), RIM[1] - 26 - (sx * Math.sin(a) + sy * Math.cos(a))];
 })();
-const FAN_REST = [300, 565];
+const FAN_REST = [318, 588]; // 右前角，往下放才不會蓋到右邊跪著的香客的腳
 export const JI_SVG = (bg) => `
 <svg viewBox="0 0 360 645" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="濟公堂" class="ji-svg">
   <defs>
@@ -308,7 +308,8 @@ export function initJigong(api) {
         <h3>白話解籤</h3><p>${f.gist}</p>
         <h3>今日放鬆小功課</h3><p>${f.tip}</p>
       </div>
-      <p class="hint">一天抽一支。籤詩是心靈參考，濟公說：認真過日子，但別太認真看待煩惱。</p>`);
+      <p class="hint">一天抽一支。籤詩是心靈參考，濟公說：認真過日子，但別太認真看待煩惱。</p>
+      <button class="btn gold" data-share="qian" data-hall="ji" data-no="${f.no}">存成籤詩圖・分享給朋友</button>`);
   }
 
   const openGourd = () => {
