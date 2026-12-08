@@ -1944,7 +1944,7 @@ const retryFailed = () => { for (const el of failedImgs) { failedImgs.delete(el)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(retryFailed, 300); });
 addEventListener('online', retryFailed);
 addEventListener('pageshow', (e) => { if (e.persisted) retryFailed(); });
-if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id) => festMod.start(id, {}), fortune: () => showFortune(), lit: () => lightCandlesNow(), offer: () => ['flowers', 'fruit', 'tea', 'cakes'].forEach((id) => placeOffer(id)), incense: () => incenseNow() }; // 測試用
+if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id, o) => festMod.start(id, o || {}), fortune: () => showFortune(), lit: () => lightCandlesNow(), offer: () => ['flowers', 'fruit', 'tea', 'cakes'].forEach((id) => placeOffer(id)), incense: () => incenseNow() }; // 測試用
 let stall = null;
 function leaveStall() {
   if (stall) STALLS[stall].mod.leave();
