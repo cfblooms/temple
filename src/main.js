@@ -1733,6 +1733,7 @@ function openStep(id) {
 }
 
 function showMap() {
+  festMod.stop(true); // 節慶小遊戲還開著就離開：先收掉，免得之後關掉時把殿裡的按鈕列放回攤位
   if (tool.kind) unequip(); endOffer(0); camera(FULL, 0); markScene(); SUB[hall]?.leave?.();
   $('#sceneWrap').hidden = true; $('#bar').hidden = true; $('#caiBar').hidden = true; $('#yueBar').hidden = true; $('#tudiBar').hidden = true; $('#wenBar').hidden = true; $('#jiBar').hidden = true; $('#sanBar').hidden = true; $('#gyBar').hidden = true; $('#ggBar').hidden = true; $('#zsBar').hidden = true; $('#tsBar').hidden = true; $('#muBar').hidden = true; $('#mlBar').hidden = true; leaveStall(); $('#jgHost').hidden = true; jg.reset(); $('#tgBar').hidden = true; $('#mapView').hidden = false;
   $('#btnMap').hidden = true; $('#routeBar').hidden = !routeDay(); paintRoute(); paintRite(); sfx.setAmbience('yard');
@@ -1949,6 +1950,7 @@ function leaveStall() {
   for (const k of Object.keys(STALLS)) { $(`#${k}Host`).hidden = true; $(`#${k}Bar`).hidden = true; }
 }
 function showStall(k) {
+  festMod.stop(true);
   if (tool.kind) unequip(); endOffer(0); camera(FULL, 0); markScene();
   if (stall && stall !== k) STALLS[stall].mod.leave();
   stall = k;
