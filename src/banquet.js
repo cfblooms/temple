@@ -178,15 +178,17 @@ export function initBanquet(api) {
       // 正面大頭：有去背大頭圖（*-head.webp）就直接放；沒有就把正面頭像（*-face.webp）裝進圓框，像一張張大頭貼排在桌子後面
       const [x, y] = SEATS[i], c = guests[i], isMe = i === ME_SEAT, d = HEAD_D, r = d / 2, top = -40;
       const ring = isMe ? '#FFE08A' : '#FFF4E0';
+      // 去背大頭圖是 460×480 的統一畫布（臉寬固定佔一半，各角色臉大小一致），底邊塞到桌緣後面
+      const HW = 92, HH = HW * 480 / 460;
       const head = c.head
-        ? `<image href="${c.head}" x="${-r}" y="${top}" width="${d}" height="${d * 1.1}" preserveAspectRatio="xMidYMax meet"/>`
+        ? `<image href="${c.head}" x="${-HW / 2}" y="${(top + d + 6 - HH).toFixed(1)}" width="${HW}" height="${HH.toFixed(1)}"/>`
         : `<clipPath id="bzCut${i}"><circle cx="0" cy="${top + r}" r="${r - 2}"/></clipPath>
       <circle cx="0" cy="${top + r + 2}" r="${r + 1}" fill="#2A0E06" opacity=".28"/>
       <image clip-path="url(#bzCut${i})" href="${c.face}" x="${-r}" y="${top}" width="${d}" height="${d}" preserveAspectRatio="xMidYMid slice"/>
       <circle cx="0" cy="${top + r}" r="${r - 1.5}" fill="none" stroke="${ring}" stroke-width="3"/>`;
       return `<g class="bz-guest" id="bzG${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" style="${show ? '' : 'display:none'}">
       ${head}
-      ${isMe ? `<text x="0" y="${top - 4}" text-anchor="middle" class="bz-tag">你</text>` : ''}
+      ${isMe ? `<text x="0" y="${c.head ? (top + d + 6 - HH + 8).toFixed(1) : top - 4}" text-anchor="middle" class="bz-tag">你</text>` : ''}
     </g>`;
     }).join('');
   }
