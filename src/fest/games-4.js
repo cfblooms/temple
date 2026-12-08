@@ -31,6 +31,7 @@ const turtleSvg = (w, h) => `<ellipse cy="${h * .36}" rx="${w * .46}" ry="${h * 
 const turtle = (w, h) => art('tg-gui', w, h, turtleSvg);
 // 最大一號（龜王）：有 qg-gui-king.webp 就換成背上有「福」字的龜王
 const turtleOf = (lv, w, h) => (lv >= 3 && hasArt('qg-gui-king') ? art('qg-gui-king', w, h * 1.15, '') : turtle(w, h));
+const trayArt = () => (hasArt('qg-tray') ? `<image href="${artUrl('qg-tray')}" x="-58" y="-14" width="116" height="50"/>` : tray); // 紅漆高腳托盤圖（量自 qg-tray.webp：盤面中心約在 y=-4）
 const tray = `<ellipse cy="10" rx="70" ry="16" fill="#7A2A18"/><ellipse rx="70" ry="16" fill="#C8462E" stroke="#E8B060" stroke-width="3"/><ellipse rx="56" ry="10" fill="#A8382A"/>`;
 const basket = `<path d="M-46 -10 L-38 34 Q0 44 38 34 L46 -10Z" fill="#C89A5A" stroke="#8A6030" stroke-width="2"/>
   ${[-30, -14, 2, 18, 34].map((x) => `<path d="M${x} -8 L${x - 2} 34" stroke="#8A6030" stroke-width="1.4"/>`).join('')}
@@ -68,7 +69,7 @@ const qigui = {
       <rect x="20" y="330" width="320" height="18" fill="#E8B060" opacity=".5"/>
 ` , over: `<text x="180" y="452" text-anchor="middle" class="fest-tip" id="qgInfo"></text>` })}
       ${guiShan()}
-      <g id="qgTray" transform="translate(${ALTAR[0]} ${ALTAR[1] + 24}) scale(1.3)">${tray}</g>
+      <g id="qgTray" transform="translate(${ALTAR[0]} ${ALTAR[1] + 24}) scale(1.3)">${trayArt()}</g>
       <g id="qgNext" opacity="0" pointer-events="none"><g opacity=".35">${turtle(110, 80)}</g><ellipse rx="52" ry="40" fill="none" stroke="#FFE29A" stroke-width="2.5" stroke-dasharray="6 5"/><text id="qgNextTxt" y="-48" text-anchor="middle" class="fest-small" fill="#FFE29A"></text></g>
       <clipPath id="qgBF"><path d="${RIM_FRONT}"/></clipPath><clipPath id="qgBH"><path d="M-70 -90H70V-20H-70Z"/></clipPath>
       <g id="qgBasket" transform="translate(${BASKET[0]} ${BASKET[1]})">${art('qg-basket', 110, 100, basket)}
@@ -214,7 +215,7 @@ const qigui = {
       st.reset(0); st.buttons([]);
       st.set(`${backdrop('chunjie-home', { wall: ['#F4E2C4', '#E8C89C'], table: 330 })}
         <ellipse cx="${C[0]}" cy="${C[1] + 70}" rx="150" ry="34" fill="#000" opacity=".12"/>
-        <g transform="translate(${C[0]} ${C[1] + 40}) scale(1.9)">${tray}</g>
+        <g transform="translate(${C[0]} ${C[1] + 40}) scale(1.9)">${trayArt()}</g>
         <clipPath id="qgCut"><ellipse cx="${C[0]}" cy="${C[1]}" rx="${44 * S}" ry="${27 * S}"/></clipPath>
         <g id="qgHome" transform="translate(${C[0]} ${C[1]}) scale(${S})">${turtleOf(lv, 110, 80)}</g>
         <g id="qgLines" clip-path="url(#qgCut)"></g>

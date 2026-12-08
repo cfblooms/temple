@@ -33,7 +33,7 @@ const MAINS = DISHES.filter((d) => !d.first && !d.last);
 const CHEER = ['好彩頭！', '讚啦！', '來來來，呷！', '總舖師好手藝！', '香喔～'];
 // 五個座位排在圓桌後緣（你坐正中間）：每位是一顆「正面」大頭，下巴以下被桌面擋住＝坐在桌子後面。
 // [x, y]：y 是「頭頂往下 40」，說話泡泡、搶菜按鈕都以這點為準。
-const RIM = (x) => 376 + 40 * ((x - 180) / 150) ** 2; // 桌面後緣的 y（量自 table.webp 的透明邊）
+const RIM = (x) => 372 + 14 * ((x - 180) / 140) ** 2; // 桌面後緣的 y（量自 table.webp 的透明邊；新圓桌是平視，桌面很扁）
 const HEAD_D = 68; // 一顆頭的直徑（正面頭像圓框；有去背大頭圖時是圖的寬）
 const TUCK = 2; // 頭像下緣塞到桌緣後面多少
 const SEATS = [76, 128, 180, 232, 284].map((x) => [x, Math.round(RIM(x) + TUCK - HEAD_D + 40)]);
@@ -44,7 +44,7 @@ const CHAT = ['這道我小時候最愛吃！', '阿嬤以前也會煮這個', '
 const GRAB = ['這道我要先夾！', '第一塊是我的！', '筷子準備好！', '讓我來讓我來～'];
 const LOSE = ['嘿嘿，我先夾到了！', '手快有，手慢無～', '不好意思我先開動囉'];
 const WIN = ['哇你手好快！', '好啦讓你先', '年輕人手腳就是快'];
-const SLOTS = [[180, 420], [124, 408], [236, 408], [148, 444], [212, 444], [180, 392], [100, 434], [260, 434]];
+const SLOTS = [[180, 400], [118, 394], [242, 394], [146, 410], [214, 410], [180, 386], [88, 404], [272, 404]]; // 桌面在 y≈376～419（平視的扁橢圓）
 const TRAY = [306, 610], BAG = [52, 612], CUP = [244, 616];
 
 // 依日期固定的亂數（同一天進來看到同一桌人、同一份菜單）
@@ -84,8 +84,8 @@ const svgOf = () => `
   <!-- 五個座位（桌子後緣一排大頭，你在正中間） -->
   <g id="bzGuests"></g>
   <!-- 紅圓桌 -->
-  <ellipse cx="180" cy="640" rx="150" ry="10" fill="url(#bzShadow)"/>
-  <image href="${tableUrl}" x="30" y="375" width="300" height="270" preserveAspectRatio="none"/>
+  <ellipse cx="180" cy="548" rx="165" ry="12" fill="url(#bzShadow)"/>
+  <image href="${tableUrl}" x="10" y="372" width="340" height="178.5"/>
   <!-- 出菜口 -->
   <g transform="translate(${TRAY[0]} ${TRAY[1]})">
     <ellipse cx="0" cy="6" rx="40" ry="7" fill="url(#bzShadow)"/>
@@ -96,7 +96,7 @@ const svgOf = () => `
   </g>
   <image href="${chefUrl}" x="${TRAY[0] - 34}" y="${TRAY[1] - 150}" width="68" height="137"/>
   <text x="${TRAY[0]}" y="${TRAY[1] - 154}" text-anchor="middle" class="bz-tag">總舖師出菜</text>
-  <circle id="bzSlotRing" cx="180" cy="420" r="26" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
+  <circle id="bzSlotRing" cx="180" cy="400" r="26" fill="none" stroke="#FFE08A" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
   <g id="bzTable"></g>
   <!-- 搶菜：發光的「夾」按鈕，跟香客比快 -->
   <g id="bzGrab" class="bz-grab" data-bz="grab" role="button" tabindex="0" aria-label="快夾第一口" style="display:none">
@@ -191,7 +191,7 @@ export function initBanquet(api) {
     }).join('');
   }
   function paintTable(list) {
-    S('bzTable').innerHTML = list.map((d, i) => `<g transform="translate(${SLOTS[i][0]} ${SLOTS[i][1]}) scale(1.05)">${dishArt(d)}</g>`).join('');
+    S('bzTable').innerHTML = list.map((d, i) => [SLOTS[i][1], `<g transform="translate(${SLOTS[i][0]} ${SLOTS[i][1]}) scale(1.05)">${dishArt(d)}</g>`]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).join(''); // 後排先畫，前排的菜擋住後排
   }
   function guestsCheer(n = 3) {
     const picks = shuffle([...Array(SEATS.length).keys()], Math.random).slice(0, n);
@@ -291,7 +291,7 @@ export function initBanquet(api) {
   }
   const leftC = makeCarrier({
     svg, el: S('bzLeft'), sfx, cam, ring: S('bzBagRing'), lift: 64, radius: 30,
-    rest: () => [180, 420], target: () => [BAG[0], BAG[1] - 14], zoom: () => [110, 530, 260],
+    rest: () => [180, 400], target: () => [BAG[0], BAG[1] - 14], zoom: () => [110, 530, 260],
     onTap: () => say('按住<b>剩菜</b>拿起來，放進左下角的<b>打包</b>袋。'),
     onDrop() {
       S('bzLeft').style.display = 'none'; paintTable([]);

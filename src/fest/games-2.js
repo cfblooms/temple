@@ -37,6 +37,7 @@ const tiangong = {
       <rect x="66" y="300" width="228" height="10" fill="#E8B060" opacity=".6"/>
       <rect x="90" y="388" width="180" height="10" fill="#E0443E"/><rect x="40" y="430" width="280" height="16" fill="#A8402A"/>
       <text x="300" y="296" class="fest-small" fill="#FFE29A">頂桌</text><text x="276" y="426" class="fest-small" fill="#FFE29A">下桌</text>`, over: `<text x="180" y="96" text-anchor="middle" class="fest-sign">天公</text><text x="300" y="282" class="fest-small" fill="#FFE29A">頂桌</text><text x="300" y="386" class="fest-small" fill="#FFE29A">下桌</text>` })}
+      ${hasArt('tg-seat') ? `<g pointer-events="none" transform="translate(180 293)">${sitArt('tg-seat', 78, 124, '', .3)}</g>` : ''}<!-- 天公座：頂桌正中後方 -->
       ${TOP.map(([x, y], i) => `<ellipse id="ts${i}" cx="${x}" cy="${y - 1}" rx="18" ry="4.5" fill="rgb(255 244 216 / .15)" stroke="#FFF4D8" stroke-width="1.8" stroke-dasharray="4 3"/>`).join('')}
       ${LOW.map(([x, y], i) => `<ellipse id="ls${i}" cx="${x}" cy="${y - 1}" rx="26" ry="6" fill="rgb(255 244 216 / .15)" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="5 4"/>`).join('')}
       ${CANE.map(([x, y], i) => `<rect id="cs${i}" x="${x - 9}" y="${y - 112}" width="18" height="224" fill="none" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="6 5" opacity="0"/>`).join('')}

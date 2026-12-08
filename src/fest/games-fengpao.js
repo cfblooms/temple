@@ -41,6 +41,9 @@ const HEAD_Y = -122, HR = 34; // 頭的中心、半徑
 // 有 Gemini 的護具身體圖（fp-body：紅棉襖、黑褲、靴子，脖子以下）就用圖：領口頂端接在頭下面，
 // 圖寬 100（原圖 334×480，雙手在 x≈25 / 308、y≈275 的地方），所以手在 (±42, -10)。沒圖用手畫的。
 const BODY_URL = artUrl('fp-body'), BODY_W = 100, BODY_H = BODY_W * 480 / 334, BODY_TOP = -92;
+// 墨鏡女孩有整張站姿圖（fp-stand：紅棉襖、站著，原圖 420×914；頭中心 (212,165)、頭含頭髮半徑約 140、雙手在 y≈640）
+// 縮成寬 102 時頭剛好對到安全帽（HEAD_Y、HR），手在 (±44, -6)。其他角色照舊用「頭像＋外套身體」。
+const STAND_URL = artUrl('fp-stand'), ST_K = HR / 140, ST_W = 420 * ST_K, ST_H = 914 * ST_K, ST_X = -212 * ST_K, ST_Y = HEAD_Y - 165 * ST_K;
 const HAND = BODY_URL ? [42, -10] : [46, -26];
 const CROWD_DY = BODY_URL ? 8 : 20; // 用圖時前排人群往下一點，露出雙手
 function avatarSvg(me) {
@@ -53,7 +56,7 @@ function avatarSvg(me) {
       <radialGradient id="fpHelm" cx=".35" cy=".3"><stop offset="0" stop-color="#FFF0A0"/><stop offset=".55" stop-color="#F3C64A"/><stop offset="1" stop-color="#C8901E"/></radialGradient>
     </defs>
     <g id="fpLean">
-    ${BODY_URL ? `<image href="${BODY_URL}" x="${-BODY_W / 2}" y="${BODY_TOP}" width="${BODY_W}" height="${BODY_H.toFixed(1)}"/><g id="fpHands"></g>` : `
+    ${STAND_URL && me.id === 'shades' ? `<image href="${STAND_URL}" x="${ST_X.toFixed(1)}" y="${ST_Y.toFixed(1)}" width="${ST_W.toFixed(1)}" height="${ST_H.toFixed(1)}"/><g id="fpHands"></g>` : BODY_URL ? `<image href="${BODY_URL}" x="${-BODY_W / 2}" y="${BODY_TOP}" width="${BODY_W}" height="${BODY_H.toFixed(1)}"/><g id="fpHands"></g>` : `
     <!-- 厚外套＋袖子 -->
     <path d="M-30 -84 C-44 -78 -52 -56 -54 -30 L-38 -28 C-36 -50 -32 -64 -24 -72Z" fill="url(#fpJacket)" stroke="#6A1410" stroke-width="1.5"/>
     <path d="M30 -84 C44 -78 52 -56 54 -30 L38 -28 C36 -50 32 -64 24 -72Z" fill="url(#fpJacket)" stroke="#6A1410" stroke-width="1.5"/>
@@ -64,9 +67,9 @@ function avatarSvg(me) {
     <g id="fpHands">${[-HAND[0], HAND[0]].map((x) => `<circle cx="${x}" cy="${HAND[1]}" r="8.5" fill="${skin}" stroke="#C89A7A" stroke-width="1.2"/>`).join('')}</g>
     `}
     <!-- 脖子和頭 -->
-    <rect x="-9" y="${HEAD_Y + HR - 6}" width="18" height="12" fill="${skin}"/>
+    ${STAND_URL && me.id === 'shades' ? '' : `<rect x="-9" y="${HEAD_Y + HR - 6}" width="18" height="12" fill="${skin}"/>
     <circle cx="0" cy="${HEAD_Y}" r="${HR}" fill="#FFF4E0"/>
-    <image href="${face}" x="${-HR}" y="${HEAD_Y - HR}" width="${HR * 2}" height="${HR * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#fpFace)"/>
+    <image href="${face}" x="${-HR}" y="${HEAD_Y - HR}" width="${HR * 2}" height="${HR * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#fpFace)"/>`}
     <!-- 毛巾 -->
     <g id="gTowel" style="display:none"><path d="M-30 -92 C-16 -82 16 -82 30 -92 L32 -80 C16 -70 -16 -70 -32 -80Z" fill="#FFF8EC" stroke="#D8C8B0" stroke-width="1.6"/><path d="M-28 -86 C-14 -78 14 -78 28 -86" stroke="#E0443E" stroke-width="2.4" fill="none"/><path d="M16 -76 l4 22 9 -2 -3 -22Z" fill="#FFF8EC" stroke="#D8C8B0" stroke-width="1.6"/></g>
     <!-- 手套 -->
