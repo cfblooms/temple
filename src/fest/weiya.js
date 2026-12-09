@@ -1,6 +1,7 @@
 // 尾牙（臘月十六）夾刈包
 import { art, hasArt, clamp, rand, place } from './core.js';
 import { backdrop } from './games-1.js';
+import { weiyaAfter } from './weiya2.js';
 import godTudi from '../assets/gods/tudigong.webp';
 
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -76,7 +77,7 @@ const weiya = {
       <text id="tip" x="180" y="616" text-anchor="middle" class="fest-tip">按住料拖到刈包上</text>`);
     WY.forEach((f, i) => place(st.$('#wy-' + f.id), ...REST[i]));
     const tip = (t) => { st.$('#tip').textContent = t; };
-    st.progress(0, 4);
+    st.progress(0, 7);
     st.say('臘月十六<b>尾牙</b>，拜土地公吃刈包！刈包又叫「虎咬豬」，把壞運一口咬掉。把<b>滷肉、酸菜</b>拖進刈包，再拿<b>花生粉</b>在上面左右搖著撒。', 'temple');
 
     const need = () => WY.filter((f) => f.need && !laid.has(f.id));
@@ -84,7 +85,7 @@ const weiya = {
       const left = need();
       if (left.length) { st.say(`再放${left.map((f) => `<b>${f.name}</b>`).join('、')}。${laid.has('cilantro') ? '' : '香菜可加可不加。'}`, 'temple'); return; }
       if (phase !== 'fill') return;
-      st.progress(1, 4);
+      st.progress(1, 7);
       st.say(`料都放好了${laid.has('cilantro') ? '，連香菜都有' : '（不加香菜也可以）'}。手指放在刈包<b>上面往下滑</b>，把它夾起來。`, 'temple');
       tip('在刈包上方往下滑');
       st.buttons([{ label: '夾起來', primary: true, on: autoFold }]);
@@ -150,7 +151,7 @@ const weiya = {
       st.tween(320, (k) => place(gua, BUN[0], BUN[1], .8 + Math.sin(k * Math.PI) * .25 + k * .2));
       st.sfx.chime(); st.burst('star', BUN[0], BUN[1], 12);
       st.floatText('虎咬豬！', BUN[0], BUN[1] - 64, '#8A5430');
-      st.progress(2, 4);
+      st.progress(2, 7);
       st.say('夾好了！先別急著吃，<b>按住刈包端上供桌</b>，請土地公先吃。', 'temple');
       tip('按住刈包拖到土地公面前');
       st.buttons([{ label: '端去拜土地公', primary: true, on: () => offer() }]);
@@ -169,7 +170,7 @@ const weiya = {
       if (phase !== 'offer') return; phase = 'pray'; st.buttons([]); tip('');
       const go = () => {
         place(gua, ALTAR[0], ALTAR[1], .6); st.zoom(180, 170, 260);
-        st.sfx.knock?.(); st.progress(3, 4);
+        st.sfx.knock?.(); st.progress(3, 7);
         const halo = st.$('#halo');
         st.tween(600, (k) => halo.setAttribute('opacity', k.toFixed(2)));
         st.later(400, () => { st.burst('star', 180, 120, 18); st.sfx.chime(); });
@@ -196,8 +197,8 @@ const weiya = {
       st.burst('spark', BUN[0] + bx * .9, BUN[1] + by * .9, 8, () => ({ color: Math.random() < .5 ? '#D8A868' : '#FFF6E2', g: 220, speed: rand(30, 80), life: .6 }));
       st.floatText(['好吃！', '壞運咬掉！', '飽了！'][bites - 1], BUN[0], BUN[1] - 70, '#8A5430');
       if (bites < 3) return;
-      phase = 'end'; st.buttons([]); tip(''); st.reset(); st.progress(4, 4);
-      st.later(900, () => o.done(`刈包吃完了！尾牙是一年最後一次「做牙」，拜土地公謝謝祂照顧一整年。刈包像老虎咬住豬肉，把壞運咬掉；也像錢包，把財氣包起來${laid.has('cilantro') ? '' : '（不加香菜，土地公也不會說什麼）'}。`));
+      phase = 'end'; st.buttons([]); tip(''); st.reset(); st.progress(4, 7);
+      st.later(900, () => weiyaAfter(st, o, (extra) => o.done(`刈包吃完了！尾牙是一年最後一次「做牙」，拜土地公謝謝祂照顧一整年。刈包像老虎咬住豬肉，把壞運咬掉；也像錢包，把財氣包起來${laid.has('cilantro') ? '' : '（不加香菜，土地公也不會說什麼）'}。${extra}`)));
     }
   },
 };
