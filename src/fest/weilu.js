@@ -1,6 +1,6 @@
 // 除夕圍爐：夾菜給全家（固定）→ 轉圓桌說吉祥話 或 火鍋撈錢餃（每次隨機一個）→ 回 games-1 拉長年菜（固定）
 // 場景都畫在 bg-chuxi-dinner 的圓桌上：轉盤中心 (180, 388)，後排椅子在 y≈320
-import { sitArt, clamp, rand, pick, place } from './core.js';
+import { sitArt, art, artUrl, clamp, rand, pick, place } from './core.js';
 
 const BZ = import.meta.glob('../assets/bz/*.webp', { eager: true, import: 'default' });
 const dish = (k) => BZ[`../assets/bz/${k}.webp`];
@@ -25,6 +25,78 @@ function bubble(x, y, lines, { w = 0, tone = '' } = {}) {
   return `<g class="cx-bubble ${tone}"><rect x="${bx - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="10"/>
     <path d="M${x - 6} ${y + h / 2 - 1} L${x} ${y + h / 2 + 9} L${x + 6} ${y + h / 2 - 1}Z"/>
     ${lines.map((l, i) => `<text x="${bx}" y="${y - (lines.length - 1) * 7 + i * 14 + 4}" text-anchor="middle">${l}</text>`).join('')}</g>`;
+}
+
+// 火鍋：紅銅鍋身＋黃銅鍋緣＋紅湯（有油光、泡泡、蔥花枸杞）＋底下小爐火。P 是湯面中心，SRX/SRY 是湯面大小。
+// 有 cx-hotpot.webp 就換成圖（圖裡湯面中心在寬 50%、高 POT_IMG.cy 的位置），料、泡泡、蒸氣、湯杓還是程式畫在上面。
+const POT_IMG = { w: 270, h: 180, cy: .40 };
+const LADLE_IMG = { w: 120, h: 120, ax: .26, ay: .82 };
+function potSvg([cx, cy], SRX, SRY) {
+  const img = artUrl('cx-hotpot');
+  const RO = [SRX + 18, SRY + 10], RI = [SRX + 5, SRY + 3], RY0 = -2; // 鍋緣外圈、內圈
+  const ring = `M${-RO[0]} ${RY0} A${RO[0]} ${RO[1]} 0 0 0 ${RO[0]} ${RY0} L${RI[0]} ${RY0} A${RI[0]} ${RI[1]} 0 0 1 ${-RI[0]} ${RY0} Z`;
+  const ringBack = `M${-RO[0]} ${RY0} A${RO[0]} ${RO[1]} 0 0 1 ${RO[0]} ${RY0} L${RI[0]} ${RY0} A${RI[0]} ${RI[1]} 0 0 0 ${-RI[0]} ${RY0} Z`;
+  const seed = [[-58, -6], [-30, 14], [6, -18], [34, 10], [62, -4], [-8, 22], [48, -16], [-70, 8], [20, 4], [-44, -16]];
+  const garnish = seed.map(([x, y], i) => i % 3 === 0
+    ? `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="1.8" fill="#D8231C"/><ellipse cx="${x - .8}" cy="${y - .6}" rx=".9" ry=".5" fill="#FFB0A0"/>`
+    : `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2" fill="none" stroke="#5FA83A" stroke-width="1.6"/>`).join('');
+  const oil = [[-40, 4, 5], [22, -10, 4], [52, 12, 3.5], [-12, -20, 3], [-66, -10, 3]].map(([x, y, r]) =>
+    `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .5}" fill="#FFC24A" opacity=".55"/><ellipse cx="${x - r * .3}" cy="${y - r * .15}" rx="${r * .35}" ry="${r * .15}" fill="#FFF3C0" opacity=".8"/>`).join('');
+  const bubbles = [[-50, 10, 0], [-14, -8, .7], [30, 16, 1.3], [60, -6, .4], [4, 6, 1.9], [-72, -2, 1.1], [44, -18, 2.3]].map(([x, y, d]) =>
+    `<circle cx="${x}" cy="${y}" r="0" fill="#FFD7A0" stroke="#FFF2D8" stroke-width=".8" opacity=".9"><animate attributeName="r" values="0;3.2;0" dur="1.6s" begin="${d}s" repeatCount="indefinite"/></circle>`).join('');
+  const flames = [-48, -24, 0, 24, 48].map((x, i) => `<path d="M${x - 5} 0 q5 -14 10 0 z" fill="#5BB4FF" opacity=".85"><animateTransform attributeName="transform" type="scale" values="1 1;1 .6;1 1" dur="${.5 + i * .07}s" repeatCount="indefinite" additive="sum"/></path><path d="M${x - 2.5} 0 q2.5 -7 5 0 z" fill="#E8F6FF"/>`).join('');
+  const defs = `<defs>
+    <radialGradient id="hpSoup" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#FFA35A"/><stop offset=".55" stop-color="#E5602A"/><stop offset="1" stop-color="#A3301A"/></radialGradient>
+    <linearGradient id="hpBody" x1="0" x2="1"><stop offset="0" stop-color="#5A1A0A"/><stop offset=".22" stop-color="#A8401E"/><stop offset=".38" stop-color="#F0905A"/><stop offset=".5" stop-color="#C2542A"/><stop offset=".85" stop-color="#7E2A12"/><stop offset="1" stop-color="#4A1408"/></linearGradient>
+    <linearGradient id="hpRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0B8"/><stop offset=".45" stop-color="#E8B04A"/><stop offset="1" stop-color="#9A5E18"/></linearGradient>
+    <linearGradient id="hpRimB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98A2C"/><stop offset="1" stop-color="#FFE29A"/></linearGradient>
+    <linearGradient id="hpWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A1608"/><stop offset=".5" stop-color="#8A3416"/><stop offset="1" stop-color="#C25A2A"/></linearGradient>
+    <linearGradient id="hpGloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF" stop-opacity="0"/><stop offset=".5" stop-color="#FFF" stop-opacity=".38"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hpMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#C4CAD2"/><stop offset="1" stop-color="#6C747E"/></linearGradient>
+    <linearGradient id="hpMetalIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6C747E"/><stop offset="1" stop-color="#D6DBE2"/></linearGradient>
+    <radialGradient id="hpBall" cx=".35" cy=".3"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#EFE6D4"/><stop offset="1" stop-color="#B9A68A"/></radialGradient>
+    <linearGradient id="hpEgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#E09A2A"/></linearGradient>
+    <linearGradient id="hpCab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ED46A"/><stop offset=".6" stop-color="#D6EDB0"/><stop offset="1" stop-color="#F4FAE6"/></linearGradient>
+    <linearGradient id="hpDump" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF6"/><stop offset="1" stop-color="#E4D7BE"/></linearGradient>
+    <linearGradient id="hpStand" x1="0" x2="1"><stop offset="0" stop-color="#3A1E10"/><stop offset=".35" stop-color="#8A5A2A"/><stop offset=".55" stop-color="#5A3418"/><stop offset="1" stop-color="#2A140A"/></linearGradient>
+    <filter id="hpBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    <clipPath id="hpClip"><ellipse cx="${cx}" cy="${cy}" rx="${SRX + 2}" ry="${SRY + 2}"/></clipPath></defs>`;
+  const back = img
+    ? `<ellipse cx="0" cy="${POT_IMG.h * (1 - POT_IMG.cy) - 8}" rx="${POT_IMG.w * .46}" ry="16" fill="#3B1408" opacity=".3"/><image href="${img}" x="${-POT_IMG.w / 2}" y="${-POT_IMG.h * POT_IMG.cy}" width="${POT_IMG.w}" height="${POT_IMG.h}" preserveAspectRatio="xMidYMid meet"/>`
+    : `<ellipse cx="0" cy="86" rx="118" ry="14" fill="#3B1408" opacity=".34"/>
+      <path d="M-66 68 L-58 84 Q0 90 58 84 L66 68 Z" fill="url(#hpStand)"/><ellipse cx="0" cy="68" rx="66" ry="9" fill="#2A160E"/>
+      <g transform="translate(0 70)">${flames}</g>
+      <path d="M${-RO[0] + 4} ${RY0} C${-RO[0] + 8} 58 ${-40} 66 0 66 C40 66 ${RO[0] - 8} 58 ${RO[0] - 4} ${RY0} Z" fill="url(#hpBody)"/>
+      <path d="M${-RO[0] + 10} 30 C-60 46 60 46 ${RO[0] - 10} 30" fill="none" stroke="#E8B04A" stroke-width="2.2" opacity=".9"/>
+      <g transform="translate(0 50)"><circle r="10" fill="#F3C64A" stroke="#9A5E18" stroke-width="1.5"/><circle r="7.6" fill="#C8302A"/><text y="3.6" text-anchor="middle" font-size="10" font-weight="900" fill="#FFE08A">福</text></g>
+      ${[-1, 1].map((sx) => `<g transform="translate(${sx * (RO[0] + 4)} 8)"><ellipse cx="${sx * 6}" cy="0" rx="12" ry="8.5" fill="none" stroke="#9A5E18" stroke-width="6"/><ellipse cx="${sx * 6}" cy="-1" rx="12" ry="8.5" fill="none" stroke="url(#hpRim)" stroke-width="3.6"/><circle cx="${-sx * 3}" cy="-2" r="4.5" fill="url(#hpRim)" stroke="#9A5E18" stroke-width="1"/></g>`).join('')}
+      <path d="${ringBack}" fill="url(#hpRimB)" stroke="#8A5014" stroke-width="1"/>
+      <ellipse cx="0" cy="${RY0}" rx="${RI[0]}" ry="${RI[1]}" fill="url(#hpWall)"/>
+      <ellipse cx="0" cy="0" rx="${SRX}" ry="${SRY}" fill="url(#hpSoup)"/>
+      <g clip-path="url(#hpClipL)">${oil}${garnish}</g>
+      <ellipse cx="-24" cy="-14" rx="40" ry="6" fill="url(#hpGloss)" transform="rotate(-6)"/>`;
+  const front = img ? '' : `<g transform="translate(${cx} ${cy})" pointer-events="none"><path d="${ring}" fill="url(#hpRim)" stroke="#8A5014" stroke-width="1.2"/>
+      <path d="M${-RO[0] + 16} ${RY0 + 14} Q${-RO[0] + 40} ${RO[1] + RY0 - 6} -40 ${RO[1] + RY0 - 2}" fill="none" stroke="#FFF6D0" stroke-width="1.8" stroke-linecap="round" opacity=".7"/></g>`;
+  const steam = [[-54, 0], [-6, 1], [44, 2], [12, .5]].map(([dx, i]) => `<path d="M${cx + dx} ${cy - 18} q-12 -16 0 -32 q12 -16 0 -34" fill="none" stroke="#FFF" stroke-width="9" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;.75;0" dur="3.2s" begin="${i * .8}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 8;0 -22" dur="3.2s" begin="${i * .8}s" repeatCount="indefinite"/></path>`).join('');
+  // 湯杓：有 cx-ladle.webp 就用圖（杓口中心在圖的 LADLE_IMG.ax, ay；握把往右上）
+  const lad = artUrl('cx-ladle');
+  const ladleBody = lad ? `<image href="${lad}" x="${-LADLE_IMG.w * LADLE_IMG.ax}" y="${-LADLE_IMG.h * LADLE_IMG.ay}" width="${LADLE_IMG.w}" height="${LADLE_IMG.h}" preserveAspectRatio="xMidYMid meet"/>` : `      <path d="M8 -6 L56 -82" stroke="#5E6670" stroke-width="7" stroke-linecap="round"/><path d="M7 -7 L55 -83" stroke="url(#hpMetal)" stroke-width="4.5" stroke-linecap="round"/><path d="M9 -10 L54 -81" stroke="#FFF" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>
+      <path d="M55 -82 L70 -106" stroke="#5A1A0E" stroke-width="10" stroke-linecap="round"/><path d="M55 -82 L70 -106" stroke="#B8402A" stroke-width="7" stroke-linecap="round"/><path d="M54 -84 L66 -103" stroke="#E8836A" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="54" cy="-79" rx="5" ry="3" fill="#F3C64A" stroke="#9A5E18" stroke-width="1" transform="rotate(-58 54 -79)"/>
+      <path d="M-27 2 C-26 22 26 22 27 2 Z" fill="url(#hpMetal)" stroke="#5E6670" stroke-width="1.5"/>
+      <ellipse cx="0" cy="2" rx="27" ry="11" fill="#E8ECF0" stroke="#5E6670" stroke-width="1.5"/>
+      <ellipse cx="0" cy="2.5" rx="22.5" ry="8.2" fill="url(#hpMetalIn)"/>
+      <path d="M-18 -3.5 A24 9 0 0 1 10 -7.5" fill="none" stroke="#FFF" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`;
+  const ladle = `<g id="ladle" filter="url(#fToy)" pointer-events="none">${ladleBody}
+      <ellipse id="ladSoup" cx="0" cy="3" rx="21" ry="7.2" fill="#E5602A" opacity="0"/>
+      <g id="ladItem"></g><g id="ladHot"></g></g>`;
+  return `${defs}<clipPath id="hpClipL"><ellipse cx="0" cy="0" rx="${SRX}" ry="${SRY}"/></clipPath>
+    <g transform="translate(${cx} ${cy})">${back}</g>
+    <g id="hpItems" clip-path="url(#hpClip)"></g>
+    <g transform="translate(${cx} ${cy})" pointer-events="none"><g clip-path="url(#hpClipL)">${bubbles}</g></g>
+    ${front}
+    <g id="hpSteam" filter="url(#hpBlur)" pointer-events="none">${steam}</g>
+    ${ladle}`;
 }
 
 export function weilu(st, o, { room, next }) {
@@ -223,33 +295,21 @@ export function weilu(st, o, { room, next }) {
   /* ---------- 3. 火鍋撈錢餃 ---------- */
   function huoguo() {
     const P = [180, 404], SRX = 92, SRY = 32; // 湯面
+    // 料：有 Gemini 圖（cx-hp-*.webp）就用圖，沒有就用下面的手繪（有立體光影）
+    const K = (key, w, h, svg) => art(key, w, h, svg);
     const KIND = {
-      ball: { n: '魚丸', l: '團團圓圓', svg: '<circle r="8.5" fill="#F4EEE2" stroke="#C9B8A0" stroke-width="1.5"/><ellipse cx="-3" cy="-3" rx="3" ry="2" fill="#FFF"/>' },
-      egg: { n: '蛋餃', l: '金元寶', svg: '<path d="M-13 0 q13 -15 26 0 q-13 8 -26 0z" fill="#F3C64A" stroke="#C8902A" stroke-width="1.5"/>' },
-      cab: { n: '白菜', l: '百財入袋', svg: '<path d="M-12 2 q8 -14 24 -6 q-4 12 -24 6z" fill="#B9DC8A" stroke="#5E9A3A" stroke-width="1.4"/><path d="M-8 1 q8 -5 16 -4" stroke="#F2F8E4" stroke-width="2.4" fill="none"/>' },
-      dump: { n: '水餃', l: '', svg: '<path d="M-13 2 q13 -16 26 0 q-13 7 -26 0z" fill="#F6F1E6" stroke="#B8A890" stroke-width="1.5"/><path d="M-9 0 l2.5 -3 M-4 -3 l2 -3.5 M1.5 -4 l1.5 -3.5 M6.5 -2.5 l2 -3" stroke="#D2C6B2" stroke-width="1.2"/>' },
+      ball: { n: '魚丸', l: '團團圓圓', svg: K('cx-hp-ball', 20, 20, '<ellipse cy="3" rx="9" ry="3" fill="#7A2410" opacity=".35"/><circle r="8.5" fill="url(#hpBall)"/><ellipse cx="-3" cy="-3.5" rx="3" ry="2" fill="#FFF" opacity=".9"/>') },
+      egg: { n: '蛋餃', l: '金元寶', svg: K('cx-hp-egg', 30, 20, '<ellipse cy="4" rx="13" ry="3" fill="#7A2410" opacity=".35"/><path d="M-13 1 q13 -16 26 0 q-13 8 -26 0z" fill="url(#hpEgg)" stroke="#B87420" stroke-width="1.2"/><path d="M-11 1 q11 5 22 0" fill="none" stroke="#C98A2A" stroke-width="1.6" stroke-dasharray="2.5 2"/><ellipse cx="-3" cy="-5" rx="4.5" ry="1.8" fill="#FFF6C8" opacity=".85"/>') },
+      cab: { n: '白菜', l: '百財入袋', svg: K('cx-hp-cab', 30, 20, '<path d="M-13 3 q6 -16 26 -8 q-3 13 -26 8z" fill="url(#hpCab)" stroke="#4E8A30" stroke-width="1.2"/><path d="M-11 2 q10 -7 22 -7" stroke="#F4FAE6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-3 -1 l-1 -5 M3 -3 l0 -5 M8 -4 l1 -4" stroke="#6FA848" stroke-width=".9"/>') },
+      dump: { n: '水餃', l: '', svg: K('cx-hp-dump', 30, 22, '<ellipse cy="4.5" rx="13" ry="3" fill="#7A2410" opacity=".35"/><path d="M-13 2 q13 -17 26 0 q-13 8 -26 0z" fill="url(#hpDump)" stroke="#C4B294" stroke-width="1.2"/><path d="M-10 -1 q2 -4 4 -2 q2 -5 4 -2 q2 -5 4 -2 q2 -5 4 -1 q2 -3 3 0" fill="none" stroke="#D8CAB0" stroke-width="1.3" stroke-linejoin="round"/><ellipse cx="-4" cy="-4" rx="4" ry="1.6" fill="#FFF" opacity=".8"/>') },
     };
     const items = [];
     const addN = (kind, n) => { for (let i = 0; i < n; i++) items.push({ kind, r: rand(.15, .8), w: rand(.25, .55) * (Math.random() < .5 ? -1 : 1), ph: rand(0, 6.3), bob: rand(0, 6.3), el: null }); };
     addN('ball', 4); addN('egg', 3); addN('cab', 2); addN('dump', 4);
-    let phase = 'scoop', ladle = [292, 352], inPot = false, cand = null, got = null, hot = 0, kidSteals = 0, myBowl = [], dumpLeft = 4, t0 = performance.now();
+    let phase = 'scoop', ladle = [286, 466], inPot = false, cand = null, got = null, hot = 0, kidSteals = 0, myBowl = [], dumpLeft = 4, t0 = performance.now();
     st.set(`${room}${family()}
-      <defs><radialGradient id="hpSoup"><stop offset="0" stop-color="#F59A4A"/><stop offset=".8" stop-color="#D2582A"/><stop offset="1" stop-color="#A8401E"/></radialGradient>
-        <clipPath id="hpClip"><ellipse cx="${P[0]}" cy="${P[1]}" rx="${SRX + 2}" ry="${SRY + 2}"/></clipPath></defs>
       <g id="kidBub"></g>
-      <g transform="translate(${P[0]} ${P[1] - 2})">
-        <ellipse cx="0" cy="38" rx="112" ry="22" fill="#3B1408" opacity=".28"/>
-        <ellipse cx="0" cy="10" rx="106" ry="40" fill="#8A8F96"/><ellipse cx="0" cy="2" rx="106" ry="40" fill="#C9CED6" stroke="#6E737A" stroke-width="3"/>
-        <rect x="-122" y="-6" width="22" height="12" rx="6" fill="#6E737A"/><rect x="100" y="-6" width="22" height="12" rx="6" fill="#6E737A"/>
-      </g>
-      <ellipse cx="${P[0]}" cy="${P[1]}" rx="${SRX}" ry="${SRY}" fill="url(#hpSoup)"/>
-      <g id="hpItems" clip-path="url(#hpClip)"></g>
-      <g id="hpSteam" opacity=".5" pointer-events="none">${[-50, 0, 50].map((dx, i) => `<path d="M${P[0] + dx} ${P[1] - 24} q-8 -14 0 -26 q8 -12 0 -26" fill="none" stroke="#FFF" stroke-width="5" stroke-linecap="round"><animate attributeName="opacity" values="0;.9;0" dur="2.8s" begin="${i * .9}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -16" dur="2.8s" begin="${i * .9}s" repeatCount="indefinite"/></path>`).join('')}</g>
-      <g id="ladle" filter="url(#fToy)" pointer-events="none">
-        <path d="M4 -4 L64 -94" stroke="#8E877C" stroke-width="7.5" stroke-linecap="round"/><path d="M4 -4 L64 -94" stroke="#E8E2D8" stroke-width="3" stroke-linecap="round"/>
-        <ellipse cx="0" cy="2" rx="28" ry="13" fill="#D4D8DE" stroke="#80868E" stroke-width="2.5"/><ellipse id="ladSoup" cx="0" cy="0" rx="22" ry="8" fill="#E07A3A" opacity="0"/>
-        <g id="ladItem"></g><g id="ladHot"></g>
-      </g>
+      ${potSvg(P, SRX, SRY)}
       <circle id="hpRing" r="20" fill="none" stroke="#FFE08A" stroke-width="2.5" stroke-dasharray="4 4" style="display:none"/>
       <g transform="translate(180 510)"><rect x="-120" y="-16" width="240" height="32" rx="16" fill="#2A0E08" opacity=".74"/><text id="hpGot" y="5" text-anchor="middle" class="cx-pill">你的碗：還是空的</text></g>`);
     const itemsG = st.$('#hpItems'), ladEl = st.$('#ladle'), ring = st.$('#hpRing');
