@@ -1,6 +1,7 @@
 // 第三批節慶小遊戲：端午、七夕、中元、中秋、重陽
 import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
 import { qixiBefore } from './qixi2.js';
+import { duanwuBefore } from './duanwu2.js';
 import { zhongqiuBefore } from './zhongqiu2.js';
 import { backdrop } from './games-1.js';
 import tigerAwakeUrl from '../assets/tiger-awake.webp';
@@ -21,7 +22,8 @@ const egg = `<ellipse rx="25" ry="34" fill="#FFF8EE" stroke="#E8D6BE" stroke-wid
 const sachet = `${hit(60, 90)}<path d="M0 -44 L0 -26" stroke="#E0443E" stroke-width="2"/><path d="M-22 -26 L22 -26 L26 12 Q0 34 -26 12Z" fill="#E0443E" stroke="#B02A22" stroke-width="2"/><circle cy="-6" r="9" fill="#F3C64A"/><path d="M-4 30v14M0 32v16M4 30v14" stroke="#F3C64A" stroke-width="2.4"/>`;
 
 const duanwu = {
-  play(st, o) {
+  play(st, o) { duanwuBefore(st, o, (pre) => duanwu.main(st, o, pre)); },
+  main(st, o, pre = '') {
     const BASE = [180, 420], HOOK = [282, 168];
     const h = new Date().getHours(), noon = h >= 11 && h < 13;
     let a = rand(-.06, .06), w = 0, fx = null, f0 = null, ok = 0, phase = 'egg', falls = 0;
@@ -108,7 +110,7 @@ const duanwu = {
     function hung() {
       if (fin) return; fin = true; st.buttons([]); st.sfx.pop(); st.progress(5, 5);
       st.burst('spark', HOOK[0], HOOK[1], 12, { color: '#F3C64A' });
-      st.later(600, () => o.done(`親手包的粽子、${noon ? '正午' : ''}立起來的蛋、門上的香包，端午三件事都做到了。記得多喝水，夏天平平安安。`));
+      st.later(600, () => o.done(`${pre}親手包的粽子、${noon ? '正午' : ''}立起來的蛋、門上的香包，端午三件事都做到了。記得多喝水，夏天平平安安。`));
     }
   },
 };
