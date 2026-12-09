@@ -1,5 +1,8 @@
 // 第三批節慶小遊戲：端午、七夕、中元、中秋、重陽
 import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
+import { qixiBefore } from './qixi2.js';
+import { duanwuBefore } from './duanwu2.js';
+import { zhongqiuBefore } from './zhongqiu2.js';
 import { backdrop } from './games-1.js';
 import tigerAwakeUrl from '../assets/tiger-awake.webp';
 import tigerHappyUrl from '../assets/tiger-happy.webp';
@@ -19,7 +22,8 @@ const egg = `<ellipse rx="25" ry="34" fill="#FFF8EE" stroke="#E8D6BE" stroke-wid
 const sachet = `${hit(60, 90)}<path d="M0 -44 L0 -26" stroke="#E0443E" stroke-width="2"/><path d="M-22 -26 L22 -26 L26 12 Q0 34 -26 12Z" fill="#E0443E" stroke="#B02A22" stroke-width="2"/><circle cy="-6" r="9" fill="#F3C64A"/><path d="M-4 30v14M0 32v16M4 30v14" stroke="#F3C64A" stroke-width="2.4"/>`;
 
 const duanwu = {
-  play(st, o) {
+  play(st, o) { duanwuBefore(st, o, (pre) => duanwu.main(st, o, pre)); },
+  main(st, o, pre = '') {
     const BASE = [180, 420], HOOK = [282, 168];
     const h = new Date().getHours(), noon = h >= 11 && h < 13;
     let a = rand(-.06, .06), w = 0, fx = null, f0 = null, ok = 0, phase = 'egg', falls = 0;
@@ -106,7 +110,7 @@ const duanwu = {
     function hung() {
       if (fin) return; fin = true; st.buttons([]); st.sfx.pop(); st.progress(5, 5);
       st.burst('spark', HOOK[0], HOOK[1], 12, { color: '#F3C64A' });
-      st.later(600, () => o.done(`親手包的粽子、${noon ? '正午' : ''}立起來的蛋、門上的香包，端午三件事都做到了。記得多喝水，夏天平平安安。`));
+      st.later(600, () => o.done(`${pre}親手包的粽子、${noon ? '正午' : ''}立起來的蛋、門上的香包，端午三件事都做到了。記得多喝水，夏天平平安安。`));
     }
   },
 };
@@ -266,7 +270,8 @@ const cloudFoot = `<g pointer-events="none" opacity=".92"><ellipse cx="0" cy="4"
 const needle = `<path d="M0 -70 L3 60 L0 72 L-3 60Z" fill="#D8DCE4" stroke="#8A909A" stroke-width="1"/><ellipse id="eye" cy="-54" rx="2.2" ry="7" fill="#1A1A3A" stroke="#8A909A" stroke-width="1"/>`;
 
 const qixi = {
-  play(st, o) {
+  play(st, o) { qixiBefore(st, o, (pre) => qixi.bridge(st, o, pre)); },
+  bridge(st, o, pre = '') {
     const N = 7, SLOTS = Array.from({ length: N }, (_, i) => { const k = (i + 1) / (N + 1); return [40 + 280 * k, 330 - Math.sin(k * Math.PI) * 70]; });
     const NL = [42, 372], ZN = [318, 372];
     let filled = 0, phase = 'bridge';
@@ -399,7 +404,7 @@ const qixi = {
     }
     function end() {
       st.buttons([]);
-      o.done('鵲橋搭好，牛郎織女見面了，你也向織女乞到一雙巧手。七夕也是七娘媽生，保佑小朋友平安長大。想求姻緣，可以去月老閣走走。');
+      o.done(pre + '鵲橋搭好，牛郎織女見面了，你也向織女乞到一雙巧手。七夕也是七娘媽生，保佑小朋友平安長大。想求姻緣，可以去月老閣走走。');
       st.later(50, () => st.buttons([{ label: '去月老閣', primary: true, on: () => o.goHall('yue') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
     }
     st.buttons([{ label: '幫我搭', on: () => { while (filled < N) { const b = { el: st.add(`<g>${art('qx-magpie', 52, 40, magpie)}</g>`), x: rand(0, 360), y: 600, free: true }; catchBird(b); } } }]);
@@ -412,7 +417,8 @@ const pomelo = (p) => `<circle r="56" fill="#F7EBD0"/>${Array.from({ length: 10 
 const hat = `${hit(110, 70)}<path d="M-52 18 Q-56 -40 0 -44 Q56 -40 52 18 Q0 30 -52 18Z" fill="#B8D86A" stroke="#8AAE4A" stroke-width="3"/><path d="M-50 16 Q0 26 50 16" stroke="#F7EBD0" stroke-width="6" fill="none"/><path d="M0 -44 q-4 -14 6 -22" stroke="#6A8A3A" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="-62" rx="10" ry="5" fill="#7BB35A" transform="rotate(-20 12 -62)"/>`;
 
 const zhongqiu = {
-  play(st, o) {
+  play(st, o) { zhongqiuBefore(st, o, (pre) => zhongqiu.pomelo(st, o, pre)); },
+  pomelo(st, o, pre = '') {
     const POM = [180, 320], TIGER = [282, 548], HEAD = [276, 484];
     let acc = 0, lastA = null, phase = 'peel';
     st.set(`${backdrop('zhongqiu', { wall: ['#1E2440', '#3A3050'], table: 430, tableColor: ['#8A6A4A', '#5A4430'], extra: `<circle id="moon" cx="280" cy="100" r="46" fill="#FFF0B8" opacity=".75"/><circle cx="280" cy="100" r="70" fill="#FFF0B8" opacity=".12"/>`, over: `<circle id="moon" cx="280" cy="100" r="46" fill="url(#fGlow)" opacity="0"/>` })}
@@ -474,7 +480,7 @@ const zhongqiu = {
       if (mooned) return; mooned = true; st.buttons([]); st.sfx.bowl();
       st.tween(1200, (k, e) => { st.$('#moon').setAttribute('opacity', (.75 + e * .25).toFixed(2)); st.$('#moon').setAttribute('r', (46 + e * 8).toFixed(1)); });
       st.burst('star', 280, 100, 20, { color: '#FFF0B8' }); st.progress(3, 3);
-      st.later(1300, () => o.done('月圓人團圓。中秋也是土地公得道日，可以順便去福德祠拜一下。祝你中秋快樂！'));
+      st.later(1300, () => o.done(`${pre}月圓人團圓。中秋也是土地公得道日，可以順便去福德祠拜一下。祝你中秋快樂！`));
     }
   },
 };
