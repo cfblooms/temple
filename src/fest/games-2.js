@@ -2,6 +2,7 @@
 import { art, hasArt, sitArt, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 import { pickRiddles } from './riddles.js';
+import { tgTower, tgExtra } from './tiangong2.js';
 import { yuanxiaoBefore } from './yuanxiao2.js';
 
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -22,19 +23,22 @@ const TG_ITEMS = [
   { id: 'ji', name: '全雞', top: false, draw: `<ellipse cy="4" rx="22" ry="13" fill="#E8B060"/><circle cx="18" cy="-8" r="8" fill="#E8B060"/><path d="M24 -14l4-4 2 5z" fill="#E0443E"/><path d="M-22 0l-8-6M-20 8l-8 2" stroke="#C8904A" stroke-width="4" stroke-linecap="round"/>` },
   { id: 'gui', name: '紅龜粿', top: false, draw: `<ellipse rx="22" ry="15" fill="#E0443E"/><path d="M-10-6h20M-12 0h24M-10 6h20M0-12v24" stroke="#B02A22" stroke-width="2"/><circle cx="22" cy="-2" r="5" fill="#E0443E"/><ellipse cy="15" rx="20" ry="3" fill="#7BB35A"/>` },
 ];
+const ITEMS = TG_ITEMS.filter((it) => it.id !== 'orange'); // 橘子塔改成開場疊柑塔
 const cane = `<rect x="-5" y="-110" width="10" height="220" rx="4" fill="#7A3A5A"/>${[-80, -40, 0, 40, 80].map((y) => `<rect x="-6" y="${y}" width="12" height="3" fill="#5A2440"/>`).join('')}<path d="M0 -110c-14-20-26-24-34-20M0 -110c10-24 24-30 34-28M0 -112c-2-22 2-34 8-40" stroke="#5E9A4A" stroke-width="5" stroke-linecap="round" fill="none"/><rect x="-9" y="-10" width="18" height="26" fill="#E0443E"/>`;
 
 const tiangong = {
-  play(st, o) {
+  // 先疊柑塔（固定）→ 擺其他供品 → 子時三跪九叩或甘蔗園躲海盜（隨機一個）
+  play(st, o) { tgTower(st, o, (towerSvg, towerTxt) => tiangong.main(st, o, towerSvg, towerTxt)); },
+  main(st, o, towerSvg = '', towerTxt = '') {
     // 供品底部對齊桌面：頂桌桌面 y≈296、下桌桌面 y≈404（對齊背景圖）
-    const TOP = [76, 118, 160, 202, 244, 286].map((x) => [x, 296]), LOW = [[124, 404], [236, 404]], CANE = [[34, 330], [326, 330]];
+    const TOP = [66, 102, 138, 252, 290].map((x) => [x, 296]), LOW = [[124, 404], [236, 404]], CANE = [[34, 330], [326, 330]];
     const REST = [[42, 548], [96, 562], [150, 548], [204, 562], [258, 548], [312, 562], [70, 606], [290, 606]];
-    const NALL = TG_ITEMS.length + 2;
+    const NALL = ITEMS.length + 2;
     // 不限順序：任何供品可放進對的那張桌上任一個空位（頂桌素、下桌葷）
     const topUsed = TOP.map(() => false), lowUsed = LOW.map(() => false);
     let placed = 0, canes = 0, pos = [0, 0]; const doneIds = new Set();
     const nearest = (slots, used, p) => { let k = -1, best = 1e9; slots.forEach((s, i) => { if (!used[i]) { const d = D(p, s); if (d < best) { best = d; k = i; } } }); return k; };
-    const items = shuffle(TG_ITEMS);
+    const items = shuffle(ITEMS);
     st.set(`${backdrop('tiangong', { wall: ['#3A2A50', '#6A3A40'], table: 470, tableColor: ['#8A3020', '#5A2014'], extra: `
       ${hasArt('tg-seat') ? '' : `<circle cx="180" cy="80" r="70" fill="#FFE29A" opacity=".25"/><text x="180" y="96" text-anchor="middle" class="fest-sign">天公</text>`}
       <rect x="66" y="300" width="228" height="16" fill="#C8462E"/><rect x="74" y="316" width="10" height="70" fill="#8A3020"/><rect x="276" y="316" width="10" height="70" fill="#8A3020"/>
@@ -42,6 +46,7 @@ const tiangong = {
       <rect x="90" y="388" width="180" height="10" fill="#E0443E"/><rect x="40" y="430" width="280" height="16" fill="#A8402A"/>
       <text x="300" y="296" class="fest-small" fill="#FFE29A">頂桌</text><text x="276" y="426" class="fest-small" fill="#FFE29A">下桌</text>`, over: `${hasArt('tg-seat') ? '' : '<text x="180" y="96" text-anchor="middle" class="fest-sign">天公</text>'}<g pointer-events="none"><rect x="158" y="299" width="44" height="19" rx="9.5" fill="#3A1A14" opacity=".78"/><text x="180" y="313" text-anchor="middle" class="fest-small" fill="#FFE29A">頂桌</text></g><g pointer-events="none"><rect x="158" y="415" width="44" height="19" rx="9.5" fill="#3A1A14" opacity=".78"/><text x="180" y="429" text-anchor="middle" class="fest-small" fill="#FFE29A">下桌</text></g>` })}
       ${hasArt('tg-seat') ? `<g pointer-events="none" transform="translate(180 293)">${sitArt('tg-seat', 78, 124, '', .3)}</g>` : ''}<!-- 天公座：頂桌正中後方 -->
+      <g pointer-events="none">${towerSvg}</g>
       ${TOP.map(([x, y], i) => `<ellipse id="ts${i}" cx="${x}" cy="${y - 1}" rx="18" ry="4.5" fill="rgb(255 244 216 / .15)" stroke="#FFF4D8" stroke-width="1.8" stroke-dasharray="4 3"/>`).join('')}
       ${LOW.map(([x, y], i) => `<ellipse id="ls${i}" cx="${x}" cy="${y - 1}" rx="26" ry="6" fill="rgb(255 244 216 / .15)" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="5 4"/>`).join('')}
       ${CANE.map(([x, y], i) => `<rect id="cs${i}" x="${x - 9}" y="${y - 112}" width="18" height="224" fill="none" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="6 5" opacity="0"/>`).join('')}
@@ -49,7 +54,7 @@ const tiangong = {
       <g id="cane0" class="fest-hit" filter="url(#fToy)" style="display:none"><rect x="-30" y="-115" width="60" height="230" fill="#000" opacity="0"/>${art('tg-cane', 70, 230, cane)}</g><g id="cane1" class="fest-hit" filter="url(#fToy)" style="display:none"><rect x="-30" y="-115" width="60" height="230" fill="#000" opacity="0"/>${art('tg-cane', 70, 230, cane)}</g>`);
     items.forEach((it, i) => place(st.$('#tg-' + it.id), ...REST[i]));
     st.progress(0, NALL);
-    st.say('正月初九天公生，玉皇大帝生日。天公<b>吃素</b>：麵線、香菇、金針、木耳、<b>麻荖</b>和<b>橘子塔</b>擺上面的<b>頂桌</b>；全雞和紅龜粿是請從神吃的，擺<b>下桌</b>。<b>順序隨你</b>，放哪個空位都可以。', 'temple');
+    st.say(`${towerTxt}天公<b>吃素</b>：麵線、香菇、金針、木耳和<b>麻荖</b>也擺上面的<b>頂桌</b>；全雞和紅龜粿是請從神吃的，擺<b>下桌</b>。<b>順序隨你</b>，放哪個空位都可以。`, 'temple');
     const step = () => st.progress(placed + canes, NALL);
     items.forEach((it, i) => {
       const el = st.$('#tg-' + it.id);
@@ -68,7 +73,7 @@ const tiangong = {
             st.$(sel + k).setAttribute('opacity', '0');
             placed++;
             st.sfx.pop(); st.burst('star', ...t, 8); step();
-            if (placed === TG_ITEMS.length) canesUp();
+            if (placed === ITEMS.length) canesUp();
           } else {
             const ot = other();
             if (ot && D(pos, ot) < 50) st.say(it.top ? `${it.name}是素的，要放<b>頂桌</b>給天公。` : `${it.name}是葷的（或是給從神的粿），天公吃素，要放<b>下桌</b>。`, 'temple');
@@ -99,15 +104,18 @@ const tiangong = {
     }
     let fin = false;
     function finish() {
-      if (fin) return; fin = true; st.buttons([]); st.sfx.bowl();
-      const rain = (n) => { if (n <= 0) return; st.emit('star', rand(40, 320), 40, { vy: rand(50, 110), vx: rand(-10, 10), life: 2.6, color: '#FFE9A0' }); st.later(60, () => rain(n - 1)); };
-      rain(40);
-      st.later(1600, () => {
-        o.done('頂桌擺好了，天公收到你的心意。傳統是初九凌晨子時拜，拜完三跪九叩，祈求整年平安。要不要去凌霄寶殿敬天、寫疏文給天公？');
-        st.later(50, () => st.buttons([{ label: '去凌霄寶殿', primary: true, on: () => o.goHall('tg') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
+      if (fin) return; fin = true; st.buttons([]); st.reset(0);
+      tgExtra(st, o, (extraTxt) => {
+        st.sfx.bowl();
+        const rain = (n) => { if (n <= 0) return; st.emit('star', rand(40, 320), 40, { vy: rand(50, 110), vx: rand(-10, 10), life: 2.6, color: '#FFE9A0' }); st.later(60, () => rain(n - 1)); };
+        rain(40);
+        st.later(1600, () => {
+          o.done(`頂桌擺好了，天公收到你的心意。${extraTxt}傳統是初九凌晨子時拜，拜完三跪九叩，祈求整年平安。要不要去凌霄寶殿敬天、寫疏文給天公？`);
+          st.later(50, () => st.buttons([{ label: '去凌霄寶殿', primary: true, on: () => o.goHall('tg') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
+        });
       });
     }
-    st.buttons([{ label: '幫我擺好', on: () => { if (placed >= TG_ITEMS.length) return; items.forEach((it) => { if (doneIds.has(it.id)) return; const [S, U, sel] = it.top ? [TOP, topUsed, '#ts'] : [LOW, lowUsed, '#ls']; const k = U.indexOf(false); if (k < 0) return; U[k] = true; doneIds.add(it.id); placed++; place(st.$('#tg-' + it.id), ...S[k]); st.$(sel + k).setAttribute('opacity', '0'); }); step(); canesUp(); } }]);
+    st.buttons([{ label: '幫我擺好', on: () => { if (placed >= ITEMS.length) return; items.forEach((it) => { if (doneIds.has(it.id)) return; const [S, U, sel] = it.top ? [TOP, topUsed, '#ts'] : [LOW, lowUsed, '#ls']; const k = U.indexOf(false); if (k < 0) return; U[k] = true; doneIds.add(it.id); placed++; place(st.$('#tg-' + it.id), ...S[k]); st.$(sel + k).setAttribute('opacity', '0'); }); step(); canesUp(); } }]);
   },
 };
 

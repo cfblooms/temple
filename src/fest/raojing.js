@@ -364,7 +364,7 @@ export const mazu = {
       const drum = actor(drumArt, 180, { y: FAR_Y, persp: true, speed: 110, sway: 2, bob: 3 });
       drum.el.insertAdjacentHTML('beforeend', `<g class="ring" style="display:none" data-nophoto><circle cx="${DRUM_FACE[0]}" cy="${DRUM_FACE[1]}" r="44" fill="none" stroke="#FFF4D8" stroke-width="4"/></g><circle class="dhit" cx="${DRUM_FACE[0]}" cy="${DRUM_FACE[1]}" r="70" fill="#000" opacity="0" style="cursor:pointer"/>`);
       const ring = drum.el.querySelector('.ring circle'), dhit = drum.el.querySelector('.dhit');
-      let beats = false, good = 0, t0 = 0;
+      let beats = false, good = 0, t0 = 0, miss = 0;
       const BEAT = 1000;
       drum.go(190, () => {
         st.zoom(190, 400, 250); setTip('圈圈縮到鼓邊時點鼓');
@@ -375,6 +375,9 @@ export const mazu = {
         const k = ((t - t0) % BEAT) / BEAT;
         ring.setAttribute('r', (44 * (2.2 - 1.2 * k)).toFixed(1));
         ring.setAttribute('opacity', (.4 + .6 * k).toFixed(2));
+        // 快縮到鼓邊（可以打的那一刻）圈圈變金色加粗，看得出來什麼時候點
+        const hot = k > .82 || k < .1;
+        ring.setAttribute('stroke', hot ? '#FFD23A' : '#FFF4D8'); ring.setAttribute('stroke-width', hot ? 7 : 4);
         // 鑼每四拍敲一下，有節奏感
         const n = Math.floor((t - t0) / BEAT);
         if (n !== tickHook.n) { tickHook.n = n; if (n % 4 === 3) st.sfx.bowl(); }
@@ -385,7 +388,9 @@ export const mazu = {
         st.sfx.knock(); drum.wiggle = .5;
         const ph = ((performance.now() - t0) % BEAT) / BEAT, off = Math.min(ph, 1 - ph) * BEAT;
         const p = [drum.x + DRUM_FACE[0], drum.y + DRUM_FACE[1]];
-        if (off < 200) {
+        // 手機點下去到畫面有延遲，判定放寬到 ±260ms；連續沒打中，每次再放寬一點，第 5 次一定算
+        if (off < 260 + miss * 60 || miss >= 4) {
+          miss = 0;
           good++; st.burst('spark', p[0], p[1], 12); st.floatText(good === 3 ? '讚！' : '咚！', p[0], p[1] - 56);
           if (good >= 3) {
             beats = false; tickHook = null; step();
@@ -393,7 +398,7 @@ export const mazu = {
             st.sfx.chime(); setTip('');
             st.later(500, () => { st.reset(500); drum.go(-160, () => drum.kill()); phaseLion(); });
           }
-        } else st.floatText('再等一下', p[0], p[1] - 56, '#FFE0C0');
+        } else { miss++; st.floatText(ph < .5 ? '慢了一點' : '再等一下', p[0], p[1] - 56, '#FFE0C0'); }
       });
     }
 

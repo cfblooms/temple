@@ -30,6 +30,9 @@ export const bubble = (id, x, y, w, h, lines, size = 14) => `<g id="${id}" trans
 export const setBubble = (st, id, lines, size = 14) => { const g = st.$('#' + id); if (!g) return; g.querySelector('.bt').innerHTML = lines.map((t, i, a) => `<text y="${(i - (a.length - 1) / 2) * (size + 5) + size * .36}" text-anchor="middle" class="fest-small" style="font-size:${size}px;font-weight:900" fill="#3A2418">${t}</text>`).join(''); g.setAttribute('opacity', 1); };
 export const env = (s = 1) => `<g transform="scale(${s})"><rect x="-24" y="-34" width="48" height="68" rx="5" fill="#D7261E" stroke="#8E140F" stroke-width="2"/><path d="M-24 -28 Q0 -4 24 -28 L24 -34 L-24 -34Z" fill="#B81A14"/><circle cy="6" r="13" fill="none" stroke="#F3C64A" stroke-width="2.2"/><text y="12" text-anchor="middle" style="font-size:17px;font-weight:900;font-family:var(--font-serif)" fill="#F3C64A">福</text></g>`;
 export const circ = (c, x, y, r, name, sub) => `<g transform="translate(${x} ${y})"><circle r="${r + 3}" fill="#FFF4E0" stroke="#E0A440" stroke-width="3"/><clipPath id="cc-${c.id}-${x}"><circle r="${r}"/></clipPath><image href="${c.face}" x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}" clip-path="url(#cc-${c.id}-${x})" preserveAspectRatio="xMidYMid slice"/>${name ? T(0, r + 18, name, 12, '#3A2418', '#FFF4E0') : ''}${sub ? T(0, r + 32, sub, 10, '#8A3A20', '#FFF4E0') : ''}</g>`;
+// 初五的窮氣（帳單、卡費…）：有圖用圖，字一律程式寫在下面的小牌子上（AI 生的字常常是錯字）
+const JUNK_ART = ['bill', 'lazy', 'moon', 'hangover', 'scale', 'card'];
+const junkArt = (i, s = 1) => hasArt('cj-junk-' + JUNK_ART[i]) ? `<image href="${artUrl('cj-junk-' + JUNK_ART[i])}" x="${-34 * s}" y="${-46 * s}" width="${68 * s}" height="${68 * s}"/>` : '';
 export const cloud = (w) => `<g opacity=".95">${[[-w * .32, 6, w * .26], [0, 0, w * .34], [w * .32, 6, w * .26], [-w * .12, 12, w * .3], [w * .14, 12, w * .3]].map(([x, y, r]) => `<ellipse cx="${x.toFixed(1)}" cy="${y}" rx="${r.toFixed(1)}" ry="${(r * .42).toFixed(1)}" fill="#FFF8E6"/>`).join('')}<ellipse cy="14" rx="${(w * .55).toFixed(1)}" ry="6" fill="#F3D9A0" opacity=".6"/></g>`;
 
 // 固定一關當骨架，其他關每次隨機抽 1～2 個（照原本順序排）。每個「其他關」出現機率 75%，兩個都出現 50%。
@@ -323,11 +326,11 @@ function sweep(st, o, c) {
   const REST = [262, 566];
   const js = JUNK.map((t, i) => ({ t, x: 70 + (i % 3) * 100 + rand(-12, 12), y: 360 + Math.floor(i / 3) * 78 + rand(-8, 8), r: rand(-9, 9), out: false }));
   let swept = 0, pos = [...REST], last = [...REST], ghost = false;
-  const tag = (j, i) => `<g id="jk${i}" transform="translate(${j.x} ${j.y}) rotate(${j.r})"><rect x="-38" y="-16" width="76" height="32" rx="6" fill="#8C8478" stroke="#4A443C" stroke-width="2"/><text y="5" text-anchor="middle" class="fest-small" style="font-size:14px;font-weight:900" fill="#FFF4E0">${j.t}</text></g>`;
-  const broom = `<rect x="-4" y="-112" width="8" height="112" rx="3" fill="#9A6A3A" transform="rotate(-8)"/><g transform="translate(-14 -6)"><path d="M-26 0 h52 l10 46 h-72z" fill="#D9B45A" stroke="#8A6A2A" stroke-width="2"/>${[...Array(7)].map((_, i) => `<line x1="${-30 + i * 10}" y1="8" x2="${-34 + i * 11}" y2="44" stroke="#8A6A2A" stroke-width="1.5"/>`).join('')}</g>`;
+  const tag = (j, i) => `<g id="jk${i}" transform="translate(${j.x} ${j.y}) rotate(${j.r})">${junkArt(i)}${hasArt('cj-junk-' + JUNK_ART[i]) ? `<rect x="-30" y="12" width="60" height="20" rx="10" fill="#3A2418" opacity=".85"/><text y="27" text-anchor="middle" class="fest-small" style="font-size:12px;font-weight:900" fill="#FFF4E0">${j.t}</text>` : `<rect x="-38" y="-16" width="76" height="32" rx="6" fill="#8C8478" stroke="#4A443C" stroke-width="2"/><text y="5" text-anchor="middle" class="fest-small" style="font-size:14px;font-weight:900" fill="#FFF4E0">${j.t}</text>`}</g>`;
+  const broom = hasArt('cj-broom') ? `<image href="${artUrl('cj-broom')}" x="-60" y="-150" width="120" height="200"/>` : `<rect x="-4" y="-112" width="8" height="112" rx="3" fill="#9A6A3A" transform="rotate(-8)"/><g transform="translate(-14 -6)"><path d="M-26 0 h52 l10 46 h-72z" fill="#D9B45A" stroke="#8A6A2A" stroke-width="2"/>${[...Array(7)].map((_, i) => `<line x1="${-30 + i * 10}" y1="8" x2="${-34 + i * 11}" y2="44" stroke="#8A6A2A" stroke-width="1.5"/>`).join('')}</g>`;
   st.set(`${bg('chunjie-kaigong', '#F6D2A4', '#E8AC72', .14)}${hasArt('cj-kaigong-sign') ? `<image href="${artUrl('cj-kaigong-sign')}" x="41" y="89" width="118" height="158"/>` : ''}
-    ${pill('sc', 180, 138, 170, '窮氣掃掉 0 / 6', '#3A2418', '#FFE08A')}
-    <g id="gh" opacity="0" transform="translate(290 270)"><path d="M-26 30 Q-30 -30 0 -34 Q30 -30 26 30 l-8 -8 l-9 8 l-9 -8 l-9 8 l-9 -8z" fill="#B4B0C8" stroke="#5A5670" stroke-width="2"/><circle cx="-9" cy="-10" r="4" fill="#3A3650"/><circle cx="9" cy="-10" r="4" fill="#3A3650"/><path d="M-8 8 q8 -7 16 0" stroke="#3A3650" stroke-width="2.5" fill="none"/>${T(0, 52, '窮神', 12)}</g>
+    ${pill('sc', 200, 64, 170, '窮氣掃掉 0 / 6', '#3A2418', '#FFE08A')}
+    <g id="gh" opacity="0" transform="translate(290 270)">${hasArt('cj-poorghost') ? `<image href="${artUrl('cj-poorghost')}" x="-45" y="-60" width="90" height="100"/>${T(0, 56, '窮神', 12)}` : `<path d="M-26 30 Q-30 -30 0 -34 Q30 -30 26 30 l-8 -8 l-9 8 l-9 -8 l-9 8 l-9 -8z" fill="#B4B0C8" stroke="#5A5670" stroke-width="2"/><circle cx="-9" cy="-10" r="4" fill="#3A3650"/><circle cx="9" cy="-10" r="4" fill="#3A3650"/><path d="M-8 8 q8 -7 16 0" stroke="#3A3650" stroke-width="2.5" fill="none"/>${T(0, 52, '窮神', 12)}`}</g>
     ${js.map(tag).join('')}<g id="br" class="fest-hit" filter="url(#fToy)">${broom}</g>`);
   const br = st.$('#br'); place(br, ...REST);
   st.say('初五「破五送窮」！拿掃把把<b>帳單、拖延症…</b>這些窮氣掃出門外。', 'temple');
@@ -344,7 +347,7 @@ function sweep(st, o, c) {
     onStart() { st.zoom(180, 440, 300); },
     onMove(x, y) {
       const dx = x - last[0], dy = y - last[1]; last = [x, y]; pos = [x, y]; place(br, x, y);
-      js.forEach((j, i) => { if (j.out) return; if (D([x, y], [j.x, j.y]) < 54) { j.x += dx * 1.15; j.y += dy * .7 + (j.y < y ? 0 : 0); j.x = j.x + (j.x < x ? -1.2 : 1.2); st.$('#jk' + i).setAttribute('transform', `translate(${j.x.toFixed(1)} ${j.y.toFixed(1)}) rotate(${j.r + dx * .6})`); if (j.x < 6 || j.x > 354 || j.y > 600 || j.y < 150) out(j, i); } });
+      js.forEach((j, i) => { if (j.out) return; if (D([x, y], [j.x, j.y]) < 54) { j.x += dx * 1.15; j.y += dy * .7 + (j.y < y ? 0 : 0); j.x = j.x + (j.x < x ? -1.2 : 1.2); st.$('#jk' + i).setAttribute('transform', `translate(${j.x.toFixed(1)} ${j.y.toFixed(1)}) rotate(${j.r + dx * .6})`); if (j.x < 26 || j.x > 334 || j.y > 600 || j.y < 150) out(j, i); } });
     },
     onUp() { st.reset(300); last = [...pos]; },
   });
@@ -358,15 +361,15 @@ function coins(st, o, c) {
   st.set(`${bg('chunjie-kaigong', '#F6D2A4', '#E8AC72', .1)}${hasArt('cj-kaigong-sign') ? `<image href="${artUrl('cj-kaigong-sign')}" x="41" y="89" width="118" height="158"/>` : ''}
     ${hasArt('cj-firecracker') ? `<defs><clipPath id="fcc"><rect x="190" y="0" width="120" height="62"/></clipPath></defs><image href="${artUrl('cj-firecracker')}" x="${250 - 36}" y="-300" width="72" height="443" clip-path="url(#fcc)" opacity=".9"/>` : ''}
     ${T(250, 78, '劈哩啪啦！', 20, '#FFE08A', '#8E140F')}
-    <g id="its"></g>${pill('cn', 180, 138, 190, '接到 0 枚', '#3A2418', '#FFE08A')}
+    <g id="its"></g>${pill('cn', 110, 64, 150, '接到 0 枚', '#3A2418', '#FFE08A')}
     <g id="bw"><image href="${bowlUrl}" x="-58" y="-104" width="116" height="111" preserveAspectRatio="xMidYMax meet"/></g>`);
   const bw = st.$('#bw'), its = st.$('#its');
   st.say('鞭炮一響，財神撒錢！<b>左右滑</b>聚寶盆去接金幣、元寶，別接到<b>帳單</b>。', 'temple');
-  c.touch({ down: (p) => { tx = clamp(p.x, 50, 310); assist = false; }, move: (p) => { tx = clamp(p.x, 50, 310); } });
+  c.touch({ down: (p) => { tx = clamp(p.x, 62, 298); assist = false; }, move: (p) => { tx = clamp(p.x, 62, 298); } });
   st.buttons([{ label: '幫我接', on: () => { assist = true; } }]);
   const spawn = () => {
     const kind = Math.random() < .17 ? 'bill' : Math.random() < .22 ? 'ingot' : 'coin', i = id++;
-    const g = st.add(`<g id="fl${i}">${kind === 'bill' ? `<rect x="-24" y="-12" width="48" height="24" rx="4" fill="#8C8478" stroke="#4A443C" stroke-width="2"/><text y="5" text-anchor="middle" class="fest-small" style="font-size:12px;font-weight:900" fill="#FFF4E0">帳單</text>` : kind === 'ingot' ? `<image href="${ingotUrl}" x="-21" y="-17" width="42" height="33"/>` : `<image href="${coinUrl}" x="-14" y="-15" width="28" height="31"/>`}</g>`);
+    const g = st.add(`<g id="fl${i}">${kind === 'bill' ? (hasArt('cj-junk-bill') ? `<g transform="translate(0 12)">${junkArt(0, .7)}</g>` : `<rect x="-24" y="-12" width="48" height="24" rx="4" fill="#8C8478" stroke="#4A443C" stroke-width="2"/><text y="5" text-anchor="middle" class="fest-small" style="font-size:12px;font-weight:900" fill="#FFF4E0">帳單</text>`) : kind === 'ingot' ? `<image href="${ingotUrl}" x="-21" y="-17" width="42" height="33"/>` : `<image href="${coinUrl}" x="-14" y="-15" width="28" height="31"/>`}</g>`);
     its.appendChild(g);
     items.push({ g, kind, x: 250 + rand(-12, 12), y: 70, vx: rand(-90, 90), vy: rand(-40, 40), rot: rand(-3, 3) });
   };
@@ -375,7 +378,7 @@ function coins(st, o, c) {
     t += dt; acc += dt;
     const rate = t < 3 ? .14 : .3;
     while (acc > rate && t < TOTAL - 1.5) { acc -= rate; spawn(); }
-    if (assist) { const f = items.filter((x) => x.kind !== 'bill').sort((a, b) => b.y - a.y)[0]; if (f) tx = clamp(f.x, 50, 310); }
+    if (assist) { const f = items.filter((x) => x.kind !== 'bill').sort((a, b) => b.y - a.y)[0]; if (f) tx = clamp(f.x, 62, 298); }
     bx += (tx - bx) * Math.min(1, dt * 12); place(bw, bx, 566);
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i]; it.vy += 260 * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.vx *= .995;
@@ -393,28 +396,34 @@ function coins(st, o, c) {
 
 // 第 4 關：推開鐵捲門，看今年第一位客人
 const GUESTS = [
-  ['boss', '老闆', '新年快樂！開工紅包拿去～'], ['finance', '金融菁英', '今年一定長紅！先買個吉祥話。'], ['mama', '媽媽', '開工啦，我來看看你有沒有偷懶。'],
-  ['student', '學生', '老師說開學前要先來拜拜！'], ['driver', '司機大哥', '新年第一單，載你去財神殿！'], ['kid', '小朋友', '我要買糖果、我要紅包！'], ['miaokou', '廟公', '開工大吉，香火鼎盛！'],
+  ['boss', '老闆', '新年快樂！開工紅包拿去～'], ['finance', '金融菁英', '今年一定長紅！先買個吉祥話。'], ['mama', '孕媽咪', '開工大吉！幫肚子裡的寶寶買點好東西。'],
+  ['student', '學生', '老師說開學前要先來拜拜！'], ['driver', '司機大哥', '新年第一單，載你去財神殿！'], ['kid', '小朋友', '我要買糖果、我要紅包！'], ['miaokou', '廟口少年', '開工大吉！我第一個來捧場！'],
 ];
 function shutter(st, o, c) {
   const g = pick(GUESTS), ch = o.chars.byId(g[0]);
-  const X0 = 118, X1 = 296, Y0 = 150, Y1 = 346;
+  // 鐵捲門對準背景圖裡的店門口（門框 x160～277，捲起來的鐵門下緣 y178，地面 y388）
+  // 客人站在店裡櫃台後面：櫃台桌面 y311 以下用同一張背景圖再蓋一次，客人胸口以下就被櫃台和盆栽擋住，不會像半身漂浮
+  const X0 = 160, X1 = 277, Y0 = 178, Y1 = 388, DESK = 311;
+  // 有全身站姿圖（cj-guest-<角色>）就讓客人整個人站在店門口；沒有就站在櫃台後面
+  const full = hasArt('cj-guest-' + g[0]);
+  const kgBg = hasArt('bg-chunjie-kaigong') ? `<clipPath id="desk"><rect x="${X0 - 4}" y="${DESK}" width="${X1 - X0 + 8}" height="${Y1 - DESK + 4}"/></clipPath><g clip-path="url(#desk)"><image href="${artUrl('bg-chunjie-kaigong')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/><rect width="360" height="645" fill="#2A140C" opacity=".1"/></g>` : '';
+  const shutterArt = hasArt('cj-shutter') ? `<image href="${artUrl('cj-shutter')}" x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/>` : `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="#9AA0A8"/>${[...Array(13)].map((_, i) => `<line x1="${X0}" y1="${Y0 + 12 + i * 16}" x2="${X1}" y2="${Y0 + 12 + i * 16}" stroke="#6A7078" stroke-width="2"/>`).join('')}<rect x="${(X0 + X1) / 2 - 15}" y="${Y1 - 14}" width="30" height="10" rx="3" fill="#4A5058"/>`;
   let prog = 0, sy = 0, base = 0, opened = false;
   st.set(`${bg('chunjie-kaigong', '#F6D2A4', '#E8AC72', .1)}${hasArt('cj-kaigong-sign') ? `<image href="${artUrl('cj-kaigong-sign')}" x="41" y="89" width="118" height="158"/>` : ''}
     <defs><clipPath id="shop"><rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}"/></clipPath></defs>
-    <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="#4A2A1A" opacity=".4"/>
-    <g clip-path="url(#shop)"><g id="gst" opacity="0"><image href="${ch.head}" x="${(X0 + X1) / 2 - 62}" y="${Y1 - 150}" width="124" height="148"/></g>
-      <g id="sh"><rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="#9AA0A8"/>${[...Array(13)].map((_, i) => `<line x1="${X0}" y1="${Y0 + 12 + i * 15}" x2="${X1}" y2="${Y0 + 12 + i * 15}" stroke="#6A7078" stroke-width="2"/>`).join('')}<rect x="${(X0 + X1) / 2 - 15}" y="${Y1 - 14}" width="30" height="10" rx="3" fill="#4A5058"/></g></g>
-    ${pill('gp', 180, 128, 200, '第一位客人是誰？', '#3A2418', '#FFE08A')}
+    <g clip-path="url(#shop)">${full ? '' : `<g id="gst" opacity="0"><image href="${ch.head}" x="${(X0 + X1) / 2 - 50}" y="${DESK + 18 - 119}" width="100" height="119"/></g>${kgBg}`}
+      <g id="sh">${shutterArt}</g></g>
+    ${full ? `<g id="gst" opacity="0"><image href="${artUrl('cj-guest-' + g[0])}" x="${(X0 + X1) / 2 - 60}" y="${Y1 + 14 - 200}" width="120" height="200" preserveAspectRatio="xMidYMax meet"/></g>` : ''}
+    ${pill('gp', 200, 64, 200, '第一位客人是誰？', '#3A2418', '#FFE08A')}
     <g id="arw" transform="translate(${(X0 + X1) / 2} 440)"><path d="M0 -26 L14 -6 H5 V20 H-5 V-6 H-14Z" fill="#FFE08A" stroke="#8E140F" stroke-width="2"/>${T(0, 44, '往上推', 14, '#FFE08A', '#8E140F')}</g>
     <g id="gb" opacity="0"></g>`);
   const sh = st.$('#sh');
   st.say('開工啦！手指<b>往上推鐵捲門</b>，看看今年第一位客人是誰。', 'temple');
-  const apply = () => { sh.setAttribute('transform', `translate(0 ${(-prog * (Y1 - Y0)).toFixed(1)})`); st.$('#gst').setAttribute('opacity', Math.min(1, prog * 3).toFixed(2)); };
+  const apply = () => { sh.setAttribute('transform', `translate(0 ${(-prog * (Y1 - Y0)).toFixed(1)})`); st.$('#gst').setAttribute('opacity', full ? (prog > .9 ? 1 : 0) : Math.min(1, prog * 3).toFixed(2)); };
   const open = () => {
-    if (opened) return; opened = true; prog = 1; apply(); st.buttons([]); st.$('#arw').setAttribute('opacity', 0); st.sfx.bowl(); st.burst('star', 207, 250, 16); st.burst('paper', 207, 200, 10, () => ({ vx: rand(-80, 80), vy: rand(-60, 0), g: 160, life: 1.6, color: '#E0443E' }));
+    if (opened) return; opened = true; prog = 1; apply(); st.buttons([]); st.$('#arw').setAttribute('opacity', 0); st.sfx.bowl(); st.burst('star', 218, 250, 16); st.burst('paper', 218, 200, 10, () => ({ vx: rand(-80, 80), vy: rand(-60, 0), g: 160, life: 1.6, color: '#E0443E' }));
     setPill(st, 'gp', `第一位客人：${g[1]}！`, '#FFE08A', '#8E140F');
-    st.$('#gb').innerHTML = bubble('gbb', 250, 400, 220, 54, [`${g[1]}：`, g[2]], 14); st.$('#gb').setAttribute('opacity', 1);
+    st.$('#gb').innerHTML = bubble('gbb', 200, 440, 230, 54, [`${g[1]}：`, g[2]], 14); st.$('#gb').setAttribute('opacity', 1);
     st.say(`${g[1]}：「${g[2]}」`, 'temple');
     st.later(2400, c.go);
   };

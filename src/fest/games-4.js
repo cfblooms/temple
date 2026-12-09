@@ -208,50 +208,107 @@ const qigui = {
         st.later(1100, () => share(level, () => o.done(`${sz.name}分完了，一家人吃了平安又長壽${wish ? `，也求到${wish}` : ''}。<br>記得<b>明年元宵前</b>回來，做一隻<b>${twice}</b>的紅龜還給神明。`)));
       }
     }
-    // 回家分紅龜：在紅龜上劃過去切開，一塊一塊分給家人（大隻切比較多塊）
+    // 回家分紅龜（2026-12-09 Sheara 選 A）：照虛線切開 → 每個家人頭上說想要哪一塊 → 把那塊拖給對的人，紅龜一塊一塊變少
     function share(lv, fin) {
-      const CUTS = [1, 2, 3, 4][lv], C = [180, 380], S = 2.2;
-      const fam = ['agong', 'ama', 'dad', 'mom', 'kid', 'senior'].filter((id) => id !== o.me?.id).slice(0, CUTS + 1).map((id) => o.chars?.byId?.(id)).filter(Boolean);
-      const seats = fam.map((_, i) => { const a = Math.PI * (1.15 + i * .7 / Math.max(1, fam.length - 1)); return [180 + Math.cos(a) * 150 + 0, 210 + Math.sin(a) * 40 + (i % 2) * 18]; });
+      const CUTS = [1, 2, 3, 4][lv], C = [180, 392], S = 2.2, N = CUTS + 1;
+      const fam = ['agong', 'ama', 'dad', 'mom', 'kid', 'senior'].filter((id) => id !== o.me?.id).slice(0, N).map((id) => o.chars?.byId?.(id)).filter(Boolean);
+      const seats = fam.map((_, i) => { const a = Math.PI * (1.15 + i * .7 / Math.max(1, fam.length - 1)); return [180 + Math.cos(a) * 150, 214 + Math.sin(a) * 40 + (i % 2) * 18]; });
+      // 每塊的寬度和「是哪一塊」：中間那塊有印花（壽），兩頭、最小塊、第二大塊
+      const PLAN = {
+        2: [[.6, 'center'], [.4, 'right']],
+        3: [[.28, 'left'], [.44, 'center'], [.28, 'right']],
+        4: [[.24, 'left'], [.38, 'center'], [.14, 'small'], [.24, 'right']],
+        5: [[.17, 'left'], [.11, 'small'], [.32, 'center'], [.23, 'second'], [.17, 'right']],
+      }[fam.length] || [[1, 'center']];
+      const WANT = {
+        center: ['中間印花那塊', '吃了長壽！', '長壽囉！'],
+        left: ['左邊那塊', '頭那邊給我', '頭最香！'],
+        right: ['右邊那塊', '尾巴比較Q', '尾巴Q！'],
+        small: ['最小塊就好', '我吃不多', '剛剛好！'],
+        second: ['第二大塊', '最大的給別人', '好乖～'],
+      };
+      const LIKE = { agong: ['center'], ama: ['small', 'right'], kid: ['second', 'left'], dad: ['left', 'right'], mom: ['right', 'left'], senior: ['second', 'left'] };
+      const L = -56, R = 56, Wd = R - L;
+      let x = L;
+      const pcs = PLAN.map(([w, type]) => { const a = x; x += w * Wd; return { a, b: x, m: (a + x) / 2, type, done: false }; });
+      const guides = pcs.slice(0, -1).map((p) => p.b);
+      // 誰要哪一塊：照個性先挑，挑不到就拿剩下的
+      const left = pcs.map((p) => p.type), want = [];
+      fam.forEach((c) => { const t = (LIKE[c.id] || []).find((k) => left.includes(k)) || left[0]; want.push(t); left.splice(left.indexOf(t), 1); });
       st.reset(0); st.buttons([]);
-      st.set(`${backdrop('chunjie-home', { wall: ['#F4E2C4', '#E8C89C'], table: 330 })}
+      const piece = (p, i) => `<g id="pc${i}" class="fest-hit" data-nograb pointer-events="none"><clipPath id="pcc${i}"><rect x="${p.a.toFixed(1)}" y="-70" width="${(p.b - p.a).toFixed(1)}" height="140"/></clipPath><g transform="translate(${(-p.m).toFixed(1)} 0)"><g clip-path="url(#pcc${i})">${turtleOf(lv, 110, 80)}</g></g></g>`;
+      const bub = (i) => { const [x0, y0] = seats[i], w = WANT[want[i]]; return `<g id="wb${i}" transform="translate(${clamp(x0, 40, 320).toFixed(1)} ${(y0 + 64).toFixed(1)})"><rect x="-37" y="-17" width="74" height="34" rx="9" fill="#FFFBF2" stroke="#C0392B" stroke-width="2"/><path d="M-6 -17 L0 -25 L6 -17Z" fill="#FFFBF2" stroke="#C0392B" stroke-width="2"/><rect x="-7" y="-18" width="14" height="4" fill="#FFFBF2"/><text y="-2" text-anchor="middle" class="fest-small" style="font-size:11px;font-weight:900" fill="#3A2418">${w[0]}</text><text y="12" text-anchor="middle" class="fest-small" style="font-size:10px;font-weight:700" fill="#8A3A20">${w[1]}</text></g>`; };
+      st.set(`${backdrop('chunjie-home', { wall: ['#F4E2C4', '#E8C89C'], table: 330, over: `<text x="180" y="107" text-anchor="middle" class="fest-fu">春</text>` })}
         <ellipse cx="${C[0]}" cy="${C[1] + 70}" rx="150" ry="34" fill="#000" opacity=".12"/>
         <g transform="translate(${C[0]} ${C[1] + 40}) scale(1.9)">${trayArt()}</g>
-        <clipPath id="qgCut"><ellipse cx="${C[0]}" cy="${C[1]}" rx="${44 * S}" ry="${27 * S}"/></clipPath>
-        <g id="qgHome" transform="translate(${C[0]} ${C[1]}) scale(${S})">${turtleOf(lv, 110, 80)}</g>
-        <g id="qgLines" clip-path="url(#qgCut)"></g>
         ${fam.map((c, i) => `<g id="fam${i}" transform="translate(${seats[i][0].toFixed(1)} ${seats[i][1].toFixed(1)})"><circle r="27" fill="#FFF4E0" stroke="#E0443E" stroke-width="2"/><clipPath id="fc${i}"><circle r="25"/></clipPath><image href="${c.face}" x="-25" y="-25" width="50" height="50" clip-path="url(#fc${i})" preserveAspectRatio="xMidYMid slice"/><text y="42" text-anchor="middle" class="fest-small" fill="#7A2A18">${c.name}</text></g>`).join('')}
-        <text x="180" y="560" text-anchor="middle" class="fest-tip" id="cutTip">手指在紅龜上劃過去，切 ${CUTS} 刀</text>`);
-      st.say(`回到家，大家都在等！手指在紅龜上<b>劃過去切開</b>，切 ${CUTS} 刀，分給 ${fam.length} 個家人。`, 'temple');
-      let cuts = 0, a = null, doneCut = false;
-      const lines = st.$('#qgLines');
-      const cut = (p0, p1) => {
-        cuts++; st.sfx.knock?.(); st.sfx.buzz?.(15);
-        lines.insertAdjacentHTML('beforeend', `<path d="M${p0.x.toFixed(1)} ${p0.y.toFixed(1)}L${p1.x.toFixed(1)} ${p1.y.toFixed(1)}" stroke="#7A1E18" stroke-width="3" stroke-linecap="round"/><path d="M${(p0.x + 2).toFixed(1)} ${(p0.y + 2).toFixed(1)}L${(p1.x + 2).toFixed(1)} ${(p1.y + 2).toFixed(1)}" stroke="#FFE0D0" stroke-width="1.5" opacity=".7"/>`);
-        st.burst('spark', (p0.x + p1.x) / 2, (p0.y + p1.y) / 2, 8, { color: '#FFF4D8' });
-        st.$('#cutTip').textContent = cuts < CUTS ? `還要切 ${CUTS - cuts} 刀` : '';
-        if (cuts >= CUTS) serve();
+        <g id="wbs" opacity="0">${fam.map((_, i) => bub(i)).join('')}</g>
+        <g id="pcs">${pcs.map(piece).join('')}</g>
+        <g id="qgGuides" pointer-events="none">${guides.map((g, i) => `<path id="gd${i}" d="M${(C[0] + g * S).toFixed(1)} ${C[1] - 74} V${C[1] + 74}" stroke="#FFF4D8" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" opacity=".9"/>`).join('')}</g>
+        <text x="180" y="585" text-anchor="middle" class="fest-tip" id="cutTip">手指沿著虛線，由上往下劃過去，切 ${CUTS} 刀</text>`);
+      const els = pcs.map((p, i) => st.$('#pc' + i));
+      const home = pcs.map((p) => [C[0] + p.m * S, C[1]]);
+      els.forEach((el, i) => place(el, ...home[i], S));
+      st.say(`回到家，大家都在等！手指<b>沿著虛線劃過去</b>，把紅龜切成 ${N} 塊。`, 'temple');
+      const cut = new Set();
+      const doCut = (gi) => {
+        if (cut.has(gi)) return; cut.add(gi); st.sfx.knock?.(); st.sfx.buzz?.(15);
+        const gx = C[0] + guides[gi] * S, g = st.$('#gd' + gi);
+        g.setAttribute('stroke-dasharray', 'none'); g.setAttribute('stroke', '#7A1E18'); g.setAttribute('opacity', '.0');
+        st.burst('spark', gx, C[1], 10, { color: '#FFF4D8' });
+        // 切開：兩邊往外推開一點
+        pcs.forEach((p, i) => { const k = [...cut].filter((c) => guides[c] < p.m).length - [...cut].filter((c) => guides[c] > p.m).length; home[i] = [C[0] + p.m * S + k * 7, C[1]]; place(els[i], ...home[i], S); });
+        const n = CUTS - cut.size; st.$('#cutTip').textContent = n ? `還要切 ${n} 刀` : '';
+        if (!n) serve();
       };
+      let a = null, cutting = true;
       st.touch({
-        down(p) { if (!doneCut) a = p; },
+        down(p) { if (cutting) a = p; },
         up(p) {
-          if (doneCut || !a) return;
-          const len = Math.hypot(p.x - a.x, p.y - a.y), mx = (p.x + a.x) / 2, my = (p.y + a.y) / 2;
-          if (len > 70 && Math.abs(mx - C[0]) < 110 && Math.abs(my - C[1]) < 80) cut(a, p);
+          if (!cutting || !a) return;
+          const dy = Math.abs(p.y - a.y), mx = (p.x + a.x) / 2;
+          if (dy > 50 && Math.abs(p.x - a.x) < dy && Math.abs((a.y + p.y) / 2 - C[1]) < 90) {
+            const gi = guides.map((g, i) => [Math.abs(C[0] + g * S - mx), i]).filter(([d, i]) => d < 26 && !cut.has(i)).sort((u, v) => u[0] - v[0])[0];
+            if (gi) doCut(gi[1]); else st.say('對準<b>白色虛線</b>，由上往下劃過去。', 'temple');
+          }
           a = null;
         },
       });
-      st.buttons([{ label: '幫我切', on: () => { while (!doneCut) cut({ x: 90 + cuts * 50, y: C[1] - 70 }, { x: 110 + cuts * 50, y: C[1] + 70 }); } }]);
+      st.buttons([{ label: '幫我切', on: () => guides.forEach((_, i) => st.later(i * 220, () => doCut(i))) }]);
+
       function serve() {
-        if (doneCut) return; doneCut = true; st.buttons([]); st.sfx.chime();
-        fam.forEach((c, i) => st.later(350 + i * 380, () => {
-          const pc = st.add(`<g pointer-events="none"><path d="M-14 -8 L14 -10 L12 10 L-12 8Z" fill="#E8483F" stroke="#B02A22" stroke-width="1.5"/><path d="M-10 -2h20" stroke="#B02A22"/></g>`);
-          st.tween(500, (k, e) => place(pc, C[0] + (seats[i][0] - C[0]) * e, C[1] + (seats[i][1] - C[1]) * e - Math.sin(k * Math.PI) * 50, 1 - e * .4), () => {
-            pc.remove(); st.burst('heart', seats[i][0], seats[i][1] - 10, 6); st.sfx.pop();
-            st.floatText(pick(['好Q！', '甜甜的', '吃平安', '長命百歲', '讚啦']), seats[i][0], seats[i][1] - 40, '#C8382E');
+        if (!cutting) return; cutting = false; st.buttons([]); st.sfx.chime();
+        st.$('#cutTip').textContent = '';
+        st.later(500, () => {
+          st.$('#wbs').setAttribute('opacity', 1); st.sfx.pop(); els.forEach((e) => e.removeAttribute('pointer-events'));
+          st.say('切好了！看大家頭上的<b>泡泡</b>，按住一塊紅龜，<b>拿給想要那塊的人</b>。', 'temple');
+          st.buttons([{ label: '幫我分', on: helpOne }]);
+        });
+        let given = 0;
+        const give = (i, fi) => {
+          const p = pcs[i]; p.done = true; const el = els[i], s0 = S;
+          st.tween(380, (k, e) => place(el, home[i][0] + (seats[fi][0] - home[i][0]) * e, home[i][1] + (seats[fi][1] - home[i][1]) * e - Math.sin(k * Math.PI) * 40, s0 * (1 - e * .75)), () => {
+            el.style.display = 'none'; st.sfx.pop(); st.burst('heart', seats[fi][0], seats[fi][1] - 34, 6);
+            const b = st.$('#wb' + fi); b.querySelector('rect').setAttribute('fill', '#E6F6D8'); b.querySelector('rect').setAttribute('stroke', '#3A8A3A');
+            b.querySelectorAll('text')[0].textContent = WANT[want[fi]][2]; b.querySelectorAll('text')[1].textContent = '謝謝你！';
+            if (++given >= pcs.length) { st.buttons([]); st.later(1000, fin); }
           });
-        }));
-        st.later(500 + fam.length * 380 + 900, fin);
+        };
+        const helpOne = () => { const fi = fam.findIndex((_, k) => !pcs.find((p) => p.type === want[k]).done); if (fi < 0) return; give(pcs.findIndex((p) => p.type === want[fi]), fi); };
+        els.forEach((el, i) => {
+          let pos = home[i];
+          st.hold(el, {
+            onStart() { if (pcs[i].done) return; el.parentNode.appendChild(el); },
+            onMove(x, y) { if (pcs[i].done || cutting) return; pos = [x, y]; place(el, x, y, S * .8); },
+            onUp() {
+              if (pcs[i].done || cutting) return;
+              const fi = seats.map((s, k) => [Math.hypot(s[0] - pos[0], s[1] - pos[1]), k]).filter(([d]) => d < 58).sort((u, v) => u[0] - v[0])[0]?.[1];
+              if (fi != null && want[fi] === pcs[i].type) { give(i, fi); return; }
+              if (fi != null) { st.sfx.knock?.(); st.floatText('不是這塊啦～', clamp(seats[fi][0], 60, 300), seats[fi][1] + 110, '#C8382E'); st.say(`${fam[fi].name}想要的是「${WANT[want[fi]][0]}」，看一下泡泡。`, 'temple'); }
+              st.tween(260, (k, e) => place(el, pos[0] + (home[i][0] - pos[0]) * e, pos[1] + (home[i][1] - pos[1]) * e, S * (.8 + .2 * e)));
+            },
+          });
+        });
       }
     }
   },
