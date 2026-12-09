@@ -280,11 +280,15 @@ const qixi = {
       ${Array.from({ length: 50 }, () => `<circle cx="${rand(0, 360)}" cy="${rand(0, 645)}" r="${rand(.5, 1.6)}" fill="#FFF8D8" opacity="${rand(.3, .9)}"/>`).join('')}
       <path d="M150 0 C120 200 240 400 190 645 L250 645 C300 400 180 200 210 0Z" fill="#B8C8FF" opacity=".18"/>` })}
       <g id="bridge"></g>
-      ${SLOTS.map(([x, y], i) => `<circle id="qs${i}" cx="${x}" cy="${y}" r="15" fill="none" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>`).join('')}
+      <path d="M${NL[0] + 18} 330 Q180 190 ${ZN[0] - 18} 330" fill="none" stroke="#FFF4D8" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round" opacity=".5"/>
+      ${SLOTS.map(([x, y], i) => `<g id="qs${i}"><ellipse cx="${x}" cy="${y + 4}" rx="21" ry="11" fill="#FFF4D8" fill-opacity=".14" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="5 4"/><text x="${x}" y="${y + 9}" text-anchor="middle" class="fest-small" fill="#FFF4D8" opacity=".85">${i + 1}</text></g>`).join('')}
       <g id="niulang">${cloudFoot}${hasArt('qx-niulang') ? `<g transform="translate(0 -56)">${art('qx-niulang', 80, 112, '')}</g>` : art('qx-niulang', 70, 110, niulang)}</g>
       <g id="zhinu">${cloudFoot}${hasArt('qx-zhinu') ? `<g transform="translate(0 -56)">${art('qx-zhinu', 90, 112, '')}</g>` : art('qx-zhinu', 70, 110, zhinu)}</g>
       <text x="${NL[0]}" y="${NL[1] + 22}" text-anchor="middle" class="fest-tip" id="nlT">牛郎</text><text x="${ZN[0]}" y="${ZN[1] + 22}" text-anchor="middle" class="fest-tip" id="znT">織女</text>
       <g id="birds"></g>
+      <text id="bcnt" x="180" y="150" text-anchor="middle" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="4" paint-order="stroke">喜鵲 0 / ${N}</text>
+      <text id="btip" x="180" y="572" text-anchor="middle" class="fest-tip">看到飛過的喜鵲，用手指點牠一下</text>
+      <text id="btip2" x="180" y="592" text-anchor="middle" class="fest-tip">牠就會飛去橋上補一個空位</text>
       <g id="qiao" style="display:none"></g>`);
     const nl = st.$('#niulang'), zn = st.$('#zhinu');
     place(nl, ...NL); place(zn, ...ZN);
@@ -304,8 +308,9 @@ const qixi = {
       if (!b.free || phase !== 'bridge' || filled >= N) return;
       b.free = false; b.el.dataset.caught = '1'; const s = SLOTS[filled], from = [b.x, b.y], i = filled++;
       st.sfx.pop(); st.burst('star', b.x, b.y, 6, { color: '#FFE0F0' });
-      st.tween(500, (k, e) => place(b.el, from[0] + (s[0] - from[0]) * e, from[1] + (s[1] - from[1]) * e - Math.sin(k * Math.PI) * 30, 1, 0), () => {
-        st.$('#qs' + i).setAttribute('opacity', '0');
+      st.tween(500, (k, e) => place(b.el, from[0] + (s[0] - from[0]) * e, from[1] + (s[1] - from[1]) * e - Math.sin(k * Math.PI) * 30, 1 - .2 * e, 0), () => {
+        st.$('#qs' + i).setAttribute('opacity', '0'); st.$('#bcnt').textContent = `喜鵲 ${i + 1} / ${N}`;
+        if (i === 0) { st.$('#btip').textContent = '很好！繼續點，把橋上 7 個空位都補滿'; st.$('#btip2').textContent = ''; }
         st.$('#bridge').insertAdjacentHTML('beforeend', `<ellipse cx="${s[0]}" cy="${s[1] + 10}" rx="26" ry="7" fill="#FFF4D8" opacity=".25"/>`);
         st.progress(i + 1, N + 3);
         if (i + 1 === N) meet();
@@ -326,7 +331,7 @@ const qixi = {
     function meet() {
       if (met) return; met = true; phase = 'meet';
       birds.forEach((b) => { if (b.free) { b.free = false; b.el.remove(); } });
-      st.buttons([]); st.sfx.bowl();
+      st.buttons([]); st.sfx.bowl(); ['#btip', '#btip2', '#bcnt'].forEach((k) => st.$(k).setAttribute('opacity', '0'));
       ['#nlT', '#znT'].forEach((k) => st.$(k).setAttribute('opacity', '0'));
       st.say('鵲橋搭好了！牛郎和織女踏上橋，朝對方走過去……', 'temple');
       const path = (e, from, to) => { const x = from + (to - from) * e, k = (x - 40) / 280; return [x, 340 - Math.sin(clamp(k, 0, 1) * Math.PI) * 70 + 22]; };
