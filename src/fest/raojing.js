@@ -1,6 +1,6 @@
 // 媽祖生（三月廿三）小遶境：
-// 1 路邊擺香案 → 2 千里眼、順風耳大仙尪仔開路（擊掌、合照）→ 3 鑼鼓陣跟著打鼓、舞獅咬紅包
-// → 4 神轎來了，跪在路上鑽轎腳 → 5 媽祖停在你的香案前，給你一張平安符。
+// 1 路邊擺香案 → 2 千里眼、順風耳大仙尪仔開路（擊掌、合照）→ 3 你當轎班扛神轎（左右按住扶平衡）
+// 路上隨機遇到 2 件事：鑼鼓陣／舞獅討紅包／媽祖想停駕／炸轎 → 放鞭炮 → 4 鑽轎腳 → 5 平安符。
 // 手勢規則：拿起來的東西浮在手指上方；做動作時鏡頭拉近那一塊。
 // 有 Gemini 圖（src/assets/fest/mz-*.webp、bg-mazu.webp）就自動換掉下面的手繪 SVG。
 import { art, hasArt, artUrl, sitImg, rand, place } from './core.js';
@@ -13,7 +13,7 @@ import teaUrl from '../assets/offer/tea.webp';
 import hongbaoUrl from '../assets/cai/hongbao.webp';
 // 福氣幣（供品店那條分支的 src/wallet.js）；還沒合進來時就不給錢
 const wallet = Object.values(import.meta.glob('../wallet.js', { eager: true }))[0]?.wallet;
-const FU_REWARD = 30;
+const FU_REWARD = 30, GOLD_BONUS = 10;
 
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const img = (url, w, h) => `<image href="${url}" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
@@ -183,7 +183,7 @@ export const mazu = {
     const placeAv = () => avEl.setAttribute('transform', `translate(${av.x.toFixed(1)} ${(av.y + av.low * 26).toFixed(1)}) rotate(${(av.low * -8).toFixed(1)}) scale(1 ${(1 - av.low * .38).toFixed(3)})`);
     placeAv();
     OFFER.forEach((it, i) => place($('#of-' + it.id), ...TRAY[i]));
-    const TOTAL = 5; let stepN = 0;
+    const TOTAL = 5; let stepN = 0, gifts = 0, goldTag = false;
     const step = () => { stepN++; st.progress(stepN, TOTAL); };
     st.progress(0, TOTAL);
     st.buttons([]);
@@ -354,12 +354,119 @@ export const mazu = {
         st.buttons([]); pose.remove();
         qly.go(-140, () => qly.kill()); st.later(500, () => sfe.go(-140, () => sfe.kill()));
         st.tween(500, (k, e) => { av.x = 180 + (AV[0] - 180) * e; });
-        st.later(900, phaseDrum);
+        st.later(900, phaseCarry);
       }
     }
 
-    /* ================= 3. 鑼鼓陣、舞獅 ================= */
-    function phaseDrum() {
+    /* ================= 3. 扛神轎（平衡）＋隨機事件 ================= */
+    // 你是轎班：轎子一直晃，哪邊歪就按住另一邊扶回來。扛夠久就到香案。
+    // 路上會隨機遇到兩件事：鑼鼓陣、舞獅討紅包、媽祖想停駕（順著傾斜）、炸轎（穩住）。
+    function phaseCarry() {
+      const CX = 205, CY = 578, NEED = 16;
+      avEl.style.display = 'none'; st.reset(400);
+      $('#sedanLayer').insertAdjacentHTML('beforeend', `<g id="carry"><g transform="translate(0 -170)">${art('mz-sedan-crew', 340, 340, art('mz-sedan', 240, 222, sedanFallback))}</g></g>`);
+      const carry = $('#carry'); place(carry, CX, CY);
+      const ui = st.add(`<g data-nophoto><rect x="40" y="96" width="280" height="22" rx="11" fill="#FFF8EA" stroke="#7A3A1A" stroke-width="2"/><rect x="42" y="98" width="80" height="18" rx="9" fill="#F07A6A"/><rect x="238" y="98" width="80" height="18" rx="9" fill="#F07A6A"/><rect x="140" y="98" width="80" height="18" fill="#7CCB7A"/><rect id="cNeedle" x="177" y="92" width="6" height="30" rx="3" fill="#3A1E12"/><rect x="40" y="128" width="280" height="10" rx="5" fill="#FFF8EA" stroke="#7A3A1A" stroke-width="1.5"/><rect id="cProg" x="41" y="129" width="0" height="8" rx="4" fill="#E0443E"/></g>`);
+      const needle = ui.querySelector('#cNeedle'), prog = ui.querySelector('#cProg');
+      // 地上的虛線往後跑，看起來是在往前走
+      const road = st.add(`<g data-nophoto>${Array.from({ length: 7 }, () => '<rect class="rd" x="-4" y="-3" width="8" height="6" rx="2" fill="#FFF4D8" opacity=".7"/>').join('')}</g>`);
+      const dashes = [...road.querySelectorAll('.rd')].map((el, i) => ({ el, p: i / 7 }));
+      st.say('你是<b>轎班</b>，一起扛媽祖的神轎！轎子會晃，<b>往左歪就按住畫面右邊，往右歪就按住左邊</b>，讓指針回到綠色。', 'temple');
+      setTip('轎子歪哪邊，就按住另一邊');
+      let a = 0, w = 0, drift = 0, driftT = 0, steady = 0, held = false, px = 180, paused = false, ev = null, slips = 0;
+      const off = st.touch({ down(pp) { held = true; px = pp.x; }, move(pp) { px = pp.x; }, up() { held = false; } });
+      const order = ['drum', 'lion', 'house', 'bomb'].sort(() => Math.random() - .5).slice(0, 2);
+      const marks = [NEED * .3, NEED * .65]; let fired = 0;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const pop = (t, c) => st.floatText(t, CX, CY - 250, c);
+      function resume() {
+        paused = false; ev = null; carry.style.display = ''; ui.style.display = ''; road.style.display = '';
+        avEl.style.display = 'none'; st.reset(400); st.say('扛好！繼續往前走，記得<b>按住另一邊</b>扶住轎子。', 'temple');
+        setTip('轎子歪哪邊，就按住另一邊'); tickHook = carryTick;
+      }
+      function sideEvent(kind) {
+        paused = true; carry.style.display = 'none'; ui.style.display = 'none'; road.style.display = 'none'; avEl.style.display = '';
+        av.x = AV[0]; av.y = AV[1]; setTip('');
+        (kind === 'drum' ? phaseDrum : phaseLion)(resume);
+      }
+      function houseEvent() {
+        const side = Math.random() < .5 ? -1 : 1, hx = side < 0 ? 64 : 300;
+        $('#props').insertAdjacentHTML('beforeend', `<g id="evHouse"><g transform="scale(${side < 0 ? 1 : -1} 1)">${art('mz-table', 120, 84, `<g transform="translate(0 -14)">${tableFallback}</g>`)}</g><g transform="translate(${-side * 8} -40)">${kneelImg(crowd[1], .7)}</g><text y="-96" text-anchor="middle" font-size="40" fill="#FFD54A" stroke="#8A1E14" stroke-width="2" paint-order="stroke">${side < 0 ? '◀' : '▶'}</text></g>`);
+        const hs = $('#evHouse'); place(hs, hx, 470, .9);
+        st.say('媽祖想去這家停駕！<b>順著那邊傾，保持斜斜的</b>一下，不要翻也不要拉回來。', 'temple');
+        setTip('往' + (side < 0 ? '左' : '右') + '傾，保持一下');
+        ev = { bias: side * 30, hold: 0, t: 0, end() {
+          hs.remove();
+        }, tick(dt) {
+          this.t += dt; const lean = a * side;
+          this.hold = lean > 8 && lean < 32 ? this.hold + dt : Math.max(0, this.hold - dt * .6);
+          if (this.hold >= 1.5 || this.t > 10) {
+            const ok = this.hold >= 1.5; this.end();
+            if (ok) { gifts++; st.sfx.chime(); st.burst('star', hx, 440, 16); pop('停駕！結緣品 +1'); st.say('媽祖在這家停了一下，他們塞給你一份<b>結緣品</b>！', 'temple'); steady += 1; }
+            else st.say('這次媽祖沒停成，下次再來！', 'temple');
+            setTip('轎子歪哪邊，就按住另一邊'); ev = null;
+          }
+        } };
+      }
+      function bombEvent() {
+        const side = Math.random() < .5 ? -1 : 1, bx = side < 0 ? 40 : 320;
+        const slips0 = slips;
+        st.say('有人放鞭炮<b>炸轎</b>啦！煙一大轎子狂晃，<b>撐住別翻</b>！', 'temple');
+        setTip('穩住！'); st.sfx.knock(); st.sfx.knock(.1); st.sfx.knock(.2); st.sfx.buzz?.([30, 40, 30]);
+        w += -side * 85;
+        for (let i = 0; i < 7; i++) st.later(i * 90, () => st.burst('spark', bx + rand(-20, 20), 470 + rand(-20, 60), 10));
+        const puffs = st.add(`<g data-nophoto>${Array.from({ length: 6 }, (_, i) => `<circle cx="${bx + side * 0 + rand(-40, 60) * (side < 0 ? 1 : -1)}" cy="${rand(450, 560)}" r="${rand(28, 46)}" fill="#F4F0EA"/>`).join('')}</g>`);
+        st.tween(2400, (k) => puffs.setAttribute('opacity', (k < .2 ? k * 4 : 1 - (k - .2) / .8).toFixed(2)), () => puffs.remove());
+        ev = { bias: 0, t: 0, tick(dt) {
+          this.t += dt;
+          if (this.t > 3) {
+            if (slips === slips0) { st.sfx.chime(); st.burst('star', CX, CY - 200, 16); pop('穩住了！'); steady += 2; }
+            else st.say('差點翻了！下次撐穩一點。', 'temple');
+            setTip('轎子歪哪邊，就按住另一邊'); ev = null;
+          }
+        } };
+      }
+      const run = (k) => (k === 'house' ? houseEvent() : k === 'bomb' ? bombEvent() : sideEvent(k));
+      function carryTick(dt) {
+        if (paused) return;
+        driftT -= dt;
+        if (driftT <= 0) { drift = (Math.random() * 2 - 1) * (16 + steady * 1.1); driftT = rand(.5, 1.1); }
+        w += (drift + (ev?.bias || 0) + a * 1.2) * dt;
+        if (held) w += (px < 180 ? -1 : 1) * 110 * dt;
+        w *= 1 - 1.8 * dt; a += w * dt;
+        if (Math.abs(a) > 42) {
+          a = Math.sign(a) * 26; w = 0; slips++; steady = Math.max(0, steady - 1.5);
+          st.sfx.knock(); st.floatText('哎唷！', CX, CY - 230, '#FFE0C0');
+        }
+        if (Math.abs(a) < 14 && !ev) steady += dt;
+        place(carry, CX, CY + Math.abs(a) * .3, 1, a);
+        needle.setAttribute('x', (177 + clamp(a / 45, -1, 1) * 130).toFixed(1));
+        needle.setAttribute('fill', Math.abs(a) < 14 ? '#2F7A48' : Math.abs(a) < 30 ? '#3A1E12' : '#D7261E');
+        prog.setAttribute('width', (clamp(steady / NEED, 0, 1) * 278).toFixed(1));
+        for (const d of dashes) {
+          d.p = (d.p + dt * .3) % 1; const y = FAR_Y + d.p * (645 - FAR_Y), s = sc(y) * 1.4;
+          place(d.el, 180 + (y - 330) * (d.p > 0 ? .55 : 0) * (dashes.indexOf(d) % 2 ? 1 : -1), y, s);
+        }
+        ev?.tick?.(dt);
+        if (!ev && fired < marks.length && steady >= marks[fired]) run(order[fired++]);
+        if (steady >= NEED && !ev && !paused) {
+          paused = true; off(); held = false; tickHook = null;
+          step(); st.sfx.chime(); st.burst('star', CX, CY - 160, 24);
+          goldTag = Math.random() < .15;
+          pop('扛到香案了！'); if (goldTag) st.later(700, () => st.floatText('金色轎班名牌！', CX, CY - 200, '#FFE14A'));
+          st.say(goldTag ? '扛到你家<b>香案</b>前了！轎班塞給你一個<b>金色名牌</b>，今天有好運！' : '扛到你家<b>香案</b>前了！先放<b>鞭炮</b>迎接媽祖。', 'temple');
+          setTip('');
+          st.later(1400, () => {
+            carry.remove(); ui.remove(); road.remove(); avEl.style.display = ''; av.x = AV[0]; av.y = AV[1];
+            phaseSedan();
+          });
+        }
+      }
+      tickHook = carryTick;
+    }
+
+    /* ================= 鑼鼓陣、舞獅（現在是隨機事件） ================= */
+    function phaseDrum(done) {
       st.say('<b>鑼鼓陣</b>來了！看鼓面上的圈圈縮到最小的時候，<b>點鼓</b>跟著打，打中三下。', 'temple');
       const drum = actor(drumArt, 180, { y: FAR_Y, persp: true, speed: 110, sway: 2, bob: 3 });
       drum.el.insertAdjacentHTML('beforeend', `<g class="ring" style="display:none" data-nophoto><circle cx="${DRUM_FACE[0]}" cy="${DRUM_FACE[1]}" r="44" fill="none" stroke="#FFF4D8" stroke-width="4"/></g><circle class="dhit" cx="${DRUM_FACE[0]}" cy="${DRUM_FACE[1]}" r="70" fill="#000" opacity="0" style="cursor:pointer"/>`);
@@ -388,16 +495,16 @@ export const mazu = {
         if (off < 200) {
           good++; st.burst('spark', p[0], p[1], 12); st.floatText(good === 3 ? '讚！' : '咚！', p[0], p[1] - 56);
           if (good >= 3) {
-            beats = false; tickHook = null; step();
+            beats = false; tickHook = null;
             drum.el.querySelector('.ring').remove(); dhit.remove();
             st.sfx.chime(); setTip('');
-            st.later(500, () => { st.reset(500); drum.go(-160, () => drum.kill()); phaseLion(); });
+            st.later(500, () => { st.reset(500); drum.go(-160, () => drum.kill()); done(); });
           }
         } else st.floatText('再等一下', p[0], p[1] - 56, '#FFE0C0');
       });
     }
 
-    function phaseLion() {
+    function phaseLion(done) {
       const lion = actor(lionArt, 190, { y: FAR_Y, persp: true, speed: 120, sway: 8, bob: 10 });
       st.say('<b>舞獅</b>跳過來討紅包了！按住<b>紅包</b>，拿到獅子嘴邊餵牠。', 'temple');
       $('#props').insertAdjacentHTML('beforeend', `<g id="hb" class="fest-hit" filter="url(#fToy)" style="display:none">${hit(56, 64)}${img(hongbaoUrl, 40, 46)}</g>`);
@@ -416,8 +523,8 @@ export const mazu = {
           lion.wiggle = 1.5;
           st.burst('paper', p[0], p[1], 22, () => ({ color: Math.random() < .5 ? '#E0443E' : '#F3C64A', g: 120 }));
           st.floatText('大吉！', p[0], p[1] - 40);
-          step(); setTip('');
-          st.later(1200, () => { st.reset(500); lion.go(-160, () => lion.kill()); st.later(600, phaseSedan); });
+          setTip('');
+          st.later(1200, () => { st.reset(500); lion.go(-160, () => lion.kill()); st.later(600, done); });
         },
       });
     }
@@ -573,11 +680,11 @@ export const mazu = {
             const d = new Date();
             const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
             o.state.amulets ||= {};
-            if ((o.reward ?? o.real) && wallet && o.state.amulets.mazu !== key) wallet.earn(FU_REWARD, '媽祖生遶境平安符');
+            if ((o.reward ?? o.real) && wallet && o.state.amulets.mazu !== key) wallet.earn(FU_REWARD + (goldTag ? GOLD_BONUS : 0), '媽祖生遶境平安符');
             if (o.real) o.state.amulets.mazu = key;
             o.save?.();
             sed.go(-200, () => sed.kill());
-            st.later(900, () => o.done(`跟千里眼、順風耳擊了掌，鑼鼓陣和舞獅熱熱鬧鬧走過，你還鑽過了媽祖的轎腳。神轎停在你的香案前，賜你一張平安符：出入平安，海上陸上都有媽祖照顧。${o.real && wallet ? `<br>福氣幣 +${FU_REWARD}。` : ''}`));
+            st.later(900, () => o.done(`跟千里眼、順風耳擊了掌，你親手扛了媽祖的神轎${gifts ? `，路上收到 ${gifts} 份結緣品` : ''}，還鑽過了轎腳。神轎停在你的香案前，賜你一張平安符：出入平安，海上陸上都有媽祖照顧。${o.real && wallet ? `<br>福氣幣 +${FU_REWARD + (goldTag ? GOLD_BONUS : 0)}${goldTag ? '（含金色名牌 +' + GOLD_BONUS + '）' : ''}。` : ''}`));
           },
         });
       });
