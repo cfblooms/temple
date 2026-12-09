@@ -21,7 +21,7 @@ function climb(st, o, next) {
   const at = (dist) => { let r = dist; for (let i = 0; i < segLen.length; i++) { if (r <= segLen[i]) { const k = r / segLen[i]; return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } r -= segLen[i]; } return P[P.length - 1]; };
   st.progress(0, 6);
   st.set(`${bg()}<rect id="dusk" width="360" height="645" fill="#FF8A3A" opacity="0" pointer-events="none"/>
-    <g id="am"><ellipse cy="2" rx="16" ry="4" fill="#000" opacity=".3"/>${face ? `<image href="${face}" x="-20" y="-44" width="40" height="48" preserveAspectRatio="xMidYMax meet"/>` : '<circle cy="-20" r="16" fill="#FFE0B8"/>'}</g>
+    <g id="am"><ellipse cy="2" rx="22" ry="5" fill="#000" opacity=".3"/>${hasArt('cy-ama-walk') ? art('cy-ama-walk', 72, 112, '').replace(/^<g/, '<g transform="translate(0 -56)"') : `<path d="M-6 -62 L-13 -6 L13 -6 L6 -62Z" fill="#8A9CC8" stroke="#5A6A98" stroke-width="2"/><path d="M-8 -6v-8M8 -6v-8" stroke="#5A3A20" stroke-width="5" stroke-linecap="round"/><path d="M22 -48 V2" stroke="#7A4A22" stroke-width="3.5" stroke-linecap="round"/><path d="M22 -48 q5 -6 10 0" fill="none" stroke="#7A4A22" stroke-width="3.5" stroke-linecap="round"/>${face ? `<image href="${face}" x="-28" y="-122" width="56" height="66" preserveAspectRatio="xMidYMax meet"/>` : '<circle cy="-78" r="22" fill="#FFE0B8"/>'}`}</g>
     <g transform="translate(180 130)"><rect x="-100" y="-14" width="200" height="12" rx="6" fill="#3A2A1A" opacity=".7"/><rect id="sb" x="-98" y="-12" width="196" height="8" rx="4" fill="#9AE06A"/><text y="-22" text-anchor="middle" class="fest-small" fill="#FFF" stroke="#3A1A08" stroke-width="3" paint-order="stroke">阿嬤的體力</text></g>
     <g transform="translate(180 175)"><rect x="-100" y="-10" width="200" height="8" rx="4" fill="#3A2A1A" opacity=".7"/><circle id="sun" cx="-96" cy="-6" r="9" fill="#FFD84A"/><text x="104" y="2" class="fest-small" fill="#FFF" stroke="#3A1A08" stroke-width="3" paint-order="stroke">日落</text></g>
     ${tip('按住畫面陪阿嬤往上走，放開就休息')}`);
@@ -52,11 +52,11 @@ const GIFT = [
   { id: 'scooter', name: '小綿羊機車', w: 120, h: 97, clues: ['「去市場好遠，走得好累…」', '「想去找老朋友，可是腳走不動。」'] },
 ];
 function gifts(st, o, next) {
-  const WHO = shuffle([['阿嬤', '👵'], ['阿公', '👴'], ['外婆', '👵'], ['外公', '👴']]).slice(0, 3), order = shuffle(GIFT); let i = 0, ok = 0;
+  const WHO = shuffle([['阿嬤', 'ama'], ['阿公', 'farmer'], ['外婆', 'ama'], ['外公', 'pilgrim']]).slice(0, 3), order = shuffle(GIFT); let i = 0, ok = 0;
   st.progress(3, 6);
   const round = () => {
-    const g = order[i], [who, em] = WHO[i], opts = shuffle(GIFT), clue = pick(g.clues);
-    st.set(`${bg()}<rect width="360" height="645" fill="#FFF8E8" opacity=".55"/><g transform="translate(180 190)"><circle r="46" fill="#FFE0B8" stroke="#8A5430" stroke-width="3"/><text y="16" text-anchor="middle" font-size="48">${em}</text><rect x="-130" y="62" width="260" height="46" rx="12" fill="#FFF" stroke="#8A5430" stroke-width="2"/><text y="90" text-anchor="middle" class="fest-small" fill="#5A2A10">${who}：${clue}</text></g>
+    const g = order[i], [who, cid] = WHO[i], pic = o.chars?.byId?.(cid), pimg = pic?.head || pic?.face, opts = shuffle(GIFT), clue = pick(g.clues);
+    st.set(`${bg()}<rect width="360" height="645" fill="#FFF8E8" opacity=".55"/><g transform="translate(180 190)"><defs><clipPath id="pcl"><circle r="54"/></clipPath></defs><circle r="58" fill="#FFE8C8" stroke="#8A5430" stroke-width="4"/>${pimg ? `<image href="${pimg}" x="-58" y="-62" width="116" height="138" preserveAspectRatio="xMidYMin slice" clip-path="url(#pcl)"/>` : '<circle r="30" fill="#FFE0B8"/>'}<rect x="-130" y="62" width="260" height="46" rx="12" fill="#FFF" stroke="#8A5430" stroke-width="2"/><text y="90" text-anchor="middle" class="fest-small" fill="#5A2A10">${who}：${clue}</text></g>
       ${opts.map((x, k) => `<g class="fest-hit" data-g="${x.id}" transform="translate(${60 + k * 120} 430)"><rect x="-54" y="-70" width="108" height="130" rx="14" fill="#FFF" opacity=".85" stroke="#C9A98A" stroke-width="2"/><g transform="translate(0 -14)">${art('cy-' + x.id, x.w * .8, x.h * .8, `<text y="10" text-anchor="middle" font-size="44">🎁</text>`)}</g><text y="48" text-anchor="middle" class="fest-small" fill="#5A2A10">${x.name}</text></g>`).join('')}
       ${tip(`第 ${i + 1} 位 / 共 3 位`)}`);
     st.say(`敬老送禮要<b>送到心坎裡</b>。聽聽${who}說了什麼，猜他最需要哪一個。`, 'temple'); st.buttons([]);

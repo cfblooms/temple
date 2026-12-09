@@ -16,7 +16,7 @@ const tip = (t) => `<text id="tip" x="180" y="616" text-anchor="middle" class="f
 /* ---------- A：烤肉（固定）：兩面都要烤熟，又不能烤焦 ---------- */
 const SK = [['rice', '米血糕', '🍢'], ['sausage', '香腸', '🌭'], ['corn', '玉米', '🌽']];
 function grill(st, o, next) {
-  const kinds = shuffle(SK), SLOT = [[118, 392], [182, 402], [246, 392]], TRAY = [[70, 560], [180, 570], [290, 560]];
+  const kinds = shuffle(SK), SLOT = [[118, 392], [182, 402], [246, 392]], TRAY = [[52, 520], [118, 528], [184, 520]];
   const sk = kinds.map(([id, name], i) => ({ id, name, i, on: false, side: [0, 0], down: 0, taken: false, score: 0 }));
   let fan = 0, lx = null, served = 0, good = 0;
   st.progress(0, 4);
@@ -24,15 +24,18 @@ function grill(st, o, next) {
   st.set(`${room()}
     <g transform="translate(180 410)">${art('zq-grill', 320, 223, '<rect x="-140" y="-50" width="280" height="110" rx="14" fill="#2E2A30"/>')}</g>
     <g id="flames" pointer-events="none"></g>
-    ${sk.map((s) => `<g id="sk${s.i}" class="fest-hit" data-nograb transform="translate(${TRAY[s.i][0]} ${TRAY[s.i][1]})"><g id="ski${s.i}">${img(s.id, 'raw')}</g><text id="skl${s.i}" y="64" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#3A1A08" stroke-width="3" paint-order="stroke">${s.name}</text></g>`).join('')}
+    ${sk.map((s) => `<g id="sk${s.i}" class="fest-hit" data-nograb transform="translate(${TRAY[s.i][0]} ${TRAY[s.i][1]})"><g id="ski${s.i}">${img(s.id, 'raw')}</g><text id="skl${s.i}" y="56" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#3A1A08" stroke-width="3" paint-order="stroke">${s.name}</text></g>`).join('')}
     ${sk.map((s) => `<g id="skb${s.i}" style="display:none" transform="translate(${SLOT[s.i][0]} ${SLOT[s.i][1] - 62})"><rect x="-18" y="-4" width="36" height="4" fill="#4A2A1A"/><rect id="skb${s.i}a" x="-18" y="-4" width="0" height="4" fill="#FFB84A"/><rect x="-18" y="2" width="36" height="4" fill="#4A2A1A"/><rect id="skb${s.i}b" x="-18" y="2" width="0" height="4" fill="#FFB84A"/></g>`).join('')}
-    ${tip('點食材放上烤架')}`);
+    <text id="tip" x="180" y="318" text-anchor="middle" class="fest-sign" fill="#FFF4D8" stroke="#3A1A08" stroke-width="4" paint-order="stroke" style="font-size:15px">點下面的食材，放上烤架</text>
+    <g id="fanHit" class="fest-hit" data-nograb transform="translate(276 462)"><circle r="62" fill="#fff" opacity=".001"/><text y="76" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#3A1A08" stroke-width="3" paint-order="stroke">搧子：點一下搧火</text></g>`);
+  const fanEl = st.$('#fanHit'); let fanCool = 0;
+  fanEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); fan = 1.4; st.sfx.pop?.(); st.tween(260, (k) => fanEl.setAttribute('transform', `translate(276 462) rotate(${(Math.sin(k * Math.PI * 4) * 14).toFixed(1)} 0 50)`)); for (let n = 0; n < 5; n++) st.emit('spark', rand(110, 250), 410, { vy: -60, vx: rand(-15, 15), color: '#FF8A2A', life: .8, g: -20 }); });
   st.say('中秋烤肉！點食材放上烤架。<b>兩面都要烤熟</b>（上面兩條橫條都要過一半），點一下就<b>翻面</b>，在烤架上<b>左右搖手指搧風</b>火會變旺；烤熟會冒金光，再點它就盛起來，烤太久會焦喔。', 'temple');
   const el = (s) => st.$('#sk' + s.i);
   const stage = (s) => { const mx = Math.max(...s.side), mn = Math.min(...s.side); return mx >= .85 ? 'burnt' : mn >= .45 ? 'done' : 'raw'; };
   sk.forEach((s) => el(s).addEventListener('click', () => {
     if (s.taken) return;
-    if (!s.on) { s.on = true; const [x, y] = SLOT[s.i]; st.sfx.pop(); st.tween(400, (k, e) => place(el(s), TRAY[s.i][0] + (x - TRAY[s.i][0]) * e, TRAY[s.i][1] + (y - TRAY[s.i][1]) * e - Math.sin(k * Math.PI) * 30, .9, 80 * e)); st.$(`#skb${s.i}`).style.display = ''; st.$(`#skl${s.i}`).style.display = 'none'; st.$('#tip').textContent = '點食材翻面；烤熟了再點盛起來'; return; }
+    if (!s.on) { s.on = true; const [x, y] = SLOT[s.i]; st.sfx.pop(); st.tween(400, (k, e) => place(el(s), TRAY[s.i][0] + (x - TRAY[s.i][0]) * e, TRAY[s.i][1] + (y - TRAY[s.i][1]) * e - Math.sin(k * Math.PI) * 30, .9, 80 * e)); st.$(`#skb${s.i}`).style.display = ''; st.$(`#skl${s.i}`).style.display = 'none'; st.$('#tip').textContent = '點食材翻面，金黃了再點盛起來'; return; }
     const g = stage(s);
     if (g === 'raw') { s.down = 1 - s.down; st.sfx.pop(); st.tween(300, (k) => place(el(s), SLOT[s.i][0], SLOT[s.i][1] - Math.sin(k * Math.PI) * 24, .9, 80 + k * 360 * 0)); st.floatText('翻面！', SLOT[s.i][0], SLOT[s.i][1] - 70, '#FFE29A'); return; }
     take(s, g);
@@ -53,8 +56,8 @@ function grill(st, o, next) {
     sk.forEach((s) => {
       if (!s.on || s.taken) return;
       s.side[s.down] += dt * .11 * mul; s.side[1 - s.down] += dt * .015;
-      const g = stage(s);
-      st.$(`#ski${s.i}`).innerHTML = img(s.id, g);
+      const g = stage(s), A = clamp((s.side[0] + s.side[1]) / .9, 0, 1), Bn = clamp((Math.max(...s.side) - .6) / .25, 0, 1), key = `${Math.round(A * 20)}-${Math.round(Bn * 20)}`;
+      if (s.key !== key) { s.key = key; st.$(`#ski${s.i}`).innerHTML = `${img(s.id, 'raw')}<g opacity="${A.toFixed(2)}">${img(s.id, 'done')}</g><g opacity="${Bn.toFixed(2)}">${img(s.id, 'burnt')}</g>`; }
       st.$(`#skb${s.i}a`).setAttribute('width', (clamp(s.side[0] / .85, 0, 1) * 36).toFixed(1));
       st.$(`#skb${s.i}b`).setAttribute('width', (clamp(s.side[1] / .85, 0, 1) * 36).toFixed(1));
       if (g === 'done' && Math.random() < .08) st.emit('spark', SLOT[s.i][0] + rand(-20, 20), SLOT[s.i][1] - 30, { vy: -40, color: '#FFE08A', life: .7 });
@@ -68,7 +71,7 @@ function grill(st, o, next) {
     down(p) { lx = p.x; }, up() { lx = null; },
     move(p) { if (lx === null) return; if (p.y > 330 && p.y < 520) { fan = Math.min(1.4, fan + Math.abs(p.x - lx) / 140); } lx = p.x; },
   });
-  st.buttons([{ label: '幫我顧火', on: () => {
+  st.buttons([{ label: '幫我烤熟', on: () => {
     sk.filter((s) => !s.taken).forEach((s) => { if (!s.on) el(s).dispatchEvent(new Event('click')); });
     st.later(900, () => sk.forEach((s) => { if (!s.taken) { s.side = [.6, .6]; } }));
   } }]);

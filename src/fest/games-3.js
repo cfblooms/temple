@@ -418,14 +418,14 @@ const qixi = {
 };
 
 /* ================= 中秋：剝柚子、柚子帽給虎爺 ================= */
-const pomelo = (p) => `<circle r="56" fill="#F7EBD0"/>${Array.from({ length: 10 }, (_, i) => `<path d="M0 0 L${(Math.cos(i / 10 * 6.283) * 50).toFixed(1)} ${(Math.sin(i / 10 * 6.283) * 50).toFixed(1)}" stroke="#F0D8A8" stroke-width="2"/>`).join('')}
+const pomelo = (p) => `<circle r="56" fill="#FBF3DC" stroke="#EADBB0" stroke-width="3"/><circle r="49" fill="#F3E2A0"/>${Array.from({ length: 10 }, (_, i) => { const a0 = i / 10 * 6.283 + .07, a1 = (i + 1) / 10 * 6.283 - .07, m = (a0 + a1) / 2, P = (r, a) => `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`; return `<path d="M${P(9, a0)} L${P(44, a0 + .03)} Q${P(52, m)} ${P(44, a1 - .03)} L${P(9, a1)}Z" fill="#FFE98A" stroke="#E6C24E" stroke-width="1.5"/><path d="M${P(20, m)} L${P(40, m)}" stroke="#FFF6C4" stroke-width="3" stroke-linecap="round" opacity=".7"/>`; }).join('')}<circle r="7" fill="#FBF3DC"/>
   ${hasArt('zq-pomelo') ? `<g id="peel" transform="translate(4 -2)">${art('zq-pomelo', 124, 127, '')}</g><path id="peelHi" opacity="0"` : `<circle id="peel" r="60" fill="#B8D86A" stroke="#8AAE4A" stroke-width="3"/><path id="peelHi"`} d="M-30 -30 q10 -14 26 -16" stroke="#E0F0A8" stroke-width="6" fill="none" stroke-linecap="round"/>`;
 const hat = `${hit(110, 70)}<path d="M-52 18 Q-56 -40 0 -44 Q56 -40 52 18 Q0 30 -52 18Z" fill="#B8D86A" stroke="#8AAE4A" stroke-width="3"/><path d="M-50 16 Q0 26 50 16" stroke="#F7EBD0" stroke-width="6" fill="none"/><path d="M0 -44 q-4 -14 6 -22" stroke="#6A8A3A" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="-62" rx="10" ry="5" fill="#7BB35A" transform="rotate(-20 12 -62)"/>`;
 
 const zhongqiu = {
   play(st, o) { zhongqiuBefore(st, o, (pre) => zhongqiu.pomelo(st, o, pre)); },
   pomelo(st, o, pre = '') {
-    const POM = [180, 320], TIGER = [282, 548], HEAD = [276, 484];
+    const POM = [180, 320], TIGER = [282, 548], HEAD = [277, 463];
     let acc = 0, lastA = null, phase = 'peel';
     st.set(`${backdrop('zhongqiu', { wall: ['#1E2440', '#3A3050'], table: 430, tableColor: ['#8A6A4A', '#5A4430'], extra: `<circle id="moon" cx="280" cy="100" r="46" fill="#FFF0B8" opacity=".75"/><circle cx="280" cy="100" r="70" fill="#FFF0B8" opacity=".12"/>`, over: `<circle id="moon" cx="280" cy="100" r="46" fill="url(#fGlow)" opacity="0"/>` })}
       <circle id="ring" cx="${POM[0]}" cy="${POM[1]}" r="96" fill="none" stroke="#FFF4D8" stroke-width="3" stroke-dasharray="8 8" opacity=".6"/>
@@ -475,7 +475,7 @@ const zhongqiu = {
     let worn = false;
     function wear(h) {
       if (worn) return; worn = true;
-      place(h, HEAD[0], HEAD[1], .62, -8);
+      place(h, HEAD[0], HEAD[1], .74, -6);
       st.$('#tiger').innerHTML = img(tigerHappyUrl, 140, 168);
       st.sfx.purr?.(); st.burst('heart', ...HEAD, 12); st.progress(2, 3);
       st.say('虎爺戴上柚子帽，開心得呼嚕呼嚕！最後一起<b>拜月亮</b>。', 'cat');
