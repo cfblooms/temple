@@ -467,9 +467,11 @@ function lion(st, o, c) {
 // A：開市第一位客人（推鐵捲門後結帳，做第一筆生意）
 const SHOPS = [['雞排攤', '雞排', 70, 'finance'], ['珍奶店', '珍奶', 55, 'student'], ['水果攤', '芒果', 88, 'mama'], ['早餐店', '蛋餅', 40, 'driver'], ['滷味攤', '滷味', 65, 'worker']];
 function checkout(st, o, c) {
-  const shop = pick(SHOPS), guest = [shop[3], 'boss', 'kid'].find((id) => head(o, id)) || 'boss';
+  const shop = pick(SHOPS), guest = [c.guest, shop[3], 'boss', 'kid'].find((id) => id && (hasArt('cj-guest-' + id) || head(o, id))) || 'boss';
+  // 有全身站姿圖就整個人站在攤子前面（腳踩地），沒有就用大頭
+  const who = hasArt('cj-guest-' + guest) ? `<image href="${artUrl('cj-guest-' + guest)}" x="-62" y="-60" width="124" height="210" preserveAspectRatio="xMidYMax meet"/>` : headImg(o, guest, 120);
   const R = 2; let r = 0, ok = 0, locked = false;
-  st.set(`${bg('chunjie-kaigong', '#F6D2A4', '#E8AC72', .1)}${pill('sp', 180, 134, 250, `今天開的是：${shop[0]}`)}<g id="gs" transform="translate(110 340)">${headImg(o, guest, 120)}</g><g id="bb"></g>
+  st.set(`${bg('chunjie-kaigong', '#F6D2A4', '#E8AC72', .1)}${pill('sp', 180, 134, 250, `今天開的是：${shop[0]}`)}<g id="gs" transform="translate(${hasArt('cj-guest-' + guest) ? 92 : 110} 340)">${who}</g><g id="bb"></g>
     <rect x="170" y="400" width="170" height="70" rx="8" fill="#C8302A" stroke="#7A1410" stroke-width="4"/>${T(255, 445, shop[0], 22, '#FFE14A', '#7A1410')}<g id="q"></g>`);
   st.say(`鐵捲門推上去了，今年<b>第一筆生意</b>上門！算對找的錢，財神整年都來。今天開的是${shop[0]}。`, 'temple');
   const show = () => {
@@ -488,7 +490,8 @@ export function day5(st, o, sweep, light, coins, shutter) {
   const pool = pickX('d5', [['sweep', sweep], ['alarm', alarm], ['lion', lion]]);
   const before = pool.filter((x) => x[0] !== 'lion').map((x) => x[1]), after = pool.filter((x) => x[0] === 'lion').map((x) => x[1]);
   const lightRound = (s, oo, cc) => light(s, oo, cc.go);
-  const shutterA = (s, oo, cc) => shutter(s, oo, { ...cc, go: () => { cc.offs.forEach((f) => f()); cc.offs = []; checkout(s, oo, cc); } });
+  // 推開鐵捲門看到的那位客人，就是接下來結帳的客人
+  const shutterA = (s, oo, cc) => { const c2 = { ...cc, go: () => { cc.offs.forEach((f) => f()); cc.offs = []; cc.guest = c2.guest; checkout(s, oo, cc); } }; shutter(s, oo, c2); };
   chain(st, o, [...before, ...(import.meta.env.DEV && window.__cjForce?.skip ? [(s, oo, cc) => checkout(s, oo, cc)] : [lightRound, coins, shutterA]), ...after], () => {
     st.sfx.chime(); st.floatText('開工大吉', 180, 300, '#FFE08A');
     o.done(`鞭炮響了，金幣接了 ${o.coinsGot ?? 0} 枚，第一筆生意也做成了${pool.some((x) => x[0] === 'sweep') ? '，窮神趕走了' : ''}${pool.some((x) => x[0] === 'lion') ? '，舞獅也採到青' : ''}。開工大吉，財神爺聽到鞭炮聲就會來。要不要順便去財神殿拜一下？`);
