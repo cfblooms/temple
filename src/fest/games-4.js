@@ -1,6 +1,7 @@
 // 第四批節慶小遊戲：元宵前「乞龜」、七月最後一天「搶孤」
 import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
+import { qiangguBefore } from './qianggu2.js';
 import { tossJiao } from '../jiaotoss.js';
 
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -275,7 +276,8 @@ const poseB = (key, c) => (hasArt(key + '-b') ? art(key + '-b', 56, 100, '') : `
 // 爬的動畫狀態：reach 0→1 伸手、1→0 拉上去；alt 換手
 function climbAnim() { return { t: 1, alt: 0, slip: 0, from: 0, to: 0 }; }
 const qianggu = {
-  play(st, o) {
+  play(st, o) { qiangguBefore(st, o, (pre) => qianggu.climb(st, o, pre)); },
+  climb(st, o, pre = '') {
     const ME = hasArt('qgu-pole') ? 120 : 130, RIVAL = hasArt('qgu-pole') ? 239 : 236; // 兩根孤柱的 x（對齊孤柱圖裡的柱子）
     const worldH = BASE_Y + 80 - (PLAT - STACK_STEPS * 40 - 120);
     // 有 Gemini 的夜景長背景（qgu-bg）和前景人群（qgu-crowd）就用圖：
@@ -431,9 +433,9 @@ const qianggu = {
       st.tween(700, (k, e) => place(fl, x + e * (win ? -20 : 20), TOP - e * 30, 1 + e * .4, -e * 20));
       const fire = (n) => { if (n <= 0 || !st.alive) return; st.burst('star', rand(40, 320), rand(120, 300), 12, { color: ['#FFE29A', '#F2627A', '#8AD0FF'][n % 3] }); st.sfx.pop(); st.later(180, () => fire(n - 1)); };
       fire(win ? 14 : 5);
-      st.later(1500, () => o.done(win
+      st.later(1500, () => o.done(pre + (win
         ? '搶到<b>順風旗</b>了！傳說搶到的人整年平安，把旗子插在漁船上就會一路順風、滿載而歸。搶孤也是讓好兄弟吃飽、送他們回去的最後一場熱鬧，今晚就關鬼門了。'
-        : '隔壁隊先搶到順風旗了，不過你也爬上了孤棧，大家一起熱熱鬧鬧送好兄弟回去。明年再來挑戰！'));
+        : '隔壁隊先搶到順風旗了，不過你也爬上了孤棧，大家一起熱熱鬧鬧送好兄弟回去。明年再來挑戰！')));
     }
   },
 };

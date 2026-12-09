@@ -1,6 +1,7 @@
 // 第三批節慶小遊戲：端午、七夕、中元、中秋、重陽
 import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
 import { qixiBefore } from './qixi2.js';
+import { chongyangBefore } from './chongyang2.js';
 import { duanwuBefore } from './duanwu2.js';
 import { zhongqiuBefore } from './zhongqiu2.js';
 import { backdrop } from './games-1.js';
@@ -490,7 +491,8 @@ const kite = `${hit(70, 90)}<path d="M0 -40 L30 0 L0 44 L-30 0Z" fill="#E0443E" 
 const coin = img(coinUrl, 30, 33); // 財神殿的金幣圖（原圖 183×200）
 
 const chongyang = {
-  play(st, o) {
+  play(st, o) { chongyangBefore(st, o, (pre) => chongyang.kite(st, o, pre), (t) => o.done(`${t}重陽敬老，今天記得問候家裡的長輩。`)); },
+  kite(st, o, pre = '') {
     const HAND = [180, 600], N = 5;
     let kx = 180, ky = 470, tx = 180, pulling = false, got = 0, lastY = null, coins = [];
     st.set(`${backdrop('chongyang', { wall: ['#8EC8F0', '#E8F4FF'], table: 560, tableColor: ['#8AC46A', '#5E9A4A'], extra: `<path d="M0 560 L80 470 L150 520 L230 440 L360 540 L360 560Z" fill="#7AB35A" opacity=".7"/>${[[60, 120], [280, 200], [150, 300]].map(([x, y]) => `<g opacity=".85"><ellipse cx="${x}" cy="${y}" rx="40" ry="14" fill="#FFF"/><ellipse cx="${x + 20}" cy="${y - 8}" rx="24" ry="12" fill="#FFF"/></g>`).join('')}` })}
@@ -526,7 +528,7 @@ const chongyang = {
     });
     function done() {
       st.sfx.chime();
-      st.later(500, () => o.done('風箏飛得好高，把福氣都收回來了。重陽敬老，今天記得問候家裡的長輩。'));
+      st.later(500, () => o.done(`${pre}風箏飛得好高，把福氣都收回來了。重陽敬老，今天記得問候家裡的長輩。`));
     }
     st.buttons([{ label: '幫我飛', on: () => { const c = coins[0]; if (c) { tx = c.x; ky = c.y; } } }]);
   },
