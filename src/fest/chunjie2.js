@@ -330,7 +330,7 @@ function sweep(st, o, c) {
   const broom = hasArt('cj-broom') ? `<image href="${artUrl('cj-broom')}" x="-60" y="-150" width="120" height="200"/>` : `<rect x="-4" y="-112" width="8" height="112" rx="3" fill="#9A6A3A" transform="rotate(-8)"/><g transform="translate(-14 -6)"><path d="M-26 0 h52 l10 46 h-72z" fill="#D9B45A" stroke="#8A6A2A" stroke-width="2"/>${[...Array(7)].map((_, i) => `<line x1="${-30 + i * 10}" y1="8" x2="${-34 + i * 11}" y2="44" stroke="#8A6A2A" stroke-width="1.5"/>`).join('')}</g>`;
   st.set(`${bg('chunjie-kaigong', '#F6D2A4', '#E8AC72', .14)}${hasArt('cj-kaigong-sign') ? `<image href="${artUrl('cj-kaigong-sign')}" x="41" y="89" width="118" height="158"/>` : ''}
     ${pill('sc', 200, 64, 170, '窮氣掃掉 0 / 6', '#3A2418', '#FFE08A')}
-    <g id="gh" opacity="0" transform="translate(290 270)">${hasArt('cj-poorghost') ? `<image href="${artUrl('cj-poorghost')}" x="-45" y="-60" width="90" height="100"/>${T(0, 56, '窮神', 12)}` : `<path d="M-26 30 Q-30 -30 0 -34 Q30 -30 26 30 l-8 -8 l-9 8 l-9 -8 l-9 8 l-9 -8z" fill="#B4B0C8" stroke="#5A5670" stroke-width="2"/><circle cx="-9" cy="-10" r="4" fill="#3A3650"/><circle cx="9" cy="-10" r="4" fill="#3A3650"/><path d="M-8 8 q8 -7 16 0" stroke="#3A3650" stroke-width="2.5" fill="none"/>${T(0, 52, '窮神', 12)}`}</g>
+    <g id="gh" opacity="0" transform="translate(290 270)">${hasArt('cj-poorghost') ? `<image href="${artUrl('cj-poorghost')}" x="-56" y="-98" width="112" height="146"/>${T(0, 62, '窮神', 12)}` : `<path d="M-26 30 Q-30 -30 0 -34 Q30 -30 26 30 l-8 -8 l-9 8 l-9 -8 l-9 8 l-9 -8z" fill="#B4B0C8" stroke="#5A5670" stroke-width="2"/><circle cx="-9" cy="-10" r="4" fill="#3A3650"/><circle cx="9" cy="-10" r="4" fill="#3A3650"/><path d="M-8 8 q8 -7 16 0" stroke="#3A3650" stroke-width="2.5" fill="none"/>${T(0, 52, '窮神', 12)}`}</g>
     ${js.map(tag).join('')}<g id="br" class="fest-hit" filter="url(#fToy)">${broom}</g>`);
   const br = st.$('#br'); place(br, ...REST);
   st.say('初五「破五送窮」！拿掃把把<b>帳單、拖延症…</b>這些窮氣掃出門外。', 'temple');
@@ -399,8 +399,19 @@ const GUESTS = [
   ['boss', '老闆', '新年快樂！開工紅包拿去～'], ['finance', '金融菁英', '今年一定長紅！先買個吉祥話。'], ['mama', '孕媽咪', '開工大吉！幫肚子裡的寶寶買點好東西。'],
   ['student', '學生', '老師說開學前要先來拜拜！'], ['driver', '司機大哥', '新年第一單，載你去財神殿！'], ['kid', '小朋友', '我要買糖果、我要紅包！'], ['miaokou', '廟口少年', '開工大吉！我第一個來捧場！'],
 ];
+// 有全身站姿圖（cj-guest-<角色>）才會出現的客人，越多人生好圖，第一位客人就越多變化
+const GUESTS_MORE = [
+  ['dad', '爸爸', '新年快樂！女兒說一定要來你這買。'], ['agong', '阿公', '恭喜發財！阿公來給你開市啦～'], ['engineer', '工程師', '開工大吉！今年 bug 少一點就好。'],
+  ['lawyer', '律師', '恭喜！開市第一筆，合約我幫你看過了。'], ['shorthair', '皮衣女孩', '新年快樂！今年也要衝！'], ['bajiu', '8+9', '老闆！開工大吉，兄弟挺你！'],
+  ['junior', '國中生', '耶～我是第一個嗎？新年快樂！'], ['senior', '高中生', '新年快樂！買完我要去 K 書了。'], ['guitar', '吉他女孩', '開工大吉～幫你唱首新年歌！'],
+  ['glam', '辣妹', '新年快樂～第一個來的有沒有打折？'], ['hoodie', '帽T男孩', '新年快樂！我排第一欸！'], ['pilgrim', '進香團大叔', '進香順路！恭喜發財～'], ['pilgrim2', '進香阿伯', '拜完拜順路來捧場，生意興隆！'],
+];
+export const guestPool = () => [...GUESTS, ...GUESTS_MORE.filter((x) => hasArt('cj-guest-' + x[0]))];
 function shutter(st, o, c) {
-  const g = pick(GUESTS), ch = o.chars.byId(g[0]);
+  const pool = guestPool(), last = (() => { try { return localStorage.getItem('cj-guest-last'); } catch { return ''; } })();
+  const g = pick(pool.filter((x) => x[0] !== last)), ch = o.chars.byId(g[0]);
+  try { localStorage.setItem('cj-guest-last', g[0]); } catch { /* 無痕模式 */ }
+  c.guest = g[0];
   // 鐵捲門對準背景圖裡的店門口（門框 x160～277，捲起來的鐵門下緣 y178，地面 y388）
   // 客人站在店裡櫃台後面：櫃台桌面 y311 以下用同一張背景圖再蓋一次，客人胸口以下就被櫃台和盆栽擋住，不會像半身漂浮
   const X0 = 160, X1 = 277, Y0 = 178, Y1 = 388, DESK = 311;
