@@ -1,6 +1,15 @@
 // 尾牙後半場：摸彩抽大獎（固定）→ 轉圓桌雞頭 或 敬酒說好話（每次隨機一個，避開上一次）
-import { art, clamp, rand, pick, place } from './core.js';
+import { art, clamp, rand, pick, place, artUrl } from './core.js';
 import { backdrop } from './games-1.js';
+import { charById } from '../chars.js';
+import bzBgUrl from '../assets/bz/bg.webp';
+import bzTableUrl from '../assets/bz/table.webp';
+import cupUrl from '../assets/bz/cup.webp';
+import fishUrl from '../assets/bz/fish.webp';
+import fruitUrl from '../assets/bz/fruit.webp';
+import bzChickenUrl from '../assets/bz/chicken.webp';
+// 有整隻帶雞頭的白斬雞圖（fest/wy-chicken.webp）就用它，沒有先用辦桌的白斬雞
+const chickenUrl = artUrl('wy-chicken') || bzChickenUrl;
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 // 記住上一次抽到哪一關，這次盡量換另一個
@@ -98,32 +107,60 @@ function mocai(st, o, next) {
 }
 
 /* ---------- B：轉圓桌，雞頭對到誰誰就敬酒 ---------- */
+// 用辦桌的帳篷背景、紅圓桌（玻璃轉盤）和真的菜：白斬雞、清蒸魚、水果在轉盤上繞圈，雞停在誰面前誰先敬酒。
+// 四個人是角色的正面大頭（坐在桌子後面，下巴以下被桌面擋住），跟辦桌同一套對齊方式。
+const TC = [180, 390], TR = [90, 14]; // 玻璃轉盤中心、半徑（量自 bz/table.webp，桌子放在 x10 y372 寬 340）
+const RIM = (x) => 372 + 14 * ((x - 180) / 140) ** 2; // 桌面後緣
+// 座位：θ 是轉盤上「對著他」的角度（上方＝桌子後面）
+const SEAT4 = [['同事', 'engineer', -165], ['老闆', 'boss', -115], ['阿嬤', 'ama', -65], ['主管', 'finance', -15]];
+const SPIN_DISH = [['chicken', 0.586, chickenUrl, 74], ['fish', 0.497, fishUrl, 66], ['fruit', 0.567, fruitUrl, 62]];
 function spinTable(st, o, next) {
-  const P = [[180, 316, '老闆'], [292, 392, '阿嬤'], [180, 470, '主管'], [68, 392, '同事']];
   const quips = { 老闆: '我敬大家，明年加薪！', 阿嬤: '多吃點，吃飽才有力氣！', 主管: '明年專案都靠你囉。', 同事: '一起加班…不，一起發財！' };
-  st.set(`${room()}
-    <circle cx="180" cy="392" r="86" fill="#7A2A18" stroke="#F3C64A" stroke-width="4"/><circle cx="180" cy="392" r="62" fill="#A9402A"/>
-    ${P.map(([x, y, n]) => `<g transform="translate(${x} ${y})"><circle r="26" fill="#FFE0B8" stroke="#8A5430" stroke-width="3"/><text y="5" text-anchor="middle" class="fest-small" fill="#5A2A10">${n}</text></g>`).join('')}
-    <g id="plate" data-nograb><g transform="translate(180 392)"><g id="pl"><text y="14" text-anchor="middle" font-size="46">🍗</text><path d="M0-18v-40l-8 10M0-58l8 10" stroke="#FFE29A" stroke-width="4" fill="none" stroke-linecap="round"/></g></g></g>
-    <text id="tip" x="180" y="616" text-anchor="middle" class="fest-tip">在圓桌上畫圈把它轉起來</text>`);
-  st.say('傳統圓桌的<b>雞頭</b>對到誰，誰就要先敬酒。<b>在轉盤上畫圈</b>，看會停在誰面前！', 'temple');
-  const pl = st.$('#pl'); let ang = 0, v = 0, spinning = false, lastA = null, done = false;
-  const aOf = (p) => Math.atan2(p.y - 392, p.x - 180);
+  const HW = 84, HH = HW * 620 / 520, EYE = 28 - HH * 340 / 620;
+  const seats = SEAT4.map(([n, id, th]) => { const x = TC[0] + 136 * Math.cos(th * Math.PI / 180); return { n, c: charById(id), th, x, y: RIM(x) + 2 - 22 }; });
+  const head = (s, i) => {
+    const top = -40, img = s.c.head ? `<image href="${s.c.head}" x="${-HW / 2}" y="${(top + EYE).toFixed(1)}" width="${HW}" height="${HH.toFixed(1)}"/>`
+      : `<clipPath id="wySc${i}"><circle cy="${top + 31}" r="29"/></clipPath><image clip-path="url(#wySc${i})" href="${s.c.face}" x="-31" y="${top}" width="62" height="62"/><circle cy="${top + 31}" r="29" fill="none" stroke="#FFF4E0" stroke-width="3"/>`;
+    return `<g id="wyS${i}" transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})"><g class="wy-seat">${img}
+      <g class="wy-name" transform="translate(0 ${top - 14})"><rect x="-24" y="-12" width="48" height="22" rx="11" fill="#FFF4E0" stroke="#8A3A18" stroke-width="2"/><text y="4" text-anchor="middle" class="fest-small" fill="#6A2A10">${s.n}</text></g>
+      <g class="wy-cup" opacity="0" transform="translate(30 -6)"><image href="${cupUrl}" x="-11" y="-22" width="22" height="26"/></g></g></g>`;
+  };
+  const dish = ([id, ar, url, w]) => { const h = w * ar; return `<g id="wyD-${id}"><ellipse cy="3" rx="${w * .42}" ry="4.5" fill="#2A0E06" opacity=".28"/><image href="${url}" x="${-w / 2}" y="${(6 - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}"/></g>`; };
+  st.set(`<image href="${bzBgUrl}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
+    ${seats.map((s, i) => [s, i]).sort((a, b) => Math.abs(a[0].x - 180) < Math.abs(b[0].x - 180) ? 1 : -1).map(([s, i]) => head(s, i)).join('')}
+    <ellipse cx="180" cy="548" rx="165" ry="12" fill="#2A0E06" opacity=".3"/>
+    <image href="${bzTableUrl}" x="10" y="372" width="340" height="178.5"/>
+    <g id="wyDishes">${SPIN_DISH.map(dish).join('')}</g>
+    <text id="tip" x="180" y="566" text-anchor="middle" class="fest-tip">在圓桌上畫圈，把轉盤轉起來</text>`);
+  st.say('傳統圓桌的<b>雞頭</b>對到誰，誰就要先敬酒。<b>在桌上畫圈</b>轉轉盤，看白斬雞停在誰面前！', 'temple');
+  const box = st.$('#wyDishes'), els = SPIN_DISH.map(([id]) => st.$('#wyD-' + id));
+  let ang = -90, spinning = false, lastA = null, done = false, near = -1;
+  // 轉盤上的位置：越後面（上方）越小，前面的菜擋住後面的
+  const paint = () => {
+    const pos = els.map((el, i) => { const t = (ang + i * 120) * Math.PI / 180, sn = Math.sin(t); return [el, TC[0] + TR[0] * Math.cos(t), TC[1] + 4 + TR[1] * sn, .86 + .14 * (sn + 1) / 2]; });
+    pos.sort((a, b) => a[2] - b[2]).forEach(([el, x, y, s]) => { place(el, x, y, s); box.appendChild(el); });
+    // 雞經過誰，誰就探頭一下
+    const k = seats.reduce((m, s, i) => { const d = Math.abs(((ang - s.th) % 360 + 540) % 360 - 180); return d < 22 && (m < 0 || d < Math.abs(((ang - seats[m].th) % 360 + 540) % 360 - 180)) ? i : m; }, -1);
+    if (k !== near) { if (near >= 0) st.$(`#wyS${near} .wy-seat`).classList.remove('on'); if (k >= 0) st.$(`#wyS${k} .wy-seat`).classList.add('on'); near = k; }
+  };
+  paint();
+  const aOf = (p) => Math.atan2((p.y - TC[1]) * 2.2, p.x - TC[0]);
   st.touch({
     down(p) { lastA = aOf(p); },
-    move(p) { if (spinning || done || lastA === null) return; const a = aOf(p); let d = a - lastA; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; lastA = a; ang += d * 180 / Math.PI; v = d * 180 / Math.PI; pl.setAttribute('transform', `rotate(${ang.toFixed(1)})`); if (Math.abs(ang) > 240) go(); },
+    move(p) { if (spinning || done || lastA === null) return; const a = aOf(p); let d = a - lastA; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; lastA = a; ang += d * 180 / Math.PI; paint(); if (Math.abs(ang + 90) > 240) go(); },
     up() { lastA = null; },
   });
   st.buttons([{ label: '轉！', primary: true, on: go }]);
   st.progress(5, 7);
   function go() {
     if (spinning || done) return; spinning = true; st.buttons([]);
-    const k = Math.floor(Math.random() * 4), target = ang + 720 + (k * 90 - (ang % 360) + 360) % 360;
-    const from = ang; st.sfx.knock?.();
-    st.tween(2200, (_, e) => { ang = from + (target - from) * e; pl.setAttribute('transform', `rotate(${ang.toFixed(1)})`); }, () => {
-      done = true; const [, , n] = P[((Math.round(ang / 90) % 4) + 4) % 4]; st.burst('star', 180, 392, 14); st.sfx.chime();
+    const k = Math.floor(Math.random() * 4), from = ang, target = ang + 720 + ((seats[k].th - ang) % 360 + 360) % 360;
+    st.sfx.knock?.();
+    st.tween(2600, (_, e) => { ang = from + (target - from) * e; paint(); }, () => {
+      done = true; const s = seats[k], n = s.n; st.burst('star', s.x, s.y - 40, 14); st.sfx.chime();
+      st.$(`#wyS${k} .wy-cup`).setAttribute('opacity', '1'); st.$(`#wyS${k} .wy-seat`).classList.add('cheer');
       st.say(`雞頭停在<b>${n}</b>面前！${n}：「${quips[n]}」`, 'temple');
-      st.floatText(n + '敬酒！', 180, 300, '#FFE29A');
+      st.floatText(n + '敬酒！', s.x < 100 ? 100 : s.x > 260 ? 260 : s.x, s.y - 80, '#FFE29A');
       st.later(1800, () => { st.progress(6, 7); next(`雞頭停在${n}面前，${n}先敬酒，全桌乾杯！`); });
     });
   }
