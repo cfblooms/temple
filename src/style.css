@@ -1370,3 +1370,10 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 .xi-heat-t { font: 700 8.5px var(--font-ui); fill: #FFE9B0; }
 .xi-ch { font: 900 15px var(--font-serif); fill: #C8302A; }
 .xi-ch-s { font: 700 10px var(--font-ui); fill: #7A4A2A; }
+
+/* 尾牙轉圓桌：雞經過誰就探頭，停下來的人舉杯跳一下 */
+.wy-seat { transition: transform .18s ease-out; }
+.wy-seat.on { transform: translateY(-7px); }
+.wy-seat.cheer { animation: wyCheer .5s ease-in-out 3; }
+@keyframes wyCheer { 0%, 100% { transform: translateY(-7px); } 50% { transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .wy-seat, .wy-seat.cheer { transition: none; animation: none; } }
