@@ -87,8 +87,16 @@ const censer = (lit) => `<g><path d="M-14 0h28l-4 14h-20z" fill="#B8892E" stroke
 const dongzhi = {
   play(st, o) {
     const N = 6, BOARD = [180, 318], PAD = [180, 452], SIEVE = [272, 566], POT = [180, 440];
+    const SV2 = [278, 572]; // 下鍋那一步竹篩的位置（在最上層，不被爐子擋住）
     const WY = hasArt('dz-pot') ? -54 : -20; // 鍋裡水面的高度（對齊 dz-pot 圖裡的水）
     const DOUGH = { white: [64, 560], red: [146, 578] };
+    // 後面才用到的圖（碗、供桌背景、神主牌、媽祖、跪姿）先在背景下載＋解碼，
+    // 不然按「盛三碗」時湯圓先跳出來、碗的圖晚一拍才出現，還會卡一下。
+    const pre = {};
+    [artUrl('dz-bowl'), artUrl('bg-dongzhi-altar'), artUrl('dz-tablet'), mazuUrl, o.me?.kneel].filter(Boolean).forEach((u) => {
+      const im = new Image(); im.decoding = 'async'; im.src = u; pre[u] = im.decode().catch(() => {});
+    });
+    const ready2 = (urls, ms = 900) => Promise.race([Promise.all(urls.filter(Boolean).map((u) => pre[u])), new Promise((r) => setTimeout(r, ms))]);
     let phase = 'pick', made = 0, color = 'white', acc = 0, need = 0, lastA = null, jit = [], ballPos = [...BOARD], balls = [];
     const sign = `<g transform="translate(180 120)"><rect x="-58" y="-34" width="116" height="68" rx="6" fill="#E0443E"/><text y="12" text-anchor="middle" class="fest-sign">冬至</text></g>`;
     st.set(`${backdrop('dongzhi', { table: 250, extra: sign, over: `<text x="180" y="132" text-anchor="middle" class="fest-sign">冬至</text>` })}
@@ -195,17 +203,19 @@ const dongzhi = {
       ['[data-c="white"]', '[data-c="red"]'].forEach((s) => { const el = st.$(s); st.tween(300, (k) => el.setAttribute('opacity', 1 - k), () => { el.style.display = 'none'; }); });
       st.$('#kitchen > g:first-child').style.display = 'none';
       st.$('#cook').style.display = '';
-      const sv = st.$('#sieve'); sv.classList.add('fest-hit');
+      // 竹篩拉到最上層（不然會被鍋子和爐子蓋住），挪到爐子右前方、手指好按的地方
+      const sv = st.$('#sieve'); sv.classList.add('fest-hit'); st.$('#cook').after(sv);
+      flyTo(st, sv, SIEVE, SV2, 360, 1, 1.08);
       const steamy = () => { if (!st.alive || phase === 'offer' || phase === 'end') return; st.emit('steam', POT[0] + rand(-70, 70), POT[1] - 30, { vx: rand(-6, 6), vy: -28, life: 1.4, s0: .5, s1: 1.5, fade: true }); st.later(phase === 'boil' ? 160 : 420, steamy); };
       steamy();
       st.zoom(200, 470, 300);
       st.say('六顆都搓好了！水滾了，按住<b>竹篩</b>，倒進鍋子裡。', 'temple');
       st.buttons([{ label: '倒進鍋裡', on: () => pour(true) }]);
-      let pos = [...SIEVE];
+      let pos = [...SV2];
       st.hold(sv, {
         magnet: () => (phase === 'pour' ? [POT[0], POT[1] + WY - 10, 80] : null),
-        onMove(x, y) { if (phase !== 'pour') return; pos = [x, y]; place(sv, x, y, .9, clamp((SIEVE[1] - y) / 6, 0, 30)); },
-        onUp() { if (phase !== 'pour') return; if (D(pos, [POT[0], POT[1] + WY - 10]) < 60) pour(true); else flyTo(st, sv, pos, SIEVE, 300, .9, 1); },
+        onMove(x, y) { if (phase !== 'pour') return; pos = [x, y]; place(sv, x, y, .9, clamp((SV2[1] - y) / 6, 0, 30)); },
+        onUp() { if (phase !== 'pour') return; if (D(pos, [POT[0], POT[1] + WY - 10]) < 60) pour(true); else flyTo(st, sv, pos, SV2, 300, .9, 1.08); },
       });
     }
     function pour() {
@@ -256,6 +266,10 @@ const dongzhi = {
     function serve() {
       if (phase !== 'scoop') return;
       phase = 'serve';
+      // 碗的圖解碼好才一起出現（湯圓和碗同一刻出來）；最多等 0.9 秒
+      ready2([artUrl('dz-bowl')]).then(() => { if (st.alive) serve2(); });
+    }
+    function serve2() {
       st.$('#inPot').innerHTML = '';
       // 紅白盡量平均分到三碗
       const sorted = [...balls].sort(), per = [[], [], []];
@@ -263,7 +277,8 @@ const dongzhi = {
       st.$('#bowls').innerHTML = per.map((cs, i) => `<g data-b="${i}" transform="translate(${BW[i][0]} ${BW[i][1]})">${bowlHtml(cs)}</g>`).join('');
       per.forEach((_, i) => { const b = st.$(`[data-b="${i}"]`); st.tween(360, (k, e) => place(b, BW[i][0], BW[i][1] + 30 * (1 - e), .6 + .4 * e)); });
       st.sfx.chime();
-      st.later(700, offer);
+      // 供桌那一幕的圖也等解碼好再換場，換場不卡
+      st.later(700, () => ready2([artUrl('bg-dongzhi-altar'), artUrl('dz-tablet'), mazuUrl, o.me?.kneel]).then(() => { if (st.alive) offer(); }));
       offer.per = per;
     }
 
