@@ -4,6 +4,7 @@
 //  初五 開工：掃窮氣出門 → 點鞭炮（games-1 的 kaigong）→ 接金幣 → 推開鐵捲門
 // 美術全用程式畫＋現有圖；之後有新圖可放 src/assets/fest/ 自動換（見檔案最下面 ART 清單）。
 import { hasArt, artUrl, sitImg, clamp, rand, pick, place } from './core.js';
+import { pickX, day1, day3, hideSeek, POOL2, POOL4, checkpoint, day5 as day5New } from './chunjie3.js';
 import mazuUrl from '../assets/gods/mazu.webp';
 import caishenUrl from '../assets/gods/caishen.webp';
 import tudiUrl from '../assets/gods/tudigong.webp';
@@ -18,27 +19,27 @@ const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const flyTo = (st, el, from, to, ms, s0 = 1, s1 = 1, done) => st.tween(ms, (k, e) => place(el, from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e - Math.sin(k * Math.PI) * 24, s0 + (s1 - s0) * e), done);
 
 /* ---------- 小零件 ---------- */
-const bg = (name, a = '#FBE2C8', b = '#F1C49A', dim = .1) => `<defs><linearGradient id="cj2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+export const bg = (name, a = '#FBE2C8', b = '#F1C49A', dim = .1) => `<defs><linearGradient id="cj2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
   <rect width="360" height="645" fill="url(#cj2g)"/>${hasArt('bg-' + name) ? `<image href="${artUrl('bg-' + name)}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : ''}
   <rect width="360" height="645" fill="#2A140C" opacity="${dim}"/>`;
-const T = (x, y, t, fs = 13, fill = '#FFF4E0', stroke = '#5A2A14', anchor = 'middle', extra = '') => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="fest-small" style="font-size:${fs}px;font-weight:900;paint-order:stroke;stroke-linejoin:round" fill="${fill}" stroke="${stroke}" stroke-width="${stroke === 'none' ? 0 : 3.5}" ${extra}>${t}</text>`;
-const pill = (id, x, y, w, t, fill = '#FFD23A', fc = '#8E140F') => `<g id="${id}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-15" width="${w}" height="30" rx="15" fill="${fill}" stroke="#8E140F" stroke-width="2.4"/><text y="5" text-anchor="middle" class="fest-small" style="font-size:14px;font-weight:900" fill="${fc}">${t}</text></g>`;
-const setPill = (st, id, t, fill, fc) => { const g = st.$('#' + id); if (!g) return; const tx = g.querySelector('text'); tx.textContent = t; if (fill) g.querySelector('rect').setAttribute('fill', fill); if (fc) tx.setAttribute('fill', fc); };
-const bubble = (id, x, y, w, h, lines, size = 14) => `<g id="${id}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="#FFFBF2" stroke="#C0392B" stroke-width="2.4"/>
+export const T = (x, y, t, fs = 13, fill = '#FFF4E0', stroke = '#5A2A14', anchor = 'middle', extra = '') => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="fest-small" style="font-size:${fs}px;font-weight:900;paint-order:stroke;stroke-linejoin:round" fill="${fill}" stroke="${stroke}" stroke-width="${stroke === 'none' ? 0 : 3.5}" ${extra}>${t}</text>`;
+export const pill = (id, x, y, w, t, fill = '#FFD23A', fc = '#8E140F') => `<g id="${id}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-15" width="${w}" height="30" rx="15" fill="${fill}" stroke="#8E140F" stroke-width="2.4"/><text y="5" text-anchor="middle" class="fest-small" style="font-size:14px;font-weight:900" fill="${fc}">${t}</text></g>`;
+export const setPill = (st, id, t, fill, fc) => { const g = st.$('#' + id); if (!g) return; const tx = g.querySelector('text'); tx.textContent = t; if (fill) g.querySelector('rect').setAttribute('fill', fill); if (fc) tx.setAttribute('fill', fc); };
+export const bubble = (id, x, y, w, h, lines, size = 14) => `<g id="${id}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="#FFFBF2" stroke="#C0392B" stroke-width="2.4"/>
   <g class="bt">${lines.map((t, i, a) => `<text y="${(i - (a.length - 1) / 2) * (size + 5) + size * .36}" text-anchor="middle" class="fest-small" style="font-size:${size}px;font-weight:900" fill="#3A2418">${t}</text>`).join('')}</g></g>`;
-const setBubble = (st, id, lines, size = 14) => { const g = st.$('#' + id); if (!g) return; g.querySelector('.bt').innerHTML = lines.map((t, i, a) => `<text y="${(i - (a.length - 1) / 2) * (size + 5) + size * .36}" text-anchor="middle" class="fest-small" style="font-size:${size}px;font-weight:900" fill="#3A2418">${t}</text>`).join(''); g.setAttribute('opacity', 1); };
-const env = (s = 1) => `<g transform="scale(${s})"><rect x="-24" y="-34" width="48" height="68" rx="5" fill="#D7261E" stroke="#8E140F" stroke-width="2"/><path d="M-24 -28 Q0 -4 24 -28 L24 -34 L-24 -34Z" fill="#B81A14"/><circle cy="6" r="13" fill="none" stroke="#F3C64A" stroke-width="2.2"/><text y="12" text-anchor="middle" style="font-size:17px;font-weight:900;font-family:var(--font-serif)" fill="#F3C64A">福</text></g>`;
-const circ = (c, x, y, r, name, sub) => `<g transform="translate(${x} ${y})"><circle r="${r + 3}" fill="#FFF4E0" stroke="#E0A440" stroke-width="3"/><clipPath id="cc-${c.id}-${x}"><circle r="${r}"/></clipPath><image href="${c.face}" x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}" clip-path="url(#cc-${c.id}-${x})" preserveAspectRatio="xMidYMid slice"/>${name ? T(0, r + 18, name, 12, '#3A2418', '#FFF4E0') : ''}${sub ? T(0, r + 32, sub, 10, '#8A3A20', '#FFF4E0') : ''}</g>`;
+export const setBubble = (st, id, lines, size = 14) => { const g = st.$('#' + id); if (!g) return; g.querySelector('.bt').innerHTML = lines.map((t, i, a) => `<text y="${(i - (a.length - 1) / 2) * (size + 5) + size * .36}" text-anchor="middle" class="fest-small" style="font-size:${size}px;font-weight:900" fill="#3A2418">${t}</text>`).join(''); g.setAttribute('opacity', 1); };
+export const env = (s = 1) => `<g transform="scale(${s})"><rect x="-24" y="-34" width="48" height="68" rx="5" fill="#D7261E" stroke="#8E140F" stroke-width="2"/><path d="M-24 -28 Q0 -4 24 -28 L24 -34 L-24 -34Z" fill="#B81A14"/><circle cy="6" r="13" fill="none" stroke="#F3C64A" stroke-width="2.2"/><text y="12" text-anchor="middle" style="font-size:17px;font-weight:900;font-family:var(--font-serif)" fill="#F3C64A">福</text></g>`;
+export const circ = (c, x, y, r, name, sub) => `<g transform="translate(${x} ${y})"><circle r="${r + 3}" fill="#FFF4E0" stroke="#E0A440" stroke-width="3"/><clipPath id="cc-${c.id}-${x}"><circle r="${r}"/></clipPath><image href="${c.face}" x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}" clip-path="url(#cc-${c.id}-${x})" preserveAspectRatio="xMidYMid slice"/>${name ? T(0, r + 18, name, 12, '#3A2418', '#FFF4E0') : ''}${sub ? T(0, r + 32, sub, 10, '#8A3A20', '#FFF4E0') : ''}</g>`;
 // 初五的窮氣（帳單、卡費…）：有圖用圖，字一律程式寫在下面的小牌子上（AI 生的字常常是錯字）
 const JUNK_ART = ['bill', 'lazy', 'moon', 'hangover', 'scale', 'card'];
 const junkArt = (i, s = 1) => hasArt('cj-junk-' + JUNK_ART[i]) ? `<image href="${artUrl('cj-junk-' + JUNK_ART[i])}" x="${-34 * s}" y="${-46 * s}" width="${68 * s}" height="${68 * s}"/>` : '';
-const cloud = (w) => `<g opacity=".95">${[[-w * .32, 6, w * .26], [0, 0, w * .34], [w * .32, 6, w * .26], [-w * .12, 12, w * .3], [w * .14, 12, w * .3]].map(([x, y, r]) => `<ellipse cx="${x.toFixed(1)}" cy="${y}" rx="${r.toFixed(1)}" ry="${(r * .42).toFixed(1)}" fill="#FFF8E6"/>`).join('')}<ellipse cy="14" rx="${(w * .55).toFixed(1)}" ry="6" fill="#F3D9A0" opacity=".6"/></g>`;
+export const cloud = (w) => `<g opacity=".95">${[[-w * .32, 6, w * .26], [0, 0, w * .34], [w * .32, 6, w * .26], [-w * .12, 12, w * .3], [w * .14, 12, w * .3]].map(([x, y, r]) => `<ellipse cx="${x.toFixed(1)}" cy="${y}" rx="${r.toFixed(1)}" ry="${(r * .42).toFixed(1)}" fill="#FFF8E6"/>`).join('')}<ellipse cy="14" rx="${(w * .55).toFixed(1)}" ry="6" fill="#F3D9A0" opacity=".6"/></g>`;
 
 // 固定一關當骨架，其他關每次隨機抽 1～2 個（照原本順序排）。每個「其他關」出現機率 75%，兩個都出現 50%。
 const extras = (list) => { const k = Math.random() < .5 ? 1 : 2; return list.map((r) => [Math.random(), r]).sort((a, b) => a[0] - b[0]).slice(0, k).map((x) => x[1]).sort((a, b) => list.indexOf(a) - list.indexOf(b)); };
 
 // 一關接一關。每一關拿到 c（這一關的工具：touch / loop / go），結束呼叫 c.go()
-function chain(st, o, rounds, finish) {
+export function chain(st, o, rounds, finish) {
   let i = 0, cur = null;
   const next = () => {
     if (cur) { cur.on = false; cur.offs.forEach((f) => f()); }
@@ -172,7 +173,8 @@ function relatives(st, o, c) {
 }
 
 export function day2(st, o) {
-  chain(st, o, [slip, ...extras([pack, relatives])], () => {
+  const pool = pickX('d2', [['pack', pack], ['relatives', relatives], ...POOL2()]);
+  chain(st, o, [...(import.meta.env.DEV && window.__cjForce?.skip ? [] : [slip]), hideSeek, ...pool.map((x) => x[1])], () => {
     const w = o.wit;
     st.burst('heart', 180, 300, 18); st.sfx.chime();
     o.done(`外婆收下紅包，外公小姪子都笑咪咪，${w != null ? `親戚連環問你還機智答了 ${w} 題。` : ''}回娘家最重要的是陪陪家人，新年快樂！`);
@@ -310,7 +312,8 @@ function report(st, o, c) {
 }
 
 export function day4(st, o) {
-  chain(st, o, [...extras([lantern, guess]), report], () => {
+  const pool = pickX('d4', [['lantern', lantern], ['guess', guess], ...POOL4()]);
+  chain(st, o, [checkpoint, ...pool.map((x) => x[1]), report], () => {
     st.sfx.chime(); st.burst('coin', 180, 250, 20);
     o.done('眾神回到人間，灶君也帶回了天庭的成績單。新的一年，請神明繼續保佑，財源滾滾。');
   });
@@ -433,15 +436,8 @@ function shutter(st, o, c) {
 }
 
 // kaigongLight：games-1 的「點鞭炮」那一關，由 games-1 傳進來（避免互相 import）
-export function day5(st, o, light) {
-  const lightRound = (s, oo, c) => light(s, oo, c.go);
-  const ex = extras([sweep, shutter]);
-  chain(st, o, [...ex.filter((r) => r === sweep), lightRound, coins, ...ex.filter((r) => r === shutter)], () => {
-    st.sfx.chime(); st.floatText('開工大吉', 180, 300, '#FFE08A');
-    o.done(`鞭炮響了，金幣接了 ${o.coinsGot ?? 0} 枚，${ex.includes(sweep) ? '窮神趕走了，' : ''}${ex.includes(shutter) ? '鐵捲門也拉開了，' : ''}開工大吉，財神爺聽到鞭炮聲就會來。要不要順便去財神殿拜一下？`);
-    st.later(50, () => st.buttons([{ label: '去財神殿迎財神', primary: true, on: () => o.goHall('cai') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
-  });
-}
+export function day5(st, o, light) { day5New(st, o, sweep, light, coins, shutter); }
+export { day1, day3 };
 
 // 之後想換成 Gemini 圖時可以放進 src/assets/fest/（目前都是程式畫，這份只是備忘）：
 //   bg-chunjie-home / bg-chunjie-jieshen / bg-chunjie-kaigong（已有）、ss-zaojun / ss-jar（已有）
