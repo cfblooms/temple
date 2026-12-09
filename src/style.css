@@ -712,6 +712,7 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 /* ---------- 後院靜心閣 ---------- */
 .bar.jx-bar { grid-template-columns: repeat(5, 1fr); }
 .jx-svg:focus { outline: none; }
+.jx-svg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .jx-scroll { font: 900 34px var(--font-serif); fill: #3B2A1E; }
 .jx-title { font: 900 15px var(--font-serif); fill: #8A5A30; letter-spacing: .12em; }
 .jx-small { font-family: var(--font-serif); font-weight: 900; fill: #B8A890; }
