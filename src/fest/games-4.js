@@ -214,7 +214,7 @@ const qigui = {
       const fam = ['agong', 'ama', 'dad', 'mom', 'kid', 'senior'].filter((id) => id !== o.me?.id).slice(0, CUTS + 1).map((id) => o.chars?.byId?.(id)).filter(Boolean);
       const seats = fam.map((_, i) => { const a = Math.PI * (1.15 + i * .7 / Math.max(1, fam.length - 1)); return [180 + Math.cos(a) * 150 + 0, 210 + Math.sin(a) * 40 + (i % 2) * 18]; });
       st.reset(0); st.buttons([]);
-      st.set(`${backdrop('chunjie-home', { wall: ['#F4E2C4', '#E8C89C'], table: 330 })}
+      st.set(`${backdrop('chunjie-home', { wall: ['#F4E2C4', '#E8C89C'], table: 330, over: `<text x="180" y="107" text-anchor="middle" class="fest-fu">春</text>` })}
         <ellipse cx="${C[0]}" cy="${C[1] + 70}" rx="150" ry="34" fill="#000" opacity=".12"/>
         <g transform="translate(${C[0]} ${C[1] + 40}) scale(1.9)">${trayArt()}</g>
         <clipPath id="qgCut"><ellipse cx="${C[0]}" cy="${C[1]}" rx="${44 * S}" ry="${27 * S}"/></clipPath>
@@ -247,8 +247,9 @@ const qigui = {
         fam.forEach((c, i) => st.later(350 + i * 380, () => {
           const pc = st.add(`<g pointer-events="none"><path d="M-14 -8 L14 -10 L12 10 L-12 8Z" fill="#E8483F" stroke="#B02A22" stroke-width="1.5"/><path d="M-10 -2h20" stroke="#B02A22"/></g>`);
           st.tween(500, (k, e) => place(pc, C[0] + (seats[i][0] - C[0]) * e, C[1] + (seats[i][1] - C[1]) * e - Math.sin(k * Math.PI) * 50, 1 - e * .4), () => {
-            pc.remove(); st.burst('heart', seats[i][0], seats[i][1] - 10, 6); st.sfx.pop();
-            st.floatText(pick(['好Q！', '甜甜的', '吃平安', '長命百歲', '讚啦']), seats[i][0], seats[i][1] - 40, '#C8382E');
+            pc.remove(); st.burst('heart', seats[i][0], seats[i][1] - 34, 6); st.sfx.pop();
+            // 字飄在名字下面（上面是春字斗方，會疊在一起）
+            st.floatText(pick(['好Q！', '甜甜的', '吃平安', '長命百歲', '讚啦']), clamp(seats[i][0], 56, 304), seats[i][1] + 84, '#C8382E');
           });
         }));
         st.later(500 + fam.length * 380 + 900, fin);
