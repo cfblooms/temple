@@ -1,5 +1,6 @@
 // 第三批節慶小遊戲：端午、七夕、中元、中秋、重陽
 import { art, hasArt, clamp, rand, pick, place } from './core.js';
+import { qixiBefore } from './qixi2.js';
 import { zhongqiuBefore } from './zhongqiu2.js';
 import { backdrop } from './games-1.js';
 import tigerAwakeUrl from '../assets/tiger-awake.webp';
@@ -261,7 +262,8 @@ const cloudFoot = `<g pointer-events="none" opacity=".92"><ellipse cx="0" cy="4"
 const needle = `<path d="M0 -70 L3 60 L0 72 L-3 60Z" fill="#D8DCE4" stroke="#8A909A" stroke-width="1"/><ellipse id="eye" cy="-54" rx="2.2" ry="7" fill="#1A1A3A" stroke="#8A909A" stroke-width="1"/>`;
 
 const qixi = {
-  play(st, o) {
+  play(st, o) { qixiBefore(st, o, (pre) => qixi.bridge(st, o, pre)); },
+  bridge(st, o, pre = '') {
     const N = 7, SLOTS = Array.from({ length: N }, (_, i) => { const k = (i + 1) / (N + 1); return [40 + 280 * k, 330 - Math.sin(k * Math.PI) * 70]; });
     const NL = [42, 372], ZN = [318, 372];
     let filled = 0, phase = 'bridge';
@@ -394,7 +396,7 @@ const qixi = {
     }
     function end() {
       st.buttons([]);
-      o.done('鵲橋搭好，牛郎織女見面了，你也向織女乞到一雙巧手。七夕也是七娘媽生，保佑小朋友平安長大。想求姻緣，可以去月老閣走走。');
+      o.done(pre + '鵲橋搭好，牛郎織女見面了，你也向織女乞到一雙巧手。七夕也是七娘媽生，保佑小朋友平安長大。想求姻緣，可以去月老閣走走。');
       st.later(50, () => st.buttons([{ label: '去月老閣', primary: true, on: () => o.goHall('yue') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
     }
     st.buttons([{ label: '幫我搭', on: () => { while (filled < N) { const b = { el: st.add(`<g>${art('qx-magpie', 52, 40, magpie)}</g>`), x: rand(0, 360), y: 600, free: true }; catchBird(b); } } }]);
