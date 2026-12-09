@@ -1,6 +1,7 @@
 // 第一批節慶小遊戲：冬至（搓湯圓、下鍋、拜神明祖先）、送神、除夕、春節（初一～初五）
 // 座標 360 × 645。道具有 Gemini 圖（src/assets/fest/<key>.webp）就用圖，沒有先用 SVG 手繪。
 import { art, hasArt, artUrl, sitImg, sitArt, clamp, rand, pick, place } from './core.js';
+import { dongzhiAfter } from './dongzhi2.js';
 import { weilu } from './weilu.js';
 import burnerUrl from '../assets/burner.webp';
 import lighterUrl from '../assets/lighter.webp';
@@ -359,7 +360,7 @@ const dongzhi = {
         phase = 'end';
         const kids = [...b.querySelectorAll(':scope > g:last-child > g')];
         kids.forEach((k, i) => st.later(300 * i, () => { k.remove(); st.sfx.pop(); st.floatText(i === kids.length - 1 ? '+1 歲' : '好Q', BW[left][0], BW[left][1] - 60); }));
-        st.later(300 * kids.length + 500, () => { st.reset(); o.done('冬至圓吃完，又長一歲囉。神明和祖先都收到你的心意了。冬天夜長，早點休息、手腳顧暖。'); });
+        st.later(300 * kids.length + 500, () => { st.reset(); dongzhiAfter(st, o, (extra) => o.done(`冬至圓吃完，又長一歲囉。神明和祖先都收到你的心意了。冬天夜長，早點休息、手腳顧暖。${extra}`)); });
       };
       b.addEventListener('click', eat, { once: true });
       st.buttons([{ label: '吃湯圓', primary: true, on: eat }]);
