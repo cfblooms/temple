@@ -1,5 +1,5 @@
 // 中秋前半場：烤肉（固定）→ 博狀元餅 或 切月餅分全家（每次隨機一個，避開上一次）→ 回 games-3 剝柚子、拜月
-import { art, clamp, rand, pick, place } from './core.js';
+import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -9,7 +9,8 @@ function nextPick(key, pool) {
   try { localStorage.setItem(key, ch); } catch { /* 無痕模式 */ }
   return ch;
 }
-const room = () => backdrop('zhongqiu', { wall: ['#1E2440', '#3A3050'], table: 430, tableColor: ['#8A6A4A', '#5A4430'], extra: '<circle cx="280" cy="100" r="46" fill="#FFF0B8" opacity=".75"/><circle cx="280" cy="100" r="70" fill="#FFF0B8" opacity=".12"/>' });
+const room = () => (hasArt('zq-yard') ? `<image href="${artUrl('zq-yard')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : roomOld());
+const roomOld = () => backdrop('zhongqiu', { wall: ['#1E2440', '#3A3050'], table: 430, tableColor: ['#8A6A4A', '#5A4430'], extra: '<circle cx="280" cy="100" r="46" fill="#FFF0B8" opacity=".75"/><circle cx="280" cy="100" r="70" fill="#FFF0B8" opacity=".12"/>' });
 const tip = (t) => `<text id="tip" x="180" y="616" text-anchor="middle" class="fest-tip">${t}</text>`;
 
 /* ---------- A：烤肉（固定）：兩面都要烤熟，又不能烤焦 ---------- */

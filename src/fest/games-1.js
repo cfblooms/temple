@@ -1,6 +1,7 @@
 // 第一批節慶小遊戲：冬至（搓湯圓、下鍋、拜神明祖先）、送神、除夕、春節（初一～初五）
 // 座標 360 × 645。道具有 Gemini 圖（src/assets/fest/<key>.webp）就用圖，沒有先用 SVG 手繪。
 import { art, hasArt, artUrl, sitImg, sitArt, clamp, rand, pick, place } from './core.js';
+import { songshenBefore } from './songshen2.js';
 import { dongzhiAfter } from './dongzhi2.js';
 import { weilu } from './weilu.js';
 import burnerUrl from '../assets/burner.webp';
@@ -421,7 +422,8 @@ const duster = () => {
 };
 
 const songshen = {
-  play(st, o) {
+  play(st, o) { songshenBefore(st, o, (pre) => songshen.main(st, o, pre)); },
+  main(st, o, pre = '') {
     const ZJ_DY = hasArt('ss-zaojun') ? -14 : 4; // Gemini 灶君圖的嘴巴比畫面中心高一點
     const PRINT = [180, 200], MOUTH = [180, 200 + ZJ_DY], JAR = [72, 430], JAR_MOUTH = [72, 378];
     const BR_REST = hasArt('ss-brush') ? [300, 280] : [300, 306], DU_REST = [296, 478];
@@ -507,7 +509,7 @@ const songshen = {
           fig.setAttribute('opacity', '0');
           st.add(`<text x="${PRINT[0]}" y="${PRINT[1] - 10}" text-anchor="middle" class="fest-sign dark">上天言好事</text><text x="${PRINT[0]}" y="${PRINT[1] + 30}" text-anchor="middle" class="fest-sign dark">回宮降吉祥</text>`);
           st.progress(3, 3);
-          o.done('灶君帶著甜甜的嘴上天庭了，會幫你家說好話。除夕晚上記得接神回來。');
+          o.done(`${pre}灶君帶著甜甜的嘴上天庭了，會幫你家說好話。除夕晚上記得接神回來。`);
         });
       };
       st.$('#print').classList.add('fest-hit'); st.$('#print').addEventListener('click', go);

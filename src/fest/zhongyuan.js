@@ -4,6 +4,7 @@
 // 素淨的畫面，不用紅燈籠。手勢規則：拿起來的東西浮在手指上方，做動作時鏡頭拉近。
 import { art, hasArt, sitArt, sitImg, clamp, rand, place } from './core.js';
 import { backdrop } from './games-1.js';
+import { tabooQuiz } from './zhongyuan2.js';
 import fruitUrl from '../assets/offer/fruit.webp';
 import teaUrl from '../assets/offer/tea.webp';
 import cakesUrl from '../assets/offer/cakes.webp';
@@ -78,7 +79,7 @@ const zhongyuan = {
   dayLabels: ['十四', '十五'],
   dayOf: (L) => clamp((L?.day || 14) - 13, 1, 2),
   play(st, o) {
-    if ((o.day || 1) === 2) puduDay(st, o); else eveDay(st, o);
+    if ((o.day || 1) === 2) { if (Math.random() < .5) tabooQuiz(st, o, () => puduDay(st, o)); else puduDay(st, o); } else eveDay(st, o);
   },
 };
 
