@@ -4,6 +4,7 @@ import { backdrop } from './games-1.js';
 import { pickRiddles } from './riddles.js';
 import { tgTower, tgExtra } from './tiangong2.js';
 import { yuanxiaoBefore } from './yuanxiao2.js';
+import { qingmingBefore } from './qingming2.js';
 
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function flyTo(st, el, from, to, ms, s0 = 1, s1 = 1, done) {
@@ -203,9 +204,10 @@ const ORDERS = [
 ];
 const rbIcon = (f, s = 1) => `<g transform="scale(${s})">${art('rb-' + f.id, 56, 40, `<ellipse rx="26" ry="14" fill="#FFF" stroke="#D8C8B0"/>${Array.from({ length: 9 }, (_, k) => `<rect x="${-16 + (k % 3) * 11}" y="${-8 + Math.floor(k / 3) * 5}" width="9" height="3.4" rx="1.6" fill="${f.c}" transform="rotate(${(k * 37) % 30 - 15} ${-12 + (k % 3) * 11} ${-6 + Math.floor(k / 3) * 5})"/>`).join('')}`)}</g>`;
 const runbing = {
-  play(st, o) {
+  play(st, o) { qingmingBefore(st, o, (pre) => runbing.main(st, o, pre)); },
+  main(st, o, pre = '') {
     const PLATE = [180, 340], ROWS = [460, 522], REST = RUNBING.map((_, i) => [62 + (i % 3) * 118, ROWS[i < 3 ? 0 : 1]]); // 托盤：兩排三格（整排往上，留位置給下面的按鈕）
-    const fam = ORDERS.filter((x) => x.id !== o.me?.id).sort(() => Math.random() - .5).slice(0, 3);
+    const fam = ORDERS.filter((x) => x.id !== o.me?.id).sort(() => Math.random() - .5).slice(0, pre ? 1 : 3); // 前面已經玩過掃墓和一關，回家只包一捲
     const SEATS = [[70, 150], [180, 132], [290, 150]];
     let laid = [], phase = 'fill', pos = [0, 0], roll = 0, startY = null, cur = 0, folded = { L: false, R: false }, score = 0;
     const face = (id) => o.chars?.byId?.(id)?.face || '';
@@ -364,7 +366,7 @@ const runbing = {
       st.buttons([]); st.$('#order').innerHTML = '';
       const all = score === fam.length;
       st.burst('star', 180, 200, 24);
-      st.later(600, () => o.done(`${all ? '三捲都包得剛剛好，全家吃得好開心！' : `包了 ${fam.length} 捲，${score} 捲剛好合家人的口味。`}清明慎終追遠，吃潤餅的時候，可以跟家人聊聊阿公阿嬤以前的故事。`));
+      st.later(600, () => o.done(`${pre}回到家，${all ? (fam.length > 1 ? '三捲都包得剛剛好，全家吃得好開心！' : '包得剛剛好，全家吃得好開心！') : `包了 ${fam.length} 捲，${score} 捲剛好合家人的口味。`}清明慎終追遠，吃潤餅的時候，可以跟家人聊聊阿公阿嬤以前的故事。`));
     }
     showOrder();
   },
