@@ -1,5 +1,5 @@
 // 第三批節慶小遊戲：端午、七夕、中元、中秋、重陽
-import { art, hasArt, clamp, rand, pick, place } from './core.js';
+import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
 import { qixiBefore } from './qixi2.js';
 import { zhongqiuBefore } from './zhongqiu2.js';
 import { backdrop } from './games-1.js';
@@ -119,7 +119,7 @@ const ZFILL = [
   { id: 'peanut', name: '花生', c: '#D8A868' }, { id: 'chestnut', name: '栗子', c: '#B8742E' }, { id: 'shrimp', name: '蝦米', c: '#F08A6A' },
 ];
 function zongzi(st, o, next) {
-  const C = [180, 440], TRAY = ZFILL.map((_, i) => [52 + i * 51, 590]);
+  const C = [180, 440], TRAY = ZFILL.map((_, i) => [52 + i * 51, 552]); // 配料盤在畫面下方按鈕「幫我放料」的上面，按鈕不會蓋住料
   const z = st.$('#zong');
   const riceTex = (y0, h) => Array.from({ length: 16 }, () => `<ellipse cx="${rand(-30, 30).toFixed(1)}" cy="${(y0 + rand(0, h)).toFixed(1)}" rx="3" ry="1.8" fill="#FFFDF4" stroke="#E8E0C8" stroke-width=".5"/>`).join('');
   // 竹葉：漸層＋中脈＋平行葉脈；包好的粽子是有兩個面的三角錐，棉繩照著錐面一圈一圈綁
@@ -151,9 +151,9 @@ function zongzi(st, o, next) {
         <g id="zStr"></g>`}
       </g>
     </g>
-    <g id="zRice" class="fest-hit" data-nograb transform="translate(300 520)">${hasArt('dw-rice') ? art('dw-rice', 72, 64, '') : `<ellipse cx="0" cy="8" rx="30" ry="9" fill="#C8A878"/><ellipse rx="30" ry="12" fill="#FFFDF4" stroke="#D8C8A8"/> ${riceTex(-8, 14)}`}<text y="30" text-anchor="middle" class="fest-small" fill="#5A3A20">糯米</text></g>
+    <g id="zRice" class="fest-hit" data-nograb transform="translate(300 478)">${hasArt('dw-rice') ? art('dw-rice', 72, 64, '') : `<ellipse cx="0" cy="8" rx="30" ry="9" fill="#C8A878"/><ellipse rx="30" ry="12" fill="#FFFDF4" stroke="#D8C8A8"/> ${riceTex(-8, 14)}`}<text y="30" text-anchor="middle" class="fest-small" fill="#5A3A20">糯米</text></g>
     ${ZFILL.map((f, i) => `<g id="zf-${f.id}" class="fest-hit" data-nograb filter="url(#fToy)" transform="translate(${TRAY[i][0]} ${TRAY[i][1]})">${art('dw-' + f.id, 52, 40, `<circle r="15" fill="#FFF" stroke="#D8C8B0"/>${f.id === 'yolk' ? '<circle r="9" fill="#F0A020"/>' : f.id === 'pork' ? '<rect x="-10" y="-7" width="20" height="14" rx="4" fill="#7A3A1E"/><rect x="-10" y="-2" width="20" height="3" fill="#F4E0C0"/>' : `${[[-5, -3], [5, -4], [0, 5], [-6, 5], [6, 4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="${f.c}"/>`).join('')}`}`)}<text y="30" text-anchor="middle" class="fest-small" fill="#5A3A20">${f.name}</text></g>`).join('')}
-    <g id="zPad" opacity="0" pointer-events="none"><circle cx="${C[0]}" cy="${C[1] + 120}" r="48" fill="none" stroke="#FFF4D8" stroke-width="3" stroke-dasharray="8 8"/><text x="${C[0]}" y="${C[1] + 126}" text-anchor="middle" class="fest-tip">在這裡畫圈綁繩</text></g>`;
+    <g id="zPad" opacity="0" pointer-events="none"><circle cx="${C[0]}" cy="${C[1] + 108}" r="44" fill="none" stroke="#FFF4D8" stroke-width="3" stroke-dasharray="8 8"/><text x="${C[0]}" y="${C[1] + 114}" text-anchor="middle" class="fest-tip">在這裡畫圈綁繩</text></g>`;
   ['#zRice', ...ZFILL.map((f) => '#zf-' + f.id)].forEach((k) => { st.$(k).style.display = 'none'; });
   let phase = 'leaf', layers = [], rice = 0, fy0 = null, acc = 0, lastA = null;
   st.progress(0, 5);
@@ -175,7 +175,13 @@ function zongzi(st, o, next) {
     } }]);
   }
   const levelY = () => 50 - (rice * 16 + layers.length * 13);
-  const addLayer = (c, h, tex) => { if (hasArt('dw-cone')) { const n = st.$('#zIn').children.length; st.$('#zIn').insertAdjacentHTML('beforeend', `<ellipse cx="${rand(-3, 3).toFixed(1)}" cy="${(0 - n * 5).toFixed(1)}" rx="${(38 - n * 3).toFixed(1)}" ry="${(11 - n * .6).toFixed(1)}" fill="${c}" stroke="rgb(0 0 0 / .22)" stroke-width="1"/>${tex ? '' : Array.from({ length: 4 }, () => `<circle cx="${rand(-24, 24).toFixed(1)}" cy="${(0 - n * 5 + rand(-4, 4)).toFixed(1)}" r="2.5" fill="rgb(0 0 0 / .16)"/>`).join('')}`); st.emit('spark', C[0] + rand(-20, 20), C[1] - 30, { color: '#FFFDF4', speed: 30, life: .5 }); st.sfx.pop(); return; } const y = levelY() - h; st.$('#zIn').insertAdjacentHTML('beforeend', `<g><rect x="-50" y="${y}" width="100" height="${h + 2}" fill="${c}"/>${tex || Array.from({ length: 6 }, () => `<circle cx="${rand(-26, 26).toFixed(1)}" cy="${(y + rand(2, h)).toFixed(1)}" r="${rand(2.5, 4.5).toFixed(1)}" fill="rgb(0 0 0 / .18)"/>`).join('')}</g>`); st.emit('spark', C[0] + rand(-20, 20), C[1] + y, { color: '#FFFDF4', speed: 30, life: .5 }); st.sfx.pop(); };
+  const addLayer = (c, h, tex, id) => { if (hasArt('dw-cone')) { const n = st.$('#zIn').children.length, inUrl = id && artUrl(`dw-${id}-in`);
+    // 料用配料盤照片去背的縮小版（滷肉塊、香菇、蛋黃…一眼看得出），一層層堆在竹葉口，最後一層糯米蓋上去
+    if (inUrl) { const k = st.$('#zIn').querySelectorAll('image').length, x = [-16, 16, 0, -4][k] ?? 0, w = k === 2 ? 40 : 48, hh = w * .6; st.$('#zIn').insertAdjacentHTML('beforeend', `<image href="${inUrl}" x="${(x - w / 2).toFixed(1)}" y="${(-3 - k * 5 - hh / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" preserveAspectRatio="xMidYMid meet"/>`); st.emit('spark', C[0] + rand(-20, 20), C[1] - 30, { color: '#FFFDF4', speed: 30, life: .5 }); st.sfx.pop(); return; }
+    // 糯米：用糯米碗照片裡的米堆（沒有圖時畫米粒），不是平平的白盤子；蓋在料上面時小一點，料從邊邊露出來
+    const cover = st.$('#zIn').querySelector('image'), cy = cover ? -13 : 0, rx = cover ? 30 : 38, ry = cover ? 10 : 11;
+    const grains = Array.from({ length: cover ? 16 : 18 }, () => { const a = rand(0, Math.PI * 2), r = Math.sqrt(rand(0, 1)) * .85; return `<ellipse cx="${(Math.cos(a) * rx * r).toFixed(1)}" cy="${(cy - 2 + Math.sin(a) * ry * r).toFixed(1)}" rx="2.6" ry="1.5" transform="rotate(${rand(0, 180).toFixed(0)} ${(Math.cos(a) * rx * r).toFixed(1)} ${(cy - 2 + Math.sin(a) * ry * r).toFixed(1)})" fill="#FFFFFA" stroke="#DCD2B4" stroke-width=".5"/>`; }).join('');
+    st.$('#zIn').insertAdjacentHTML('beforeend', `<g>${tex && artUrl('dw-rice-in') ? `<image href="${artUrl('dw-rice-in')}" x="${-rx * 1.05}" y="${cy - ry * 1.25}" width="${rx * 2.1}" height="${ry * 2.5}" preserveAspectRatio="none"/>` : tex ? `<path d="M${-rx} ${cy} Q${-rx} ${cy - ry * 1.5} 0 ${cy - ry * 1.6} Q${rx} ${cy - ry * 1.5} ${rx} ${cy} Q${rx} ${cy + ry} 0 ${cy + ry} Q${-rx} ${cy + ry} ${-rx} ${cy}Z" fill="#F7F1DE" stroke="rgb(0 0 0 / .18)" stroke-width="1"/>${grains}` : `<ellipse cx="${rand(-3, 3).toFixed(1)}" cy="${(0 - n * 5).toFixed(1)}" rx="${(38 - n * 3).toFixed(1)}" ry="${(11 - n * .6).toFixed(1)}" fill="${c}" stroke="rgb(0 0 0 / .22)" stroke-width="1"/>${Array.from({ length: 4 }, () => `<circle cx="${rand(-24, 24).toFixed(1)}" cy="${(0 - n * 5 + rand(-4, 4)).toFixed(1)}" r="2.5" fill="rgb(0 0 0 / .16)"/>`).join('')}`}</g>`); st.emit('spark', C[0] + rand(-20, 20), C[1] - 30, { color: '#FFFDF4', speed: 30, life: .5 }); st.sfx.pop(); return; } const y = levelY() - h; st.$('#zIn').insertAdjacentHTML('beforeend', `<g><rect x="-50" y="${y}" width="100" height="${h + 2}" fill="${c}"/>${tex || Array.from({ length: 6 }, () => `<circle cx="${rand(-26, 26).toFixed(1)}" cy="${(y + rand(2, h)).toFixed(1)}" r="${rand(2.5, 4.5).toFixed(1)}" fill="rgb(0 0 0 / .18)"/>`).join('')}</g>`); st.emit('spark', C[0] + rand(-20, 20), C[1] + y, { color: '#FFFDF4', speed: 30, life: .5 }); st.sfx.pop(); };
   st.$('#zRice').addEventListener('click', () => {
     if (phase !== 'fill') return;
     if (rice === 0) { addLayer('#FFF8E8', 16, riceTex(levelY() - 16, 14)); rice = 1; st.say('糯米墊好了。再放<b>三樣料</b>。', 'temple'); return; }
@@ -189,7 +195,7 @@ function zongzi(st, o, next) {
     if (phase !== 'fill') return;
     if (!rice) { st.say('先放一匙<b>糯米</b>墊底喔（右邊那碗）。', 'temple'); return; }
     if (layers.includes(f.id) || layers.length >= 4) return;
-    layers.push(f.id); addLayer(f.c + '', 12); e.currentTarget.setAttribute('opacity', '.35');
+    layers.push(f.id); addLayer(f.c + '', 12, null, f.id); e.currentTarget.setAttribute('opacity', '.35');
     st.say(layers.length >= 3 ? `放了${layers.map((id) => ZFILL.find((x) => x.id === id).name).join('、')}。最後再<b>蓋一層糯米</b>（點糯米）。` : `${f.name}放好了，再放 ${3 - layers.length} 樣。`, 'temple');
   }));
   function fold() {
@@ -224,7 +230,7 @@ function zongzi(st, o, next) {
       if (phase === 'leaf' && fy0 && fy0.y - p.y > 60) { fy0 = null; cone(); return; }
       if (phase === 'fold' && fy0 && p.y - fy0.y > 50) { fy0 = null; fold(); return; }
       if (phase !== 'tie') return;
-      const dx = p.x - C[0], dy = p.y - (C[1] + 120), r = Math.hypot(dx, dy);
+      const dx = p.x - C[0], dy = p.y - (C[1] + 108), r = Math.hypot(dx, dy);
       if (r < 10 || r > 140) { lastA = null; return; }
       const a = Math.atan2(dy, dx);
       if (lastA !== null) { let d = a - lastA; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; acc += Math.abs(d); }

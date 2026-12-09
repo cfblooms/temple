@@ -10,6 +10,12 @@ import { reduce, sleep, tween, shake, pick } from './stall.js';
 
 const ART = import.meta.glob('./assets/xi/*.webp', { eager: true, import: 'default' });
 const art = (k) => ART[`./assets/xi/${k}.webp`];
+// 戲台白天版（stage-day.webp）：早上 6 點到下午 5 點用白天、晴天；其他時間用原本的夜晚星空版。網址 ?hour=14 可測。
+const stageArt = () => {
+  let h = new Date().getHours();
+  try { const q = new URLSearchParams(location.search).get('hour'); if (q != null && q !== '') h = Math.floor(+q); } catch { /* 沒有網址參數 */ }
+  return art('stage-day') && h >= 6 && h < 17 ? art('stage-day') : art('stage');
+};
 
 export const PRICE = 66; // 六六大順
 
@@ -237,7 +243,7 @@ const svgOf = () => `
     <linearGradient id="xiPleat" x2=".16" spreadMethod="reflect"><stop offset="0" stop-color="#8E1814"/><stop offset=".55" stop-color="#D8402E"/><stop offset="1" stop-color="#F06A48"/></linearGradient>
     <linearGradient id="xiCurShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
   </defs>
-  ${art('stage') ? `<image href="${art('stage')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : `
+  ${art('stage') ? `<image id="xiStageImg" href="${stageArt()}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : `
   <rect width="360" height="645" fill="url(#xiSky)"/>
   <g fill="#FFF4C8" opacity=".7"><circle cx="40" cy="60" r="1.2"/><circle cx="120" cy="34" r="1"/><circle cx="300" cy="50" r="1.4"/><circle cx="250" cy="96" r="1"/><circle cx="70" cy="120" r="1"/></g>
   <circle cx="300" cy="96" r="18" fill="#FFF4C8" opacity=".85"/>
@@ -736,6 +742,7 @@ export function initXitai(api) {
 
   return {
     enter() {
+      if (HAS_STAGE) S('xiStageImg').setAttribute('href', stageArt()); // 白天／晚上每次進來重新看時間
       run++; phase = 'idle'; show = null; reset();
       const g = today(), nxt = g.length ? null : upcoming(1)[0];
       say(g.length ? `今天是<b>${g.map((x) => x[3]).join('、')}</b>！廟埕搭起布袋戲台，鑼鼓已經響了。<br>按「<b>點戲</b>」出香油錢請一齣戲。`
