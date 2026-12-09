@@ -7,7 +7,7 @@ import { weilu } from './weilu.js';
 import burnerUrl from '../assets/burner.webp';
 import lighterUrl from '../assets/lighter.webp';
 import tigerSleepUrl from '../assets/tiger-sleep.webp';
-import { day2, day4, day5 } from './chunjie2.js';
+import { day1, day2, day3, day4, day5 } from './chunjie2.js';
 import hongbaoUrl from '../assets/cai/hongbao.webp';
 import fruitUrl from '../assets/offer/fruit.webp';
 import flowersUrl from '../assets/offer/flowers.webp';
@@ -859,7 +859,7 @@ const chunjie = {
   days: ['搶頭香', '回娘家發紅包', '赤狗日早早睡', '接神擺四果', '開工放鞭炮'],
   play(st, o) {
     const day = clamp(o.day || 1, 1, 5);
-    [touxiang, day2, sleepIn, day4, (s, oo) => day5(s, oo, kaigong)][day - 1](st, o);
+    [(s, oo) => day1(s, oo, touxiang), day2, (s, oo) => day3(s, oo, sleepIn), day4, (s, oo) => day5(s, oo, kaigong)][day - 1](st, o);
   },
 };
 
