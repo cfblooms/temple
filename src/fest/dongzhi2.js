@@ -1,5 +1,5 @@
 // 冬至後半場：全家點湯圓（固定）→ 湯圓黏門窗 或 薑母鴨進補控火（每次隨機一個，避開上一次）
-import { art, clamp, rand, pick, place } from './core.js';
+import { art, hasArt, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -15,29 +15,32 @@ const tip = (t) => `<text id="tip" x="180" y="616" text-anchor="middle" class="f
 /* ---------- A：全家點湯圓（固定）：每個人點不一樣的造型和顏色 ---------- */
 const SHAPE = [['pig', '小豬', '🐷'], ['rabbit', '小兔', '🐰'], ['ingot', '元寶', '🪙']];
 const COLOR = [['w', '白的'], ['p', '粉紅的']];
-// 客人：名字、站姿圖（平常／開心／等太久）、口頭禪、耐心（秒）
+// 家人：名字、站姿圖（平常／開心／等太久）、口頭禪、耐心（秒）。
+// 有 dz-cust-<id>-wait|happy|pout（冬至穿家居冬衣、拿空碗）就自動換上，沒有先用現有的全身站姿。
 const WHO_ALL = [
-  ['阿嬤', ['cy-ama-walk', 'cy-ama-cheer', 'cy-ama-rest'], '牙齒不好，要軟軟的', 9],
-  ['小孩', ['cj-guest-kid'], '我要我要！', 5],
-  ['阿公', ['cj-guest-agong'], '給我來一碗', 8],
-  ['媽媽', ['cj-guest-mama'], '我想吃', 7],
-  ['爸爸', ['cj-guest-dad'], '趕快幫我拿', 5],
+  ['阿嬤', 'ama', ['cy-ama-walk', 'cy-ama-cheer', 'cy-ama-rest'], '牙齒不好，要軟軟的', 9],
+  ['小孩', 'kid', ['cj-guest-kid'], '我要我要！', 5],
+  ['阿公', 'agong', ['cj-guest-agong'], '給我來一碗', 8],
+  ['媽媽', 'mama', ['cj-guest-mama'], '我想吃', 7],
+  ['爸爸', 'dad', ['cj-guest-dad'], '趕快幫我拿', 5],
 ];
+const MOOD = ['wait', 'happy', 'pout'];
 function diandang(st, o, next) {
-  // 三位客人：第三位點「兩顆」（組合）；耐心條跑完就生氣；前半段就端對 → 給小費
+  // 三位家人：第三位點「兩顆」（組合）；耐心條跑完就嘟嘴；前半段就端對 → 被誇獎（讚）
   const WHO = shuffle(WHO_ALL).slice(0, 3);
   const grid = SHAPE.flatMap(([s]) => COLOR.map(([c]) => [s, c]));
   const nm = ([s, c]) => `${COLOR.find((x) => x[0] === c)[1]}${SHAPE.find((x) => x[0] === s)[1]}`;
-  let i = 0, ok = 0, tips = 0;
+  let i = 0, ok = 0, likes = 0;
   st.progress(0, 5);
-  const CX = 92, FEET = 300, H = 220; // 客人站在桌子後面
+  const CX = 92, FEET = 372, H = 236, TABLE = 292; // 家人站在桌子後面：桌面以下被桌子擋住（裁掉），不會站在檯面上
   const round = () => {
-    const [who, pics, pre, pat] = WHO[i], combo = i === 2;
+    const [who, cid, pics, pre, pat] = WHO[i], combo = i === 2;
     const want = shuffle(grid).slice(0, combo ? 2 : 1), got = [];
     const cells = shuffle(grid);
-    const pic = (k) => art(pics[Math.min(k, pics.length - 1)], H * .62, H, '');
+    const pic = (k) => (hasArt(`dz-cust-${cid}-${MOOD[k]}`) ? art(`dz-cust-${cid}-${MOOD[k]}`, H * .62, H, '') : art(pics[Math.min(k, pics.length - 1)], H * .62, H, ''));
     st.set(`${room()}
-      <g id="cust" transform="translate(${CX + 260} ${FEET})"><ellipse cy="-2" rx="40" ry="8" fill="#2A0E04" opacity=".28"/><g id="custImg" transform="translate(0 ${-H / 2})">${pic(0)}</g></g>
+      <clipPath id="dzCustClip"><rect x="-40" y="0" width="440" height="${TABLE}"/></clipPath>
+      <g clip-path="url(#dzCustClip)"><g id="cust" transform="translate(${CX + 260} ${FEET})"><g id="custImg" transform="translate(0 ${-H / 2})">${pic(0)}</g></g></g>
       <g transform="translate(250 150)">
         <path d="M-92 -56h184a12 12 0 0 1 12 12v84a12 12 0 0 1-12 12h-150l-30 16 8-16h-12a12 12 0 0 1-12-12v-84a12 12 0 0 1 12-12z" fill="#FFF8E8" stroke="#8A5430" stroke-width="2.5"/>
         <text y="-32" text-anchor="middle" class="fest-small" fill="#5A2A10">${who}：「${pre}」</text>
@@ -45,8 +48,8 @@ function diandang(st, o, next) {
         <rect x="-90" y="58" width="180" height="9" rx="4.5" fill="#4A2A1A" opacity=".55"/><rect id="pat" x="-90" y="58" width="180" height="9" rx="4.5" fill="#5AB04A"/>
       </g>
       ${cells.map(([sh, co], k) => `<g class="fest-hit" data-s="${sh}" data-c="${co}" transform="translate(${70 + (k % 3) * 110} ${340 + Math.floor(k / 3) * 120})">${art(`dz-s-${sh}-${co}`, 92, 92, `<circle r="34" fill="${co === 'w' ? '#FFF8EC' : '#F7B6C0'}" stroke="#C9A98A" stroke-width="2"/><text y="10" text-anchor="middle" font-size="30">${SHAPE.find((x) => x[0] === sh)[2]}</text>`)}</g>`).join('')}
-      ${tip(`第 ${i + 1} 位 / 共 3 位${combo ? '　這位要兩顆！' : ''}　小費 ${tips}`)}`);
-    st.say(i === 0 ? `冬至湯圓店開張！客人頭上有<b>耐心條</b>，在它變黃之前端對，就有<b>小費</b>。<b>${who}</b>來了！`
+      ${tip(`第 ${i + 1} 位 / 共 3 位${combo ? '　這位要兩顆！' : ''}　讚 ${likes}`)}`);
+    st.say(i === 0 ? `冬至全家吃湯圓，大家輪流來點！頭上有<b>耐心條</b>，在它變黃之前端對，就會被<b>誇獎</b>。<b>${who}</b>來了！`
       : combo ? `最後一位<b>${who}</b>一次點<b>兩顆</b>，兩顆都要點到！` : `下一位，<b>${who}</b>${pat <= 5 ? '是急性子，動作要快！' : '慢慢來，不急。'}`, 'temple');
     st.buttons([]);
     const cust = st.$('#cust'), img = st.$('#custImg'), bar = st.$('#pat');
@@ -92,17 +95,17 @@ function diandang(st, o, next) {
       if (got.length < want.length) return;
       // 全部端對
       const fast = clamp(1 - (performance.now() - t0) / 1000 / pat, 0, 1) > .5;
-      ok++; if (fast) tips++;
+      ok++; if (fast) likes++;
       face(1); st.sfx.chime(); st.burst('heart', CX, FEET - H - 6, 10);
       st.tween(420, (q) => place(img, 0, -H / 2 - Math.abs(Math.sin(q * Math.PI * 2)) * 14));
-      st.floatText(fast ? '好快！+小費' : '剛剛好！', CX, 90, '#FFE29A');
-      if (fast) st.burst('coin', CX + 40, FEET - H * .6, 8);
-      st.say(fast ? `${who}笑得好開心：「這麼快！小費給你～」` : `${who}：「就是這個！」`, 'temple');
+      st.floatText(fast ? '好快！讚 +1' : '剛剛好！', CX, 90, '#FFE29A');
+      if (fast) st.burst('star', CX + 40, FEET - H * .6, 10, { color: '#FFE29A' });
+      st.say(fast ? `${who}笑得好開心：「這麼快！你最貼心了～」` : `${who}：「就是這個！」`, 'temple');
       leave(endMsg);
     }));
   };
-  const endMsg = () => (ok === 3 ? `三位客人全部端對${tips ? `，還拿到 ${tips} 份小費` : ''}，大家都誇你手腳俐落！`
-    : `湯圓都端出去了，端對 ${ok} 位${tips ? `、拿到 ${tips} 份小費` : ''}。`);
+  const endMsg = () => (ok === 3 ? `三位家人全部端對${likes ? `，被誇了 ${likes} 次` : ''}，大家都說你手腳俐落！`
+    : `湯圓都端出去了，端對 ${ok} 位${likes ? `、被誇了 ${likes} 次` : ''}。`);
   round();
 }
 
@@ -112,7 +115,7 @@ function sticky(st, o, next) {
   const seq = shuffle(SPOTS).slice(0, 4); let i = 0, hit = 0;
   st.progress(3, 5);
   st.set(`${room()}<g id="spots">${SPOTS.map(([x, y, n]) => `<g transform="translate(${x} ${y})"><rect x="-44" y="-30" width="88" height="60" rx="8" fill="#7A3A20" opacity=".45" stroke="#FFE29A" stroke-width="2" stroke-dasharray="6 5"/><text y="6" text-anchor="middle" class="fest-small" fill="#FFF4D8">${n}</text></g>`).join('')}</g>
-    <g id="mark" style="display:none"><circle r="46" fill="url(#fGlow)"/></g><g id="stuck"></g>${tip('點發亮的地方，把湯圓黏上去')}`);
+    <g id="mark" style="display:none"><circle r="46" fill="url(#fGlow)"/></g><g id="stuck"></g><text id="tip" x="180" y="584" text-anchor="middle" class="fest-tip">點發亮的地方，把湯圓黏上去</text>`);
   st.say('冬至有個老習俗：用<b>湯圓黏在門窗和米缸上</b>，驅邪保平安。點發亮的地方，要快，過一下它就不亮了！', 'temple');
   const mark = st.$('#mark');
   const next1 = () => {
