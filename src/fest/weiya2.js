@@ -9,7 +9,9 @@ import fishUrl from '../assets/bz/fish.webp';
 import fruitUrl from '../assets/bz/fruit.webp';
 import bzChickenUrl from '../assets/bz/chicken.webp';
 // 有整隻帶雞頭的白斬雞圖（fest/wy-chicken.webp）就用它，沒有先用辦桌的白斬雞
-const chickenUrl = artUrl('wy-chicken') || bzChickenUrl;
+// 專屬美術（wy-spin-*）有就用，沒有先借辦桌的圖頂著：背景、圓桌、整隻白斬雞、魚、水果
+const U = (k, fb) => artUrl(k) || fb;
+const chickenUrl = U('wy-spin-chicken', bzChickenUrl);
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 // 記住上一次抽到哪一關，這次盡量換另一個
@@ -113,7 +115,7 @@ const TC = [180, 390], TR = [90, 14]; // 玻璃轉盤中心、半徑（量自 bz
 const RIM = (x) => 372 + 14 * ((x - 180) / 140) ** 2; // 桌面後緣
 // 座位：θ 是轉盤上「對著他」的角度（上方＝桌子後面）
 const SEAT4 = [['同事', 'engineer', -165], ['老闆', 'boss', -115], ['阿嬤', 'ama', -65], ['主管', 'finance', -15]];
-const SPIN_DISH = [['chicken', 0.586, chickenUrl, 74], ['fish', 0.497, fishUrl, 66], ['fruit', 0.567, fruitUrl, 62]];
+const SPIN_DISH = [['chicken', 0.586, chickenUrl, 74], ['fish', 0.497, U('wy-spin-fish', fishUrl), 66], ['fruit', 0.567, U('wy-spin-fruit', fruitUrl), 62]];
 function spinTable(st, o, next) {
   const quips = { 老闆: '我敬大家，明年加薪！', 阿嬤: '多吃點，吃飽才有力氣！', 主管: '明年專案都靠你囉。', 同事: '一起加班…不，一起發財！' };
   const HW = 84, HH = HW * 620 / 520, EYE = 28 - HH * 340 / 620;
@@ -126,10 +128,10 @@ function spinTable(st, o, next) {
       <g class="wy-cup" opacity="0" transform="translate(30 -6)"><image href="${cupUrl}" x="-11" y="-22" width="22" height="26"/></g></g></g>`;
   };
   const dish = ([id, ar, url, w]) => { const h = w * ar; return `<g id="wyD-${id}"><ellipse cy="3" rx="${w * .42}" ry="4.5" fill="#2A0E06" opacity=".28"/><image href="${url}" x="${-w / 2}" y="${(6 - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}"/></g>`; };
-  st.set(`<image href="${bzBgUrl}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
+  st.set(`<image href="${U('wy-spin-bg', bzBgUrl)}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
     ${seats.map((s, i) => [s, i]).sort((a, b) => Math.abs(a[0].x - 180) < Math.abs(b[0].x - 180) ? 1 : -1).map(([s, i]) => head(s, i)).join('')}
     <ellipse cx="180" cy="548" rx="165" ry="12" fill="#2A0E06" opacity=".3"/>
-    <image href="${bzTableUrl}" x="10" y="372" width="340" height="178.5"/>
+    <image href="${U('wy-spin-table', bzTableUrl)}" x="10" y="372" width="340" height="178.5"/>
     <g id="wyDishes">${SPIN_DISH.map(dish).join('')}</g>
     <text id="tip" x="180" y="566" text-anchor="middle" class="fest-tip">在圓桌上畫圈，把轉盤轉起來</text>`);
   st.say('傳統圓桌的<b>雞頭</b>對到誰，誰就要先敬酒。<b>在桌上畫圈</b>轉轉盤，看白斬雞停在誰面前！', 'temple');
