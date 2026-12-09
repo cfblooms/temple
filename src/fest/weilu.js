@@ -59,7 +59,7 @@ export function weilu(st, o, { room, next }) {
     st.set(`${room}${family()}
       <g id="bubs">${WANT.map((w, i) => `<g id="bub${i}">${bubble(SEATS[i][0], SEATS[i][1] - 92 + (i === 1 || i === 2 ? 0 : 2), w.ask)}</g>`).join('')}</g>
       ${DISHES.map((d, j) => `<g id="dish${j}" class="fest-hit"><image href="${dish(d.k)}" x="${d.at[0] - d.w / 2}" y="${d.at[1] - d.h / 2}" width="${d.w}" height="${d.h}"/></g>`).join('')}
-      ${BOWLS.map(([x, y], i) => `<g transform="translate(${x} ${y})">${sitArt('dz-bowl', 48, 36, bowlCode, .4)}</g><g id="inBowl${i}"></g><g id="red${i}"></g>`).join('')}
+      ${BOWLS.map(([x, y], i) => `<g transform="translate(${x} ${y})">${sitArt('dw-rice', 48, 42, bowlCode, .4)}</g><g id="inBowl${i}"></g><g id="red${i}"></g>`).join('')}
       <g transform="translate(180 556)"><rect x="-62" y="-14" width="124" height="28" rx="14" fill="#2A0E08" opacity=".72"/><text id="cxRed" y="5" text-anchor="middle" class="cx-pill">紅包 0／4</text></g>
       <g id="held" style="display:none" filter="url(#fToy)" pointer-events="none"><image id="heldImg" x="-17" y="-12" width="34" height="20"/><g transform="translate(0 8)">${chopsticks}</g></g>`);
     const heldEl = st.$('#held'), heldImg = st.$('#heldImg');
