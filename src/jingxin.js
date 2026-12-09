@@ -13,7 +13,7 @@ const ART = import.meta.glob('./assets/jx/*.webp', { eager: true, import: 'defau
 const BG = ART['./assets/jx/bg.webp'], BRUSH = ART['./assets/jx/brush.webp'], PAPER = ART['./assets/jx/paper.webp'];
 
 const FONT = '"Noto Serif TC", "Songti TC", "PMingLiU", serif';
-const LIFT = 72; // 筆尖在手指上方幾個螢幕像素
+const LIFT = 46; // 筆尖在手指上方幾個螢幕像素：剛好露出指尖上方，不會遠到對不準字（原本 72 太遠，手指放在字上會寫到格子外）
 const BOX = { x: 180, y: 318, s: 176 }; // 描字的田字格（中心、邊長）
 const AV = { x: 180, base: 612, w: 140, h: 152 };
 const SINK = 11; // 人往上提一點，膝蓋陷在蒲團的坐面上
@@ -110,11 +110,12 @@ const svgOf = () => `
     <text id="jxDone" x="${BOX.x}" y="${BOX.y}" text-anchor="middle" dominant-baseline="central" class="jx-done" opacity="0"></text>
     <rect x="${BOX.x - BOX.s / 2}" y="${BOX.y + BOX.s / 2 + 8}" width="${BOX.s}" height="5" rx="2.5" fill="#E8DCC4"/>
     <rect id="jxMeter" x="${BOX.x - BOX.s / 2}" y="${BOX.y + BOX.s / 2 + 8}" width="0" height="5" rx="2.5" fill="#C8302A"/>
-    <text id="jxHint" x="180" y="466" text-anchor="middle" class="jx-hint">手指放在字的下方，毛筆尖在手指上面</text>
+    <text id="jxHint" x="180" y="466" text-anchor="middle" class="jx-hint">手指放在字上寫，毛筆尖在指尖上方一點點</text>
     <rect id="jxTraceHit" width="360" height="645" fill="transparent"/>
     <g id="jxBrush" pointer-events="none" style="display:none">
-      ${BRUSH ? `<image href="${BRUSH}" x="-4" y="-74" width="64" height="78"/>`
-        : `<path d="M0 0c-3-6-2-14 4-18l6 6c-2 7-6 11-10 12z" fill="#1E120C"/><path d="M4 -18l40 -48" stroke="#9A6A32" stroke-width="7" stroke-linecap="round"/><path d="M4 -18l7 -8" stroke="#C8302A" stroke-width="8" stroke-linecap="round"/><path d="M42 -63l4 -5" stroke="#3B2A1E" stroke-width="7" stroke-linecap="round"/>`}
+      <circle r="7" fill="none" stroke="#C8302A" stroke-width="1.6" opacity=".8"/><circle r="2.2" fill="#1E120C"/>
+      <g opacity=".6" transform="translate(9 -9) scale(.55)">${BRUSH ? `<image href="${BRUSH}" x="-4" y="-74" width="64" height="78"/>`
+        : `<path d="M0 0c-3-6-2-14 4-18l6 6c-2 7-6 11-10 12z" fill="#1E120C"/><path d="M4 -18l40 -48" stroke="#9A6A32" stroke-width="7" stroke-linecap="round"/><path d="M4 -18l7 -8" stroke="#C8302A" stroke-width="8" stroke-linecap="round"/><path d="M42 -63l4 -5" stroke="#3B2A1E" stroke-width="7" stroke-linecap="round"/>`}</g>
     </g>
   </g>
 
@@ -202,7 +203,7 @@ export function initJingxin(api) {
     paintLine(); loadChar();
     cam?.zoom(180, 300, 300);
     sfx.bowl();
-    say(`今天抄《${su.name}》這一段：「<b>${esc(seg.join('，'))}</b>」<br>照著淡淡的字描。<b>手指放在字的下面</b>，毛筆尖會在手指上方寫。`);
+    say(`今天抄《${su.name}》這一段：「<b>${esc(seg.join('，'))}</b>」<br>照著淡淡的字描。毛筆尖（小紅圈）在<b>指尖上方一點點</b>，手指稍微放低一些就對得準。`);
   }
   function paintLine() {
     const n = chars.length, gap = Math.min(24, 260 / n), x0 = 180 - (gap * (n - 1)) / 2;
@@ -231,19 +232,30 @@ export function initJingxin(api) {
     const l = local(p); cur = inBox(l) ? [l] : []; strokes.push(cur);
     S('jxHint').style.display = 'none';
   });
+  // iOS：手指按著不動時別跳出放大鏡／選字，也別讓瀏覽器把這一筆當成捲動
+  hit.addEventListener('touchstart', (e) => { if (mode === 'trace') e.preventDefault(); }, { passive: false });
+  hit.addEventListener('touchmove', (e) => { if (mode === 'trace') e.preventDefault(); }, { passive: false });
+  let raf = 0;
+  const paintInk = () => { raf = 0; S('jxInk').setAttribute('d', pathD()); };
+  function addPt(cx, cy) {
+    const p = svgAt(cx, cy - LIFT), l = local(p);
+    if (!inBox(l)) { if (cur.length) { cur = []; strokes.push(cur); } return p; }
+    const last = cur[cur.length - 1];
+    if (last && Math.hypot(l[0] - last[0], l[1] - last[1]) < 1.5) return p;
+    cur.push(l); return p;
+  }
   hit.addEventListener('pointermove', (e) => {
     if (mode !== 'trace' || !cur || busy) return;
-    const p = tipOf(e); placeBrush(p);
-    const l = local(p);
-    if (!inBox(l)) { if (cur.length) { cur = []; strokes.push(cur); } return; }
-    const last = cur[cur.length - 1];
-    if (last && Math.hypot(l[0] - last[0], l[1] - last[1]) < 2.5) return;
-    cur.push(l); S('jxInk').setAttribute('d', pathD());
+    // 手指快速滑動時，瀏覽器會把好幾個點合成一次事件；全部補上，筆畫才不會斷斷續續、卡卡的
+    const evs = e.getCoalescedEvents?.() || []; let p;
+    for (const c of (evs.length ? evs : [e])) p = addPt(c.clientX, c.clientY);
+    placeBrush(p);
+    if (!raf) raf = requestAnimationFrame(paintInk);
     if (++moves % 8 === 0) { const s = score(); paintMeter(s); if (s.cover > .72 && s.prec > .55) charDone(); }
   });
   const up = () => {
     if (mode !== 'trace' || !cur) return;
-    cur = null;
+    cur = null; S('jxBrush').style.display = 'none'; S('jxInk').setAttribute('d', pathD());
     const s = score(); paintMeter(s);
     if (s.cover >= .5 && s.prec >= .55) charDone();
     else if (s.prec < .4 && strokes.flat().length > 30) say('筆跡跑到字外面了，沿著淡淡的筆畫慢慢描。描錯沒關係，繼續描就好。');
