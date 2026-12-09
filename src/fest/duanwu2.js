@@ -9,6 +9,12 @@ function nextPick(key, pool) {
   return ch;
 }
 const room = (extra = '') => backdrop('duanwu', { wall: ['#CFE8F0', '#F4E2B8'], table: 440, tableColor: ['#C9A06A', '#9C744A'], extra: `<circle cx="70" cy="90" r="34" fill="#FFE07A"/><circle cx="70" cy="90" r="50" fill="#FFE07A" opacity=".25"/>${extra}` });
+const RIVER = import.meta.glob('../assets/fest/dw-river-*.webp', { eager: true, import: 'default' });
+function riverBg() {
+  const q = new URLSearchParams(location.search).get('hour'), h = q !== null && q !== '' ? +q : new Date().getHours();
+  const k = h >= 6 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'sunset' : 'night', u = RIVER[`../assets/fest/dw-river-${k}.webp`];
+  return u ? `<image href="${u}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : room();
+}
 const tip = (t) => `<text id="tip" x="180" y="616" text-anchor="middle" class="fest-tip">${t}</text>`;
 const boatFb = '<path d="M-150 0Q0 40 150 0L130-20H-130Z" fill="#C8302A"/>';
 
@@ -17,23 +23,22 @@ function boat(st, o, next) {
   const LANES = [200, 300, 400], BEAT = 700, TOTAL = 22; let beat = 0, prog = 0, tapped = false, t0 = performance.now(), done = false, perfect = 0;
   const rivals = [{ p: 0, v: rand(.0105, .0125) }, { p: 0, v: rand(.0095, .0135) }];
   st.progress(0, 7);
-  st.set(`${room('<rect y="150" width="360" height="330" fill="#4DA0C8"/><path d="M0 150h360" stroke="#FFF" stroke-width="3"/>')}
-    ${LANES.map((y) => `<path d="M0 ${y + 20}H360" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 8" opacity=".45"/>`).join('')}
-    <path d="M300 160V480" stroke="#FFE29A" stroke-width="4" stroke-dasharray="8 6"/><text x="318" y="190" class="fest-small" fill="#fff" stroke="#3A1A08" stroke-width="3" paint-order="stroke">終點</text>
-    <g id="r0" style="filter:hue-rotate(120deg)">${art('dw-boat', 220, 55, boatFb)}</g><g id="r1" style="filter:hue-rotate(220deg)">${art('dw-boat', 220, 55, boatFb)}</g>
-    <g id="me">${art('dw-boat', 240, 60, boatFb)}</g>
-    <g transform="translate(180 540)"><circle id="ring" r="60" fill="none" stroke="#FFE29A" stroke-width="5" opacity=".9"/><circle r="30" fill="#C8302A" stroke="#F3C64A" stroke-width="4"/><text y="7" text-anchor="middle" class="fest-small" fill="#FFF">咚</text></g>
+  st.set(`${riverBg()}
+    <path d="M70 250H290" stroke="#FFE29A" stroke-width="4" stroke-dasharray="8 6"/><text x="180" y="240" text-anchor="middle" class="fest-small" fill="#fff" stroke="#3A1A08" stroke-width="3" paint-order="stroke">終點</text>
+    <g id="r0" style="filter:hue-rotate(120deg)">${art('dw-boat', 150, 38, boatFb)}</g><g id="r1" style="filter:hue-rotate(220deg)">${art('dw-boat', 150, 38, boatFb)}</g>
+    <g id="me">${art('dw-boat', 160, 40, boatFb)}</g>
+    <g transform="translate(180 590)"><circle id="ring" r="50" fill="none" stroke="#FFE29A" stroke-width="5" opacity=".9"/><circle r="26" fill="#C8302A" stroke="#F3C64A" stroke-width="4"/><text y="7" text-anchor="middle" class="fest-small" fill="#FFF">咚</text></g>
     ${tip('圈圈縮到紅鼓時，點一下划槳')}`);
   const me = st.$('#me'), ring = st.$('#ring'), R = [st.$('#r0'), st.$('#r1')];
-  const X = (p) => 20 + p * 190; // 船中心 x：這樣船頭剛好碰到終點線
-  const draw = () => { place(me, X(prog) + 100, LANES[1] + 30); R.forEach((e, i) => place(e, X(rivals[i].p) + 100, LANES[i === 0 ? 0 : 2] + 30)); };
+  const LX = [110, 180, 250], Yp = (p) => 500 - clamp(p, 0, 1.1) * 240, Sc = (p) => 1 - clamp(p, 0, 1.1) * .45;
+  const draw = () => { place(me, LX[1], Yp(prog), Sc(prog), -90); R.forEach((e, i) => place(e, LX[i === 0 ? 0 : 2], Yp(rivals[i].p), Sc(rivals[i].p), -90)); };
   draw();
   st.say('端午<b>划龍舟</b>！鼓聲「咚」一響，船槳一起下水。<b>圈圈縮到紅鼓上時點一下</b>（或點畫面），越準船越快，要比兩艘對手先衝過終點線。', 'temple');
   const tapNow = () => {
     if (done || tapped) return; tapped = true;
     const ph = ((performance.now() - t0) % BEAT) / BEAT, d = Math.min(ph, 1 - ph) * BEAT; // 離鼓點的毫秒數
-    if (d < 140) { prog += .052; perfect++; st.floatText('好！', X(prog) + 100, LANES[1] - 20, '#FFE29A'); st.sfx.pop(); } else if (d < 260) { prog += .03; } else { prog += .008; st.floatText('亂了', X(prog) + 100, LANES[1] - 20, '#FFB0A0'); }
-    st.burst('spark', X(prog) + 40, LANES[1] + 40, 6, { color: '#FFFFFF' });
+    if (d < 140) { prog += .052; perfect++; st.floatText('好！', LX[1], Yp(prog) - 30, '#FFE29A'); st.sfx.pop(); } else if (d < 260) { prog += .03; } else { prog += .008; st.floatText('亂了', LX[1], Yp(prog) - 30, '#FFB0A0'); }
+    st.burst('spark', LX[1], Yp(prog) + 30, 6, { color: '#FFFFFF' });
   };
   st.world.addEventListener('pointerdown', tapNow);
   st.buttons([{ label: '划！', primary: true, on: tapNow }]);
