@@ -1,5 +1,5 @@
 // 天公生擺頂桌：疊柑塔（固定）→ 擺供品（原本的玩法）→ 子時三跪九叩 或 甘蔗園躲海盜（每次隨機一個，避開上一次）
-import { art, hasArt, sitArt, rand, pick, place } from './core.js';
+import { art, hasArt, artUrl, sitArt, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 import agongHead from '../assets/chars/agong-head.webp';
 import amaHead from '../assets/chars/ama-head.webp';
@@ -143,19 +143,19 @@ export function tgKowtow(st, o, next) {
 /* ---------- C：甘蔗園躲海盜（隨機） ---------- */
 const FAM = [['阿公', agongHead], ['阿嬤', amaHead], ['小孫', kidHead], ['爸爸', dadHead], ['媽媽', momHead], ['阿姨', mamaHead]];
 export function tgHide(st, o, next) {
+  const HB = hasArt('tg-hide-bg');
   const who = shuffle(FAM).slice(0, 3), XS = shuffle([70, 180, 290]);
   const side = Math.random() < .5 ? -1 : 1, spd = rand(.9, 1.35), ph = rand(0, 6), DAWN = 24000;
   const crouch = [0, 0, 0], cool = [0, 0, 0]; let caught = 0, hit = 0, t = 0, done = false, lastHit = [-9, -9, -9];
   const cane = (x, y, h, sh) => art('tg-cane', 66, h, `<rect x="-5" y="${-h / 2}" width="10" height="${h}" rx="4" fill="#5A2A44"/><path d="M0 ${-h / 2} q-14-18-24-14 M0 ${-h / 2} q12-20 24-18" stroke="#4E8A3E" stroke-width="4" fill="none" stroke-linecap="round"/>`).replace('<image', `<image style="filter:brightness(${sh})"`);
   const stalks = (ys, bright, n) => Array.from({ length: n }, (_, k) => { const x = (k + .5) * 360 / n + rand(-8, 8); return `<g transform="translate(${x.toFixed(0)} ${ys})">${cane(0, 0, 215, bright)}</g>`; }).join('');
   st.set(`<defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150E2E"/><stop offset="1" stop-color="#3A2448"/></linearGradient><linearGradient id="hbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".8"/><stop offset="1" stop-color="#FFE9A0" stop-opacity=".12"/></linearGradient></defs>
-    <rect width="360" height="645" fill="url(#hsky)"/><rect id="dawn" width="360" height="645" fill="#FFB86A" opacity="0"/>
-    <ellipse cx="180" cy="610" rx="260" ry="90" fill="#1E2A18"/>
-    ${stalks(350, .5, 6)}
+    ${HB ? `<image href="${artUrl('tg-hide-bg')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : '<rect width="360" height="645" fill="url(#hsky)"/>'}<rect id="dawn" width="360" height="645" fill="#FFB86A" opacity="0"/>
+    ${HB ? '' : `<ellipse cx="180" cy="610" rx="260" ry="90" fill="#1E2A18"/>${stalks(350, .5, 6)}`}
     <g id="fam">${who.map(([n, u], k) => `<g id="hf${k}" class="fest-hit" transform="translate(${XS[k]} 480)"><circle cy="-14" r="46" fill="#000" opacity="0"/><image href="${u}" x="-30" y="-60" width="60" height="60" style="border-radius:50%"/><text y="14" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#3A1A10" stroke-width="3" paint-order="stroke">${n}</text></g>`).join('')}</g>
-    ${stalks(645, .78, 5)}
+    ${HB ? '' : stalks(645, .78, 5)}
     <polygon id="bm" points="0,0 0,0 0,0" fill="url(#hbeam)"/>
-    <g id="lamp" transform="translate(${side > 0 ? 330 : 30} 118)"><circle cx="${side > 0 ? -24 : 24}" cy="40" r="14" fill="#FFB84A"/><path d="M-24 90 q0 -34 24 -34 q24 0 24 34z" fill="#0E0A18"/><circle cy="40" r="15" fill="#1A1220"/><path d="M-26 34 q26 -34 52 0z" fill="#0E0A18"/><circle cx="0" cy="24" r="3.5" fill="#E8E0D0"/></g>
+    <g id="lamp" transform="translate(${side > 0 ? 330 : 30} 118)">${hasArt('tg-pirate') ? `<g transform="scale(${side > 0 ? 1 : -1} 1)"><image href="${artUrl('tg-pirate')}" x="-48" y="-6" width="96" height="146"/></g>` : `<circle cx="${side > 0 ? -24 : 24}" cy="40" r="14" fill="#FFB84A"/><path d="M-24 90 q0 -34 24 -34 q24 0 24 34z" fill="#0E0A18"/><circle cy="40" r="15" fill="#1A1220"/><path d="M-26 34 q26 -34 52 0z" fill="#0E0A18"/><circle cx="0" cy="24" r="3.5" fill="#E8E0D0"/>`}</g>
     <rect x="30" y="20" width="300" height="16" rx="8" fill="#2A1A3A" stroke="#FFE0A0" stroke-width="2"/><rect id="bar" x="32" y="22" width="0" height="12" rx="6" fill="#FFB84A"/>
     <text x="180" y="52" text-anchor="middle" class="fest-small" fill="#FFE29A">天亮倒數（正月初九）</text>
     <text id="tip" x="180" y="590" text-anchor="middle" class="fest-tip">燈照過來時，點家人把他藏起來</text>`);
@@ -171,7 +171,7 @@ export function tgHide(st, o, next) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     const k = Math.max(0, Math.min(1, (now - el0) / DAWN));
     const bx = 180 + 175 * Math.sin(ph + t * spd * 1.1 + Math.sin(t * .7) * .8);
-    bm.setAttribute('points', `${lampX},130 ${bx - 52},640 ${bx + 52},640`);
+    bm.setAttribute('points', `${hasArt('tg-pirate') ? lampX + (side < 0 ? 38 : -38) : lampX},${hasArt('tg-pirate') ? 168 : 130} ${bx - 52},640 ${bx + 52},640`);
     who.forEach((_, i) => {
       if (crouch[i] > 0) crouch[i] -= dt; if (cool[i] > 0) cool[i] -= dt;
       const g = st.$('#hf' + i), low = crouch[i] > 0;

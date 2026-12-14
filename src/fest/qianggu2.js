@@ -48,7 +48,7 @@ function sprinkle(st, o, next) {
   st.say('搶孤開始前，要先把<b>供品撒向人群</b>，讓好兄弟和大家一起沾福氣。供品從高處掉下來，<b>點牠接住</b>，掉到地上就沒了！', 'temple');
   const drop = () => {
     if (done) return; if (n >= TOTAL) { done = true; st.progress(5, 6); st.buttons([]); st.later(900, () => next(got >= 10 ? '供品幾乎都接住了，人人有福氣！' : `接住 ${got} 份供品，剩下的讓好兄弟去搶吧。`)); return; }
-    n++; const [em] = pick(FOOD), x = rand(40, 320), el = st.add(`<g class="fest-hit" data-nograb><circle r="26" fill="#FFF8E8" opacity=".85"/><text y="11" text-anchor="middle" font-size="32">${em}</text></g>`);
+    n++; const fi = Math.floor(Math.random() * FOOD.length), [em] = FOOD[fi], x = rand(40, 320), FW = [186, 222, 149, 206, 159][fi] * 56 / 192, fa = hasArt('qg-food-' + (fi + 1)), el = st.add(`<g class="fest-hit" data-nograb>${fa ? `<rect x="-34" y="-34" width="68" height="68" fill="transparent"/>${art('qg-food-' + (fi + 1), FW, 56, '')}` : `<circle r="26" fill="#FFF8E8" opacity=".85"/><text y="11" text-anchor="middle" font-size="32">${em}</text>`}</g>`);
     let gone = false; const dur = rand(1500, 2300);
     el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (gone) return; gone = true; got++; st.$('#cnt').textContent = `${got} / ${TOTAL}`; st.sfx.pop(); st.burst('star', x, 300, 6); el.remove(); });
     st.tween(dur, (k) => { if (!gone) place(el, x + Math.sin(k * 8) * 12, 130 + k * 440); }, () => { if (!gone) { gone = true; el.remove(); } });
@@ -62,7 +62,7 @@ function sprinkle(st, o, next) {
 function tug(st, o, next) {
   let pos = .5, done = false; const t0 = performance.now(), DUR = 9000;
   st.progress(3, 6);
-  st.set(`${bg()}<path d="M30 400H330" stroke="#C8A060" stroke-width="12" stroke-linecap="round"/><g id="fl" transform="translate(180 400)"><path d="M0 0V-60" stroke="#6A3A18" stroke-width="4"/><path d="M0 -60l40 14-40 14z" fill="#E0443E"/></g>
+  st.set(`${bg()}<path d="M30 400H330" stroke="#C8A060" stroke-width="12" stroke-linecap="round"/>${hasArt('qg-team') ? `<g transform="translate(98 396)"><g transform="scale(-1 1)">${art('qg-team', 150, 104, '')}</g></g><g transform="translate(262 396)" style="filter:hue-rotate(150deg)">${art('qg-team', 150, 104, '')}</g>` : ''}<g id="fl" transform="translate(180 400)"><path d="M0 0V-60" stroke="#6A3A18" stroke-width="4"/><path d="M0 -60l40 14-40 14z" fill="#E0443E"/></g>
     <rect x="24" y="380" width="2" height="50" fill="#9AE06A"/><rect x="334" y="380" width="2" height="50" fill="#FF8A7A"/>
     <text x="40" y="450" class="fest-small" fill="#FFF" stroke="#3A1A08" stroke-width="3" paint-order="stroke">我們</text><text x="320" y="450" text-anchor="end" class="fest-small" fill="#FFF" stroke="#3A1A08" stroke-width="3" paint-order="stroke">隔壁隊</text>
     ${cnt('')}${tip('狂點畫面，把旗子拉到我們這邊')}`);

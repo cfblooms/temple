@@ -59,11 +59,11 @@ export function chain(st, o, rounds, finish) {
 /* =================== 初二：回娘家 =================== */
 // 第 1 關：把紅包塞進外婆的口袋（外婆會推回來，要趁她轉頭）
 function slip(st, o, c) {
-  const ama = o.chars.byId('ama'), POCKET = [92, 470], REST = [236, 570];
+  const ama = o.chars.byId('ama'), WP = hasArt('cj-waipo-look') && hasArt('cj-waipo-tv'), POCKET = WP ? [228, 508] : [92, 470], REST = WP ? [86, 584] : [236, 570];
   let away = false, until = 0, tries = 0, pos = [...REST], done = false, chats = 0;
   st.set(`${bg('chunjie-home')}
-    <g id="gr" transform="translate(180 330)"><g id="grh"><image href="${ama.head}" x="-105" y="-140" width="210" height="250"/></g></g>
-    <g transform="translate(${POCKET[0]} ${POCKET[1]})"><path d="M-32 -20 h64 v36 q0 15 -15 15 h-34 q-15 0 -15 -15z" fill="#7E3E8E" stroke="#4A1F55" stroke-width="2.5"/><path d="M-32 -20 h64" stroke="#F3C64A" stroke-width="3.5"/>${T(0, 50, '外婆的口袋', 12)}</g>
+    ${WP ? `<g id="gr" transform="translate(180 140)"><image id="wpl" href="${artUrl('cj-waipo-look')}" x="-125" width="250" height="431"/><image id="wpt" href="${artUrl('cj-waipo-tv')}" x="-125" width="250" height="431" opacity="0"/></g><g id="grh"></g>` : `<g id="gr" transform="translate(180 330)"><g id="grh"><image href="${ama.head}" x="-105" y="-140" width="210" height="250"/></g></g>`}
+    ${WP ? '' : `<g transform="translate(${POCKET[0]} ${POCKET[1]})"><path d="M-32 -20 h64 v36 q0 15 -15 15 h-34 q-15 0 -15 -15z" fill="#7E3E8E" stroke="#4A1F55" stroke-width="2.5"/><path d="M-32 -20 h64" stroke="#F3C64A" stroke-width="3.5"/>${T(0, 50, '外婆的口袋', 12)}</g>`}
     ${pill('pl', 180, 150, 230, '外婆盯著你…快別被發現')}
     ${bubble('bub', 270, 232, 140, 56, ['不用啦～', '不用啦！'], 15)}
     <g id="ev" class="fest-hit" filter="url(#fToy)">${env(1)}</g>`);
@@ -72,7 +72,7 @@ function slip(st, o, c) {
   st.say('大年初二回娘家！外婆一直說「不用啦」，<b>趁她轉頭看電視</b>，把紅包塞進她口袋。', 'temple');
   const turn = (a, ms) => {
     away = a; until = performance.now() + ms;
-    grh.setAttribute('transform', a ? 'translate(34 6) rotate(12 0 100)' : '');
+    if (WP) { st.$('#wpl').setAttribute('opacity', a ? 0 : 1); st.$('#wpt').setAttribute('opacity', a ? 1 : 0); } else grh.setAttribute('transform', a ? 'translate(34 6) rotate(12 0 100)' : '');
     setPill(st, 'pl', a ? '外婆轉頭看電視了！快塞！' : '外婆盯著你…快別被發現', a ? '#FFD23A' : '#F5E6D6', a ? '#8E140F' : '#7A5A4A');
   };
   turn(false, 1800);
@@ -109,7 +109,7 @@ function pack(st, o, c) {
       <circle cy="62" r="24" fill="none" stroke="#F3C64A" stroke-width="3"/><text y="72" text-anchor="middle" style="font-size:28px;font-weight:900;font-family:var(--font-serif)" fill="#F3C64A">福</text></g>
     <g transform="translate(180 512)"><rect x="-96" y="-22" width="192" height="44" rx="22" fill="#FFF4E0" stroke="#4E9A51" stroke-width="3"/><text id="tot" y="9" text-anchor="middle" style="font-size:24px;font-weight:900" fill="#3A2418">0 元</text></g>
     <g transform="translate(0 574)"><rect x="14" y="-32" width="332" height="72" rx="14" fill="#5A2E1A" opacity=".88"/>
-      ${[[100, '#E0443E', 75], [500, '#B5804A', 180], [1000, '#4F8BC9', 285]].map(([v, col, x]) => `<g class="fest-hit bill" data-v="${v}" transform="translate(${x} 4)"><rect x="-44" y="-22" width="88" height="44" rx="5" fill="${col}" stroke="#2A140C" stroke-width="2"/><rect x="-38" y="-16" width="76" height="32" rx="3" fill="none" stroke="#FFF4E0" stroke-opacity=".6"/><text y="8" text-anchor="middle" style="font-size:20px;font-weight:900" fill="#FFF4E0">${v}</text></g>`).join('')}</g>`);
+      ${[[100, '#E0443E', 75], [500, '#B5804A', 180], [1000, '#4F8BC9', 285]].map(([v, col, x]) => `<g class="fest-hit bill" data-v="${v}" transform="translate(${x} 4)">${hasArt('cj-bill-' + v) ? `<image href="${artUrl('cj-bill-' + v)}" x="-46" y="-24" width="92" height="48" preserveAspectRatio="xMidYMid meet"/>` : `<rect x="-44" y="-22" width="88" height="44" rx="5" fill="${col}" stroke="#2A140C" stroke-width="2"/><rect x="-38" y="-16" width="76" height="32" rx="3" fill="none" stroke="#FFF4E0" stroke-opacity=".6"/><text y="8" text-anchor="middle" style="font-size:20px;font-weight:900" fill="#FFF4E0">${v}</text>`}</g>`).join('')}</g>`);
   const show = () => {
     const p = P[n];
     st.$('#who').innerHTML = `<g transform="translate(70 100)"><circle r="46" fill="#FFF4E0" stroke="#E0A440" stroke-width="3"/><clipPath id="pk"><circle r="43"/></clipPath><image href="${p.c.face}" x="-43" y="-43" width="86" height="86" clip-path="url(#pk)" preserveAspectRatio="xMidYMid slice"/>${T(0, 66, p.name, 13, '#3A2418', '#FFF4E0')}</g>`;
@@ -174,7 +174,7 @@ function relatives(st, o, c) {
 
 export function day2(st, o) {
   const pool = pickX('d2', [['pack', pack], ['relatives', relatives], ...POOL2()]);
-  chain(st, o, [...(import.meta.env.DEV && window.__cjForce?.skip ? [] : [slip]), hideSeek, ...pool.map((x) => x[1])], () => {
+  chain(st, o, [...(import.meta.env.DEV && window.__cjForce?.skip ? [] : [slip]), ...(import.meta.env.DEV && window.__cjForce?.skip ? [] : [hideSeek]), ...pool.map((x) => x[1])], () => {
     const w = o.wit;
     st.burst('heart', 180, 300, 18); st.sfx.chime();
     o.done(`外婆收下紅包，外公小姪子都笑咪咪，${w != null ? `親戚連環問你還機智答了 ${w} 題。` : ''}回娘家最重要的是陪陪家人，新年快樂！`);
@@ -313,7 +313,7 @@ function report(st, o, c) {
 
 export function day4(st, o) {
   const pool = pickX('d4', [['lantern', lantern], ['guess', guess], ...POOL4()]);
-  chain(st, o, [checkpoint, ...pool.map((x) => x[1]), report], () => {
+  chain(st, o, [...(import.meta.env.DEV && window.__cjForce?.skip ? [] : [checkpoint]), ...pool.map((x) => x[1]), report], () => {
     st.sfx.chime(); st.burst('coin', 180, 250, 20);
     o.done('眾神回到人間，灶君也帶回了天庭的成績單。新的一年，請神明繼續保佑，財源滾滾。');
   });
