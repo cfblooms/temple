@@ -31,7 +31,7 @@ export function playItem(id, st, o, next, only) {
   let stash = null;
   if (saved) { stash = document.createElementNS('http://www.w3.org/2000/svg', 'g'); stash.setAttribute('display', 'none'); stash.setAttribute('pointer-events', 'none'); st.svg.appendChild(stash); saved.forEach((n) => stash.appendChild(n)); st.reset?.(0); }
   let ended = false;
-  const end = (t) => { if (ended) return; ended = true; st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); } next(t); // 殿裡的玩法沒有原本的畫面可還，背景留著 };
+  const end = (t) => { if (ended) return; ended = true; st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
   if (only) return def[only](st, o, end);
   const extra = (t1) => { const v = pickBC(id); st.later(250, () => def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　')))); };
