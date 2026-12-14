@@ -191,3 +191,7 @@ export const cxhotpot = item('cxhotpot', fbg('chuxi-dinner', ['#F2C9A0', '#D8986
 export const cxveg = item('cxveg', fbg('chuxi-dinner', ['#F2C9A0', '#D8986A'], 470),
   hold({ say0: '長年菜要<b>慢慢拉</b>：按住，在綠色放手，太快會斷。', pp: true, speed: .4, svg: emo('🥬', 84), zw: .24, ok: '長年菜拉得長長的，沒有斷，今年全家長壽。', fail: '拉到一半斷了，奶奶說：「斷了再煮一把。」', label: '按住拉，綠色放手' }),
   wob({ say0: '菜快斷了！<b>對準斷裂點的提示，點一下</b>放手。', svg: emo('🥬', 64), rounds: 2, speed: .9, ok: '長年菜完好無缺，今年的長度紀錄刷新了！', mid: '長度普通，不過還算長壽。', fail: '菜斷了，奶奶笑著說：「斷了更好，換新的。」', label: '菜對準中間時點一下' }));
+
+export const cjquilt = item('cjquilt', NIGHT,
+  wob({ say0: '虎爺會翻身把被子踢掉！<b>趁牠打呼（被子對準中間）時點一下</b>再蓋。', svg: emo('🐯', 64), rounds: 2, speed: .9, ok: '被子蓋得好好的，虎爺打著呼嚕，睡得更沉。', mid: '蓋到一半虎爺動了一下，你屏住呼吸等牠睡著。', fail: '虎爺翻身醒了，你摸摸牠又哄睡。', label: '被子對準中間時點一下' }),
+  hold({ say0: '<b>輕輕拉被子</b>：按住慢慢拉，在綠色放手，拉太快虎爺會醒。', pp: true, speed: .4, svg: emo('🛏️', 80), ok: '被子輕輕蓋好，虎爺連耳朵都沒動一下。', fail: '拉得有點快，虎爺抖了一下，不過沒醒。', label: '按住慢慢拉，綠色放手' }));

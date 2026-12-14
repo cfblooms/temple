@@ -1,6 +1,6 @@
 // 第三批節慶小遊戲：端午、七夕、中元、中秋、重陽
 import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
-import { playItem, withExtras } from '../mini/index.js';
+import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { qixiBefore } from './qixi2.js';
 import { chongyangBefore } from './chongyang2.js';
@@ -274,7 +274,8 @@ const cloudFoot = `<g pointer-events="none" opacity=".92"><ellipse cx="0" cy="4"
 const needle = `<path d="M0 -70 L3 60 L0 72 L-3 60Z" fill="#D8DCE4" stroke="#8A909A" stroke-width="1"/><ellipse id="eye" cy="-54" rx="2.2" ry="7" fill="#1A1A3A" stroke="#8A909A" stroke-width="1"/>`;
 
 const qixi = {
-  play(st, o) { qixiBefore(st, o, (pre) => qixi.bridge(st, o, pre)); },
+  play(st, o) {
+    o = withExtrasAny(['qxneedle'], st, o); qixiBefore(st, o, (pre) => qixi.bridge(st, o, pre)); },
   bridge(st, o, pre = '') {
     const N = 7, SLOTS = Array.from({ length: N }, (_, i) => { const k = (i + 1) / (N + 1); return [40 + 280 * k, 330 - Math.sin(k * Math.PI) * 70]; });
     const GAPS = [1, 2, 3, 4, 5].sort(() => Math.random() - .5).slice(0, 3), SLOT_ORDER = [...Array(N).keys()].filter((i) => !GAPS.includes(i)).concat(GAPS); // 橋已經搭好一半，中間 3 個缺口每次不同
@@ -429,7 +430,8 @@ const pomelo = (p) => `<circle r="56" fill="#FBF3DC" stroke="#EADBB0" stroke-wid
 const hat = `${hit(110, 70)}<path d="M-52 18 Q-56 -40 0 -44 Q56 -40 52 18 Q0 30 -52 18Z" fill="#B8D86A" stroke="#8AAE4A" stroke-width="3"/><path d="M-50 16 Q0 26 50 16" stroke="#F7EBD0" stroke-width="6" fill="none"/><path d="M0 -44 q-4 -14 6 -22" stroke="#6A8A3A" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="-62" rx="10" ry="5" fill="#7BB35A" transform="rotate(-20 12 -62)"/>`;
 
 const zhongqiu = {
-  play(st, o) { zhongqiuBefore(st, o, (pre) => zhongqiu.pomelo(st, o, pre)); },
+  play(st, o) {
+    o = withExtrasAny(['zqpomelo'], st, o); zhongqiuBefore(st, o, (pre) => zhongqiu.pomelo(st, o, pre)); },
   pomelo(st, o, pre = '') {
     const POM = [180, 320], TIGER = [282, 548], HEAD = [277, 463];
     let acc = 0, lastA = null, phase = 'peel';
@@ -502,7 +504,8 @@ const kite = `${hit(70, 90)}<path d="M0 -40 L30 0 L0 44 L-30 0Z" fill="#E0443E" 
 const coin = img(coinUrl, 30, 33); // 財神殿的金幣圖（原圖 183×200）
 
 const chongyang = {
-  play(st, o) { chongyangBefore(st, o, (pre) => chongyang.kite(st, o, pre), (t) => o.done(`${t}重陽敬老，今天記得問候家裡的長輩。`)); },
+  play(st, o) {
+    o = withExtrasAny(['cykite'], st, o); chongyangBefore(st, o, (pre) => chongyang.kite(st, o, pre), (t) => o.done(`${t}重陽敬老，今天記得問候家裡的長輩。`)); },
   kite(st, o, pre = '') {
     const HAND = [180, 600], N = 5;
     let kx = 180, ky = 470, tx = 180, pulling = false, got = 0, lastY = null, coins = [];

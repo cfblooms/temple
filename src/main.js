@@ -1747,6 +1747,11 @@ function showMap() {
   $('#btnMap').hidden = true; $('#routeBar').hidden = !routeDay(); paintRoute(); paintRite(); sfx.setAmbience('yard');
   const r = route(), next = ROUTE.find((x) => !r.done.includes(x.id));
   const fn = fahuiNews(state, dayKey()); document.querySelector('.area[data-area="fahui"]')?.classList.toggle('due', fn.due);
+  if (!$('#mapNews')) { // 今日動態：點了才玩，地圖逛起來有目的
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'mapNews'; b.className = 'chip map-news'; b.textContent = '今日動態';
+    b.addEventListener('click', () => { $('#sceneWrap').hidden = false; runMini('mapnews', { doneLabel: '回地圖' }, () => { $('#sceneWrap').hidden = true; }); });
+    $('#mapView').appendChild(b);
+  }
   if (!routeDay()) { say(fn.line || '點<b>紅色標籤</b>就能進去逛。初一、十五和節日有<b>全廟巡禮</b>。'); return; }
   say(!r.done.length ? '今天有<b>全廟巡禮</b>！很多廟的習慣是先在廟口<b>天公爐</b>敬天公，再拜正殿主神和其他神明，最後化金紙。照下面的路線走，走完有加碼。'
     : next ? `已拜 ${r.done.length} 站，下一站：<b>${next.name}</b>（${next.how}）。`

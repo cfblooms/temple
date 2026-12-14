@@ -1,6 +1,6 @@
 // 端午前半場：划龍舟（固定）→ 隨機一關：午時水 或 驅五毒 → 回 games-3 包粽子、立蛋、掛香包
 import { art, clamp, rand, pick, place } from './core.js';
-import { playItem, withExtras } from '../mini/index.js';
+import { playItem, withExtras, xr } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 
@@ -96,3 +96,7 @@ export function duanwuBefore(st, o, finish) {
     (which === 'water' ? water : wudu)(st, o, (t2) => finish(`${t1}${t2}`));
   });
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+boat = xr('dwboat', boat);
+wudu = xr('dwwudu', wudu);

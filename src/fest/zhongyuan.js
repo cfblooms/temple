@@ -3,7 +3,7 @@
 // 十五：擺普渡桌（可以擺供品店買的普渡供品）→ 把載著祖先名字的紙法船送進金爐
 // 素淨的畫面，不用紅燈籠。手勢規則：拿起來的東西浮在手指上方，做動作時鏡頭拉近。
 import { art, hasArt, sitArt, sitImg, clamp, rand, place } from './core.js';
-import { playItem, withExtras } from '../mini/index.js';
+import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 import { tabooQuiz } from './zhongyuan2.js';
@@ -81,6 +81,7 @@ const zhongyuan = {
   dayLabels: ['十四', '十五'],
   dayOf: (L) => clamp((L?.day || 14) - 13, 1, 2),
   play(st, o) {
+    o = withExtrasAny(['zyboat'], st, o);
     if ((o.day || 1) === 2) { if (Math.random() < .5) tabooQuiz(st, o, () => puduDay(st, o)); else puduDay(st, o); } else eveDay(st, o);
   },
 };

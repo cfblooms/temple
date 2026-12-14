@@ -1,4 +1,5 @@
 // 搶孤前半場：疊人梯（固定）→ 隨機一關：撒供品 或 搶旗拔河 → 回 games-4 爬孤棧
+import { xr } from '../mini/index.js';
 import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
 
 function nextPick(key, pool) {
@@ -92,3 +93,8 @@ export function qiangguBefore(st, o, finish) {
     (which === 'sprinkle' ? sprinkle : tug)(st, o, (t2) => finish(`${t1}${t2}`));
   });
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+ladder = xr('qgladder', ladder);
+sprinkle = xr('qgsprinkle', sprinkle);
+tug = xr('qgtug', tug);

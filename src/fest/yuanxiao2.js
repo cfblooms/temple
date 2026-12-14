@@ -1,4 +1,5 @@
 // 元宵前半場：隨機一關（偷挾菜 或 提燈籠遊街）→ 回 games-2 猜燈謎擂台、放天燈
+import { xr } from '../mini/index.js';
 import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
 import farmerFace from '../assets/chars/farmer-head.webp';
 import farmerBack from '../assets/chars/farmer-back.webp';
@@ -81,3 +82,6 @@ export function yuanxiaoBefore(st, o, finish) {
   const which = nextPick('fest-yuanxiao-extra', ['steal', 'stroll']);
   (which === 'steal' ? steal : stroll)(st, o, (t) => finish(t));
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+stroll = xr('yxstroll', stroll);

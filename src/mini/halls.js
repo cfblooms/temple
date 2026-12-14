@@ -341,8 +341,9 @@ export const fantaisui = {
   A(st, o, next) {
     const Y = lunarYear(), b = ((Y - 4) % 12 + 12) % 12; let rot = 0, last = null, locked = false, fin = false;
     const cx = 180, cy = 330, R = 118; const ang = (i) => i / 12 * Math.PI * 2 - Math.PI / 2;
-    const sectors = ZOD.map((z, i) => `<g transform="translate(${(R - 30) * Math.cos(ang(i))} ${(R - 30) * Math.sin(ang(i))})"><circle r="19" fill="${i === b ? '#F3C64A' : '#FFF3D6'}" stroke="#8A5A2B" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="22" font-weight="900" fill="#4A2A14">${z}</text></g>`).join('');
-    st.add(`<g id="wheel" transform="translate(${cx} ${cy})">${mi('zodiac-wheel', 2 * R, 2 * R, `<circle r="${R}" fill="#B8463A" stroke="#FFE29A" stroke-width="5"/><circle r="${R - 60}" fill="#7A2A20" stroke="#FFE29A" stroke-width="3"/>`)}${sectors}</g><path d="M${cx} ${cy - R - 24} l-12 -20 h24z" fill="#FFE29A" stroke="#3A1A08" stroke-width="2"/><g id="lns"></g>${lines('用手指在轉盤外面畫圈，把亮黃色的今年轉到上面', 180, 612)}`);
+    const ZK = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep', 'monkey', 'rooster', 'dog', 'pig'];
+    const sectors = ZOD.map((z, i) => `<g transform="translate(${(R - 34) * Math.cos(ang(i))} ${(R - 34) * Math.sin(ang(i))})">${i === b ? '<circle r="25" fill="#F3C64A" opacity=".85" stroke="#8A5A2B" stroke-width="2.5"/>' : ''}${miniUrl(`zodiac-${ZK[i]}`) ? mi(`zodiac-${ZK[i]}`, 40, 43) : `<circle r="19" fill="${i === b ? '#F3C64A' : '#FFF3D6'}" stroke="#8A5A2B" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="22" font-weight="900" fill="#4A2A14">${z}</text>`}</g>`).join('');
+    st.add(`<g id="wheel" transform="translate(${cx} ${cy})">${miniUrl('zodiac-wheel') ? `<g transform="rotate(15)">${mi('zodiac-wheel', 2 * R, 2 * R)}</g>` : `<circle r="${R}" fill="#B8463A" stroke="#FFE29A" stroke-width="5"/><circle r="${R - 60}" fill="#7A2A20" stroke="#FFE29A" stroke-width="3"/>`}${sectors}</g><path d="M${cx} ${cy - R - 24} l-12 -20 h24z" fill="#FFE29A" stroke="#3A1A08" stroke-width="2"/><g id="lns"></g>${lines('用手指在轉盤外面畫圈，把亮黃色的今年轉到上面', 180, 612)}`);
     say2(st, `今年是<b>${ZOD[b]}年</b>太歲。<b>手指在轉盤外圍畫圈</b>，把亮黃色那格轉到最上面的箭頭。`, 'temple');
     const wheel = st.$('#wheel');
     const off = st.touch({

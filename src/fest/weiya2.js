@@ -1,4 +1,5 @@
 // 尾牙後半場：摸彩抽大獎（固定）→ 轉圓桌雞頭 或 敬酒說好話（每次隨機一個，避開上一次）
+import { xr } from '../mini/index.js';
 import { art, clamp, rand, pick, place, artUrl, hasArt } from './core.js';
 import { backdrop } from './games-1.js';
 import { charById } from '../chars.js';
@@ -205,3 +206,7 @@ export function weiyaAfter(st, o, finish) {
     (which === 'table' ? spinTable : toast)(st, o, (t2) => { st.progress(7, 7); finish(`${t1}${t2}`); });
   });
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+spinTable = xr('wyspin', spinTable);
+toast = xr('wytoast', toast);

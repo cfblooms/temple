@@ -1,7 +1,7 @@
 // 第一批節慶小遊戲：冬至（搓湯圓、下鍋、拜神明祖先）、送神、除夕、春節（初一～初五）
 // 座標 360 × 645。道具有 Gemini 圖（src/assets/fest/<key>.webp）就用圖，沒有先用 SVG 手繪。
 import { art, hasArt, artUrl, sitImg, sitArt, clamp, rand, pick, place } from './core.js';
-import { playItem, withExtras } from '../mini/index.js';
+import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { songshenBefore } from './songshen2.js';
 import { dongzhiAfter } from './dongzhi2.js';
@@ -88,6 +88,7 @@ const censer = (lit) => `<g><path d="M-14 0h28l-4 14h-20z" fill="#B8892E" stroke
 
 const dongzhi = {
   play(st, o) {
+    o = withExtrasAny(['dzrub'], st, o);
     const N = 6, BOARD = [180, 318], PAD = [180, 452], SIEVE = [272, 566], POT = [180, 440];
     const SV2 = [278, 572]; // 下鍋那一步竹篩的位置（在最上層，不被爐子擋住）
     const WY = hasArt('dz-pot') ? -54 : -20; // 鍋裡水面的高度（對齊 dz-pot 圖裡的水）
@@ -439,7 +440,8 @@ const duster = () => {
 };
 
 const songshen = {
-  play(st, o) { songshenBefore(st, o, (pre) => songshen.main(st, o, pre)); },
+  play(st, o) {
+    o = withExtrasAny(['sszao'], st, o); songshenBefore(st, o, (pre) => songshen.main(st, o, pre)); },
   main(st, o, pre = '') {
     const ZJ_DY = hasArt('ss-zaojun') ? -14 : 4; // Gemini 灶君圖的嘴巴比畫面中心高一點
     const PRINT = [180, 200], MOUTH = [180, 200 + ZJ_DY], JAR = [72, 430], JAR_MOUTH = [72, 378];
@@ -604,6 +606,7 @@ function redPaper(w, h, key) {
 
 const chuxi = {
   play(st, o) {
+    o = withExtrasAny(['cxcouplet', 'cxhotpot', 'cxveg'], st, o);
     const SLOT = {
       up: { at: [298, 350], w: 36, h: 236, name: '上聯' },   // 面對大門的右手邊
       down: { at: [62, 350], w: 36, h: 236, name: '下聯' },

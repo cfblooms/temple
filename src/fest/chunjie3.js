@@ -327,7 +327,7 @@ function wedding(st, o, c) {
 
 export function day3(st, o, sleepIn) {
   const pool = pickX('d3', [['invites', invites], ['lights', lightsRound]]);
-  chain(st, o, [...pool.map((x) => x[1]), ...(import.meta.env.DEV && window.__cjForce?.skip ? [] : [legacy(sleepIn)]), wedding], () => {
+  chain(st, o, [...pool.map((x) => x[1]), ...(import.meta.env.DEV && window.__cjForce?.skip ? [] : [Object.assign(legacy(sleepIn), { xid: 'cjquilt' })]), wedding], () => {
     const w = o.weddingWakes;
     o.done(`${o.legacyMsg ? o.legacyMsg.replace(/晚安。.*$/, '') : ''}夜裡真的有老鼠娶親，${w ? `雖然吵醒虎爺 ${w} 次，` : '虎爺睡得很熟，'}大家都平安。晚安。初三在家好好休息，把過年的元氣補回來。`);
   });
@@ -506,3 +506,6 @@ export function day5(st, o, sweep, light, coins, shutter) {
     st.later(50, () => st.buttons([{ label: '去財神殿迎財神', primary: true, on: () => o.goHall('cai') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
   });
 }
+
+// 加碼玩法標記（mini/morefest.js）
+Object.assign(bowls, { xid: 'cjbowls' }); Object.assign(hideSeek, { xid: 'cjhide' }); Object.assign(traffic, { xid: 'cjtraffic' }); Object.assign(invites, { xid: 'cjinvite' }); Object.assign(lightsRound, { xid: 'cjlights' }); Object.assign(trash, { xid: 'cjtrash' }); Object.assign(lion, { xid: 'cjlion' });

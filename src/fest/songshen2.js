@@ -1,6 +1,6 @@
 // 送神前半場：灶君的糗事泡泡（固定）→ 隨機一關：一分鐘大掃除 或 備甲馬 → 回 games-1 麥芽糖封口、擦神桌
 import { art, clamp, rand, pick, place } from './core.js';
-import { playItem, withExtras } from '../mini/index.js';
+import { playItem, withExtras, xr } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 
@@ -44,3 +44,6 @@ export function songshenBefore(st, o, finish) {
     (which === 'sweep' ? sweep : jiama)(st, o, (t2) => finish(`${t1}${t2}`));
   });
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+bubbles = xr('ssbubbles', bubbles);
