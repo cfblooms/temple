@@ -1,5 +1,5 @@
 // 尾牙後半場：摸彩抽大獎（固定）→ 轉圓桌雞頭 或 敬酒說好話（每次隨機一個，避開上一次）
-import { art, clamp, rand, pick, place, artUrl } from './core.js';
+import { art, clamp, rand, pick, place, artUrl, hasArt } from './core.js';
 import { backdrop } from './games-1.js';
 import { charById } from '../chars.js';
 import bzBgUrl from '../assets/bz/bg.webp';
@@ -111,11 +111,16 @@ function mocai(st, o, next) {
 /* ---------- B：轉圓桌，雞頭對到誰誰就敬酒 ---------- */
 // 用辦桌的帳篷背景、紅圓桌（玻璃轉盤）和真的菜：白斬雞、清蒸魚、水果在轉盤上繞圈，雞停在誰面前誰先敬酒。
 // 四個人是角色的正面大頭（坐在桌子後面，下巴以下被桌面擋住），跟辦桌同一套對齊方式。
-const TC = [180, 390], TR = [90, 14]; // 玻璃轉盤中心、半徑（量自 bz/table.webp，桌子放在 x10 y372 寬 340）
-const RIM = (x) => 372 + 14 * ((x - 180) / 140) ** 2; // 桌面後緣
+// 玻璃轉盤中心、半徑。有 wy-spin-table.webp（Gemini 圓桌）就用它的量法：桌寬 340 時轉盤 rx 105、中心對在 (180,390)
+const NEW_TABLE = hasArt('wy-spin-table');
+const TABLE = NEW_TABLE ? [10.3, 356, 340, 228.6] : [10, 372, 340, 178.5];
+const TC = [180, 390], TR = NEW_TABLE ? [104, 24] : [90, 14];
+// 桌面後緣（量自圖：舊 bz/table.webp 是拋物線；新圓桌桌面是 rx160 ry43 的橢圓）
+const RIM = NEW_TABLE ? (x) => 400 - 43 * Math.sqrt(Math.max(0, 1 - ((x - 180) / 160) ** 2)) : (x) => 372 + 14 * ((x - 180) / 140) ** 2;
 // 座位：θ 是轉盤上「對著他」的角度（上方＝桌子後面）
 const SEAT4 = [['同事', 'engineer', -165], ['老闆', 'boss', -115], ['阿嬤', 'ama', -65], ['主管', 'finance', -15]];
-const SPIN_DISH = [['chicken', 0.586, chickenUrl, 74], ['fish', 0.497, U('wy-spin-fish', fishUrl), 66], ['fruit', 0.567, U('wy-spin-fruit', fruitUrl), 62]];
+// [菜, 高/寬, 圖, 寬]：有 wy-spin-* 圖就用新圖的比例
+const SPIN_DISH = [['chicken', hasArt('wy-spin-chicken') ? 0.703 : 0.586, chickenUrl, 74], ['fish', hasArt('wy-spin-fish') ? 0.463 : 0.497, U('wy-spin-fish', fishUrl), 70], ['fruit', hasArt('wy-spin-fruit') ? 0.722 : 0.567, U('wy-spin-fruit', fruitUrl), 62]];
 function spinTable(st, o, next) {
   const quips = { 老闆: '我敬大家，明年加薪！', 阿嬤: '多吃點，吃飽才有力氣！', 主管: '明年專案都靠你囉。', 同事: '一起加班…不，一起發財！' };
   const HW = 84, HH = HW * 620 / 520, EYE = 28 - HH * 340 / 620;
@@ -130,8 +135,8 @@ function spinTable(st, o, next) {
   const dish = ([id, ar, url, w]) => { const h = w * ar; return `<g id="wyD-${id}"><ellipse cy="3" rx="${w * .42}" ry="4.5" fill="#2A0E06" opacity=".28"/><image href="${url}" x="${-w / 2}" y="${(6 - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}"/></g>`; };
   st.set(`<image href="${U('wy-spin-bg', bzBgUrl)}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
     ${seats.map((s, i) => [s, i]).sort((a, b) => Math.abs(a[0].x - 180) < Math.abs(b[0].x - 180) ? 1 : -1).map(([s, i]) => head(s, i)).join('')}
-    <ellipse cx="180" cy="548" rx="165" ry="12" fill="#2A0E06" opacity=".3"/>
-    <image href="${U('wy-spin-table', bzTableUrl)}" x="10" y="372" width="340" height="178.5"/>
+    <ellipse cx="180" cy="${TABLE[1] + TABLE[3] - 5}" rx="${TABLE[2] * .48}" ry="12" fill="#2A0E06" opacity=".3"/>
+    <image href="${U('wy-spin-table', bzTableUrl)}" x="${TABLE[0]}" y="${TABLE[1]}" width="${TABLE[2]}" height="${TABLE[3]}"/>
     <g id="wyDishes">${SPIN_DISH.map(dish).join('')}</g>
     <text id="tip" x="180" y="566" text-anchor="middle" class="fest-tip">在圓桌上畫圈，把轉盤轉起來</text>`);
   st.say('傳統圓桌的<b>雞頭</b>對到誰，誰就要先敬酒。<b>在桌上畫圈</b>轉轉盤，看白斬雞停在誰面前！', 'temple');

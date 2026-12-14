@@ -29,8 +29,9 @@ function bubble(x, y, lines, { w = 0, tone = '' } = {}) {
 
 // 火鍋：紅銅鍋身＋黃銅鍋緣＋紅湯（有油光、泡泡、蔥花枸杞）＋底下小爐火。P 是湯面中心，SRX/SRY 是湯面大小。
 // 有 cx-hotpot.webp 就換成圖（圖裡湯面中心在寬 50%、高 POT_IMG.cy 的位置），料、泡泡、蒸氣、湯杓還是程式畫在上面。
-const POT_IMG = { w: 270, h: 180, cy: .40 };
-const LADLE_IMG = { w: 120, h: 120, ax: .26, ay: .82 };
+// 量自 cx-hotpot.webp（湯面 rx 622px → 92）與 cx-ladle.webp（杓口 rx 325px → 25）
+const POT_IMG = { w: 237.5, h: 192, cy: .313 };
+const LADLE_IMG = { w: 113, h: 127.7, ax: .236, ay: .805 };
 function potSvg([cx, cy], SRX, SRY) {
   const img = artUrl('cx-hotpot');
   const RO = [SRX + 18, SRY + 10], RI = [SRX + 5, SRY + 3], RY0 = -2; // 鍋緣外圈、內圈
