@@ -23,6 +23,7 @@ const WHO_ALL = [
   ['阿公', 'agong', ['cj-guest-agong'], '給我來一碗', 8],
   ['媽媽', 'mama', ['cj-guest-mama'], '我想吃', 7],
   ['爸爸', 'dad', ['cj-guest-dad'], '趕快幫我拿', 5],
+  ['姊姊', 'shades', ['dz-cust-shades-wait'], '我要拍照打卡！', 7], // 墨鏡女孩
 ];
 const MOOD = ['wait', 'happy', 'pout'];
 function diandang(st, o, next) {
@@ -37,7 +38,8 @@ function diandang(st, o, next) {
     const [who, cid, pics, pre, pat] = WHO[i], combo = i === 2;
     const want = shuffle(grid).slice(0, combo ? 2 : 1), got = [];
     const cells = shuffle(grid);
-    const pic = (k) => (hasArt(`dz-cust-${cid}-${MOOD[k]}`) ? art(`dz-cust-${cid}-${MOOD[k]}`, H * .62, H, '') : art(pics[Math.min(k, pics.length - 1)], H * .62, H, ''));
+    // 某個表情還沒生：同一人有 wait 就先用 wait（衣服才不會突然換掉），再沒有才用舊站姿
+    const pic = (k) => { const key = [`dz-cust-${cid}-${MOOD[k]}`, `dz-cust-${cid}-wait`].find(hasArt) || pics[Math.min(k, pics.length - 1)]; return art(key, H * .62, H, ''); };
     st.set(`${room()}
       <clipPath id="dzCustClip"><rect x="-40" y="0" width="440" height="${TABLE}"/></clipPath>
       <g clip-path="url(#dzCustClip)"><g id="cust" transform="translate(${CX + 260} ${FEET})"><g id="custImg" transform="translate(0 ${-H / 2})">${pic(0)}</g></g></g>
