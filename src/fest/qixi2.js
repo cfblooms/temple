@@ -1,5 +1,7 @@
 // 七夕前半場：做十六歲鑽七娘媽亭（固定）→ 有時再丟胭脂上屋頂 → 回 games-3 鵲橋＋穿針
 import { art, clamp, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 
 function nextBool(key) {
@@ -13,37 +15,7 @@ const tip = (t) => `<text id="tip" x="180" y="616" text-anchor="middle" class="f
 const TING = `<g transform="translate(180 360)">${art('qx-ting', 300, 267, '<rect x="-120" y="-100" width="240" height="200" fill="#D8483A"/><rect x="-30" y="0" width="60" height="100" fill="#14143A"/>')}</g>`;
 
 /* ---------- A：做十六歲（固定）：從亭子鑽過去三次 ---------- */
-function zuoshiliu(st, o, next) {
-  const Y = 470, LEFT = 40, RIGHT = 320; let side = 0, passes = 0, busy = false, pos = [LEFT, Y];
-  st.progress(0, 7);
-  const kneel = o.me?.kneel || o.me?.face;
-  st.set(`${room()}
-    ${TING}
-    <ellipse id="goal" cx="${RIGHT}" cy="${Y - 4}" rx="30" ry="12" fill="#FFE29A" fill-opacity=".25" stroke="#FFE29A" stroke-width="2.5" stroke-dasharray="6 4"/>
-    <ellipse cx="${LEFT}" cy="${Y - 4}" rx="30" ry="12" fill="none" stroke="#FFF" stroke-width="1.5" stroke-dasharray="6 4" opacity=".6"/>
-    <path d="M${LEFT + 36} ${Y + 14} H${RIGHT - 36}" stroke="#FFE29A" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round" opacity=".8"/><path id="arr" d="M${RIGHT - 42} ${Y + 6} l12 8 l-12 8" fill="none" stroke="#FFE29A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <g id="me" transform="translate(${LEFT} ${Y})"><ellipse cy="-1" rx="30" ry="7" fill="#000" opacity=".3"/>${kneel ? `<image href="${kneel}" x="-48" y="-118" width="96" height="118" preserveAspectRatio="xMidYMax meet"/>` : '<circle cy="-52" r="34" fill="#FFE0B8"/>'}</g>
-    <text id="gl" x="${RIGHT}" y="${Y + 34}" text-anchor="middle" class="fest-tip" fill="#FFE29A">拖到這裡</text><text id="sl" x="${LEFT}" y="${Y + 34}" text-anchor="middle" class="fest-tip">小人在這</text>
-    <text id="cnt" x="180" y="205" text-anchor="middle" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="4" paint-order="stroke">鑽 0 / 3 次</text>
-    <text id="tip" x="180" y="566" text-anchor="middle" class="fest-tip">用手指按住小人，慢慢拖到右邊的黃圈圈</text><text id="tip2" x="180" y="586" text-anchor="middle" class="fest-tip">一趟算鑽一次，來回共 3 次</text>`);
-  st.say('七夕是<b>七娘媽生</b>，也是台灣南部的「<b>做十六歲</b>」：十六歲的孩子要<b>鑽過七娘媽亭三次</b>，感謝七娘媽保佑長大，從此就是大人了。按住小人，穿過亭子。', 'temple');
-  const me = st.$('#me');
-  const moveGoal = () => { const gx = side ? LEFT : RIGHT, other = side ? RIGHT : LEFT; st.$('#goal').setAttribute('cx', gx); st.$('#gl').setAttribute('x', gx); st.$('#sl').setAttribute('x', other); st.$('#arr').setAttribute('transform', side ? `translate(${LEFT + RIGHT} 0) scale(-1 1)` : ''); st.$('#tip2').textContent = ''; st.$('#tip').textContent = side ? '很好！再按住小人，拖回左邊的黃圈圈' : '最後一次！再拖回右邊的黃圈圈'; };
-  const setCnt = () => { st.$('#cnt').textContent = `鑽 ${passes} / 3 次`; const gx = side ? LEFT : RIGHT; };
-  const arrived = () => {
-    passes++; setCnt(); st.progress(passes, 7); st.sfx.chime?.(); st.burst('star', side ? RIGHT : LEFT, Y - 40, 10);
-    st.floatText(['鑽過一次！', '第二次！', '第三次！'][passes - 1], 180, 250, '#FFE29A'); side = 1 - side; moveGoal();
-    if (passes >= 3) { st.buttons([]); st.later(900, () => { st.burst('star', 180, 280, 30); st.floatText('長大了！', 180, 240, '#FFE29A'); st.say('三次都鑽完了！七娘媽保佑你平安長大，十六歲成年禮完成。', 'god'); st.later(1700, () => next('鑽過七娘媽亭三次，做完十六歲成年禮，七娘媽保佑你平安長大。')); }); }
-    else st.say(passes === 1 ? '再鑽回來！' : '最後一次，鑽回去！', 'temple');
-  };
-  st.hold(me, {
-    onStart() { if (busy) return; },
-    onMove(x) { if (busy || passes >= 3) return; const nx = clamp(x, LEFT, RIGHT); pos = [nx, Y]; place(me, nx, Y, 1, 0); },
-    onUp() { if (passes >= 3) return; const goal = side ? LEFT : RIGHT, start = side ? RIGHT : LEFT; if (Math.abs(pos[0] - goal) < 28) { place(me, goal, Y); arrived(); } else { st.tween(300, (k, e) => place(me, pos[0] + (start - pos[0]) * e, Y)); } },
-  });
-  const auto = () => { if (busy || passes >= 3) return; busy = true; const from = side ? RIGHT : LEFT, to = side ? LEFT : RIGHT; st.tween(1100, (k, e) => place(me, from + (to - from) * e, Y - Math.sin(k * Math.PI * 6) * 3), () => { busy = false; pos = [to, Y]; arrived(); if (passes < 3) st.later(300, auto); }); };
-  st.buttons([{ label: '幫我鑽', on: auto }]);
-}
+function zuoshiliu(st, o, next) { playItem('zuoshiliu', st, o, next); }
 
 /* ---------- C：丟胭脂上屋頂（有時才出現）：向上甩，丟上屋頂讓織女的光落下來 ---------- */
 function yanzhi(st, o, next) {

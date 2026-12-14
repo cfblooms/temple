@@ -1,6 +1,7 @@
 // 月老閣：求紅線（連三聖筊）、綁紅線、寫愛心木牌、獻喜糖、清醒戀愛籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 y 前綴，避免跟其他殿的 SVG 撞名。
 import bgUrl from './assets/yue/yue-bg.webp';
+import { runMini } from './mini/index.js';
 import festUrl from './assets/yue/yue-festival.webp';
 import candyUrl from './assets/yue/candy.webp';
 import spoolUrl from './assets/yue/spool.webp';
@@ -265,9 +266,12 @@ export function initYuelao(api) {
     btn.addEventListener('click', () => {
       const text = ta.value.trim().replace(/\s+/g, ' ');
       if (!text) { ta.focus(); return; }
-      closeSheet(); hang({ text, date: dayKey() });
-      const n = yue.plaques.length;
-      say(`木牌掛好了：「${esc(text)}」。紅柱上已經有 ${n} 塊${n >= MAX_PLQ ? '，掛滿了！' : ''}。點一下柱子上的木牌，可以再看一次。`, 'god');
+      closeSheet();
+      runMini('plaque', { text, doneLabel: '掛好了' }, () => {
+        hang({ text, date: dayKey() });
+        const n = yue.plaques.length;
+        say(`木牌掛好了：「${esc(text)}」。紅柱上已經有 ${n} 塊${n >= MAX_PLQ ? '，掛滿了！' : ''}。點一下柱子上的木牌，可以再看一次。`, 'god');
+      });
     });
   }
   function hang(p) {
@@ -342,6 +346,9 @@ export function initYuelao(api) {
   paintCandy();
   function offerCandy() {
     if (yue.candyDay === dayKey()) { say('今天的喜糖已經擺在供桌上了，月老正偷偷嘗一顆。'); return; }
+    runMini('yuecandy', { doneLabel: '擺上供桌' }, offerCandyDone);
+  }
+  function offerCandyDone() {
     yue.candyDay = dayKey(); save(); paintCandy();
     candy.classList.remove('pop'); void candy.getBoundingClientRect(); candy.classList.add('pop');
     sfx.pop(); setTimeout(() => sfx.chime(), 300);

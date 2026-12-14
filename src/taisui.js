@@ -1,6 +1,7 @@
 // 太歲殿：安太歲（選生肖、寫名字到太歲符上，拿進光明燈櫃點亮一整年；臘月謝太歲）；查今年誰犯太歲；太歲籤。
 // 場景座標 360 × 645；SVG 裡的 id 都加 v 前綴。
 import bgUrl from './assets/ts/ts-bg.webp';
+import { runMini } from './mini/index.js';
 import festUrl from './assets/ts/ts-festival.webp';
 import talUrl from './assets/ts/talisman.webp';
 import offUrl from './assets/ts/lamp-off.webp';
@@ -186,7 +187,7 @@ export function initTaisui(api) {
   const oilPot = makePourer({
     cam, svg, el: S('vOilPot'), tilt: S('vOilTilt'), shadow: S('vOilShadow'), target: S('vOilTarget'), sfx, emit,
     rest: OIL_REST, pourAt: OIL_POUR, spout: OIL_SPOUT, angle: -32, drop: { color: '#F2B33A' },
-    isDone: () => !lit() || oiled(), onDone: addOil,
+    isDone: () => !lit() || oiled(), onDone: addOil, intercept: () => runMini('tsoil', { doneLabel: '添好了' }, addOil),
     onTap: () => (!lit() ? openAn() : oiled() ? say(`今天已經添過油了，燈亮得很穩。${ts.oilStreak ? `連續 ${ts.oilStreak} 天。` : ''}`) : say('按住左下角的<b>油壺</b>，拿到右邊光明燈櫃中間你的那盞燈上面，就會自己添油。', 'god')),
   });
   oilPot.place();
@@ -258,6 +259,9 @@ export function initTaisui(api) {
 
   /* ----- 查今年犯太歲 ----- */
   function openWho() {
+    runMini('fantaisui', { doneLabel: '看全部生肖' }, openWho2);
+  }
+  function openWho2() {
     const y = Y(), list = ZOD.map((z, i) => [z, clash(i, y)]).filter(([, c]) => c.length);
     openSheet(`${yearName()}犯太歲的生肖`, `
       <ul class="ts-list">${list.map(([z, c]) => `<li><b>屬${z}</b>${c.join('、')}</li>`).join('')}</ul>

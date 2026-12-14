@@ -6,6 +6,8 @@
 //  初四：A 天庭入境櫃台 → 隨機 1～2 關（燈籠／猜供品／追垃圾車／冰箱塞剩菜）→ 灶君成績單
 //  初五：掃窮氣／收假症候群（隨機）→ 點鞭炮 → 接金幣 → 推鐵捲門＋A 開市第一位客人 → 舞獅採青（隨機）
 import { hasArt, artUrl, art, clamp, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { bg, T, pill, setPill, bubble, env, chain } from './chunjie2.js';
 import mazuUrl from '../assets/gods/mazu.webp';
 import caishenUrl from '../assets/gods/caishen.webp';
@@ -391,6 +393,7 @@ function fridge(st, o, c) {
   const names = shuffle(DISH), cols = ['#E8B05A', '#E07A5A', '#8AB86A', '#6AA8D8', '#C89AD8', '#E8D05A'];
   const pcs = []; for (let r = 0; r < ROWS; r++) pick(parts).forEach((w) => pcs.push({ w })); // 保證塞得下：每一排的和 ≤ 4
   shuffle(pcs).forEach((p, i) => { p.n = names[i % names.length]; p.col = cols[i % cols.length]; p.cell = null; p.tx = 0; p.ty = 0; });
+  const nag = pick(pcs); let nagged = 0; // 媽媽指定：這盤不要放最下面
   const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
   { let cx = 16, cy = 450; pcs.forEach((p) => { const pw = p.w * CW; if (cx + pw > 348) { cx = 16; cy += 56; } p.tx = cx + pw / 2; p.ty = cy; cx += pw + 8; }); }
   st.set(`${bg('chunjie-home')}${pill('fp', 180, 134, 250, `塞好 0 / ${pcs.length}`)}
@@ -398,7 +401,7 @@ function fridge(st, o, c) {
     ${[...Array(ROWS)].map((_, r) => `<rect x="${FX}" y="${FY + r * CH + CH - 6}" width="${COLS * CW}" height="6" fill="#AAB8C4"/>`).join('')}`}
     ${pcs.map((p, i) => `<g id="pc${i}"><rect x="${-p.w * CW / 2 + 3}" y="${-CH / 2 + 8}" width="${p.w * CW - 6}" height="${CH - 18}" rx="9" fill="${p.col}" stroke="#4A2A10" stroke-width="2.5"/>${T(0, 6, p.n, 14, '#3A1A08', 'none')}</g>`).join('')}`);
   pcs.forEach((p, i) => place(st.$('#pc' + i), p.tx, p.ty));
-  st.say('除夕剩一堆菜，<b>冰箱塞不下</b>！把剩菜一盤一盤<b>拖進冰箱</b>，關上門。（每一格只能放一盤）', 'temple');
+  st.say(`除夕剩一堆菜，<b>冰箱塞不下</b>！把剩菜一盤一盤<b>拖進冰箱</b>，關上門。媽媽喊：「那盤<b>${nag.n}</b>不要放最下面！」`, 'temple');
   let cur = null;
   const free = (r, c0, w, self) => c0 >= 0 && c0 + w <= COLS && r >= 0 && r < ROWS && [...Array(w)].every((_, k) => !grid[r][c0 + k] || grid[r][c0 + k] === self);
   const cnt = () => pcs.filter((p) => p.cell).length;
@@ -409,8 +412,8 @@ function fridge(st, o, c) {
     up: (p) => {
       if (!cur) return; const { q, i } = cur; cur = null;
       const x = p.x, y = p.y - st.lift() * .6, c0 = Math.round((x - FX) / CW - q.w / 2), r = Math.floor((y - FY) / CH);
-      if (free(r, c0, q.w, q)) { for (let k = 0; k < q.w; k++) grid[r][c0 + k] = q; q.cell = [r, c0]; place(st.$('#pc' + i), FX + (c0 + q.w / 2) * CW, FY + r * CH + CH / 2); st.sfx.pop(); setPill(st, 'fp', `塞好 ${cnt()} / ${pcs.length}`); st.progress(cnt(), pcs.length);
-        if (cnt() === pcs.length) { st.buttons([]); st.sfx.chime(); st.floatText('關上冰箱門！', 180, 380, '#FFE08A'); st.burst('star', 180, 300, 14); st.later(1500, c.go); } }
+      if (free(r, c0, q.w, q)) { if (q === nag && r === ROWS - 1) { nagged++; st.floatText('媽媽：不是說不要放最下面！', 180, 120, '#FFB0A0'); } for (let k = 0; k < q.w; k++) grid[r][c0 + k] = q; q.cell = [r, c0]; place(st.$('#pc' + i), FX + (c0 + q.w / 2) * CW, FY + r * CH + CH / 2); st.sfx.pop(); setPill(st, 'fp', `塞好 ${cnt()} / ${pcs.length}`); st.progress(cnt(), pcs.length);
+        if (cnt() === pcs.length) { st.buttons([]); st.sfx.chime(); st.floatText(nagged ? '關上冰箱門（被唸了）' : '關上冰箱門！', 180, 380, '#FFE08A'); st.burst('star', 180, 300, 14); st.later(1500, () => playItem('fridge', st, o, () => c.go())); } }
       else { place(st.$('#pc' + i), q.tx, q.ty); if (y < FY + ROWS * CH + 10) { st.sfx.knock(); st.floatText('放不下，換個位置', x, y - 20, '#FFB0A0'); } }
     },
   });

@@ -1,6 +1,7 @@
 // 三太子殿：轉風火輪集「衝勁」；獻零食（養樂多、糖果罐、奶嘴）；太子籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 s 前綴，避免跟其他殿的 SVG 撞名。
 import bgUrl from './assets/san/san-bg.webp';
+import { runMini } from './mini/index.js';
 import festUrl from './assets/san/san-festival.webp';
 import wheelUrl from './assets/san/wheel.webp';
 import yogurtUrl from './assets/san/yogurt.webp';
@@ -234,7 +235,7 @@ export function initSantaizi(api) {
     const body = openSheet('獻零食給三太子', `
       <p>三太子是小孩子神，最愛甜甜的零食。每樣一天可以獻一次。</p>
       <div class="san-snacks">${Object.entries(SNACKS).map(([k, o]) => `<button type="button" class="san-snack${san.snack[k] === dayKey() ? ' done' : ''}" data-snack="${k}"><img src="${o.img}" alt=""><span>${o.name}${san.snack[k] === dayKey() ? '・已獻' : ''}</span></button>`).join('')}</div>`);
-    body.addEventListener('click', (e) => { const b = e.target.closest('[data-snack]'); if (b) { closeSheet(); setTimeout(() => offer(b.dataset.snack), 200); } });
+    body.addEventListener('click', (e) => { const b = e.target.closest('[data-snack]'); if (b) { closeSheet(); if (san.snack[b.dataset.snack] === dayKey()) { setTimeout(() => offer(b.dataset.snack), 200); return; } runMini('sansnack', { doneLabel: '獻給三太子' }, () => offer(b.dataset.snack)); } });
   }
 
   /* ----- 太子籤 ----- */

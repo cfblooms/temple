@@ -1,6 +1,8 @@
 // 第一批節慶小遊戲：冬至（搓湯圓、下鍋、拜神明祖先）、送神、除夕、春節（初一～初五）
 // 座標 360 × 645。道具有 Gemini 圖（src/assets/fest/<key>.webp）就用圖，沒有先用 SVG 手繪。
 import { art, hasArt, artUrl, sitImg, sitArt, clamp, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { songshenBefore } from './songshen2.js';
 import { dongzhiAfter } from './dongzhi2.js';
 import { weilu } from './weilu.js';
@@ -880,6 +882,7 @@ const chunjie = {
 
 // 初一：開廟門搶頭香
 function touxiang(st, o) {
+  o = withExtras('touxiang', st, o); // 插完香再加碼玩子時鐘聲或跟對手搶
   const BURNER = [180, 360], MOUTH = [180, 336], REST = [292, 525];
   let phase = 'wait', opened = 0, pos = [...REST], autoGo = false;
   st.set(`${backdrop('chunjie', { wall: ['#F2C9A0', '#D8986A'], table: 430, tableColor: ['#B8302A', '#8A2420'] })}
@@ -921,7 +924,7 @@ function touxiang(st, o) {
       st.tween(500, (k, e) => { st.$('#doorL').setAttribute('transform', `translate(${-e * 180} 0)`); st.$('#doorR').setAttribute('transform', `translate(${e * 180} 0)`); });
       stk.style.display = ''; place(stk, ...REST); phase = 'go'; opened = performance.now();
       runRivals();
-      st.say('廟門開了！大家都衝進來了，<b>按住香</b>，快插進香爐！', 'temple');
+      st.say('廟門開了！人潮把你<b>左右擠來擠去</b>，<b>按住香</b>對準香爐，快插進去！', 'temple');
       st.buttons([{ label: '幫我插', on: () => { if (phase !== 'go' || autoGo) return; autoGo = true; flyTo(st, stk, pos, [MOUTH[0], MOUTH[1] + 6], 1700); st.later(1700, plant); } }]);
     });
   };
@@ -929,7 +932,7 @@ function touxiang(st, o) {
   st.hold(stk, {
     magnet: () => (phase === 'go' ? [...MOUTH, 50] : null),
     onStart() { if (phase === 'go') st.zoom(200, 420, 260, 250); },
-    onMove(x, y) { if (phase !== 'go') return; pos = [x, y]; place(stk, x, y, 1, -6); if (Math.random() < .2) st.emit('smoke', x, y - 74, { vy: -24, vx: rand(-5, 5), life: 1.2, s0: .3, s1: 1, fade: true }); },
+    onMove(x, y) { if (phase !== 'go') return; x += Math.sin(performance.now() / 230) * 9; pos = [x, y]; place(stk, x, y, 1, -6); if (Math.random() < .2) st.emit('smoke', x, y - 74, { vy: -24, vx: rand(-5, 5), life: 1.2, s0: .3, s1: 1, fade: true }); },
     onUp() { if (phase !== 'go') return; if (D(pos, MOUTH) < 34) plant(); else { flyTo(st, stk, pos, REST, 260); st.reset(300); } },
   });
   function plant() {
@@ -1175,8 +1178,11 @@ function kaigong(st, o, next) {
   // 手指停著不動也要能點著
   const keep = () => { if (phase !== 'light') return; if (D(pos, FUSE) < 14 && st.$('#flame').style.display === '') { heat += .05; if (heat > .6) fire(); } st.later(50, keep); };
   keep();
+  let dud = Math.random() < .2;
   function fire() {
-    if (phase !== 'light') return; phase = 'pop'; st.buttons([]);
+    if (phase !== 'light') return;
+    if (dud) { dud = false; heat = 0; st.sfx.pop(); st.floatText('啞炮！再點一次', 180, 300, '#FFB0A0'); st.say('引信沒點著，是<b>啞炮</b>！再靠近點一次。', 'temple'); return; }
+    phase = 'pop'; st.buttons([]);
     st.$('#flame').style.display = 'none'; flyTo(st, lt, pos, REST, 300); st.$('#fuseRing').setAttribute('opacity', '0');
     st.reset(); prog(1, 2);
     const bang = () => {
@@ -1195,7 +1201,7 @@ function kaigong(st, o, next) {
   }
   function done() {
     st.world.setAttribute('transform', '');
-    if (next) { st.sfx.chime(); st.floatText('點著了！', 180, 300, '#FFE08A'); st.later(1200, next); return; }
+    if (next) { st.sfx.chime(); st.floatText('點著了！', 180, 300, '#FFE08A'); st.later(1200, () => playItem('bianpao', st, o, () => next())); return; }
     st.progress(2, 2); st.sfx.chime();
     st.floatText('開工大吉', 180, 300, '#FFE08A');
     o.done('劈哩啪啦！開工大吉，財神爺聽到鞭炮聲就會來。要不要順便去財神殿拜一下？');

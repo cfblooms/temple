@@ -1,5 +1,7 @@
 // 第二批節慶小遊戲：天公生、元宵、清明
 import { art, hasArt, sitArt, clamp, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 import { pickRiddles } from './riddles.js';
 import { tgTower, tgExtra } from './tiangong2.js';
@@ -53,6 +55,8 @@ const tiangong = {
       ${items.map((it) => `<g id="tg-${it.id}" class="fest-hit"><circle cy="-20" r="26" fill="#000" opacity="0"/>${it.top ? sitArt('tg-' + it.id, 40, 34, it.draw) : it.id === 'gui' ? `<g transform="scale(1.14 .64)">${sitArt('tg-gui', 56, 44, it.draw, .44)}</g>` : sitArt('tg-' + it.id, 56, 44, it.draw)}</g>`).join('')}
       <g id="cane0" class="fest-hit" filter="url(#fToy)" style="display:none"><rect x="-30" y="-115" width="60" height="230" fill="#000" opacity="0"/>${art('tg-cane', 70, 230, cane)}</g><g id="cane1" class="fest-hit" filter="url(#fToy)" style="display:none"><rect x="-30" y="-115" width="60" height="230" fill="#000" opacity="0"/>${art('tg-cane', 70, 230, cane)}</g>`);
     items.forEach((it, i) => place(st.$('#tg-' + it.id), ...REST[i]));
+    // 家人輪流遞東西：一樣一樣遞過來，越遞越快
+    items.forEach((it, i) => { const el = st.$('#tg-' + it.id); el.style.display = 'none'; st.later(300 + i * Math.max(500, 1200 - i * 90), () => { if (doneIds.has(it.id)) return; el.style.display = ''; st.sfx.pop(); st.floatText(`${['阿嬤', '爸爸', '小姪子', '媽媽'][i % 4]}遞來${it.name}`, REST[i][0], REST[i][1] - 40, '#FFF4D0'); }); });
     st.progress(0, NALL);
     st.say(`${towerTxt}天公<b>吃素</b>：麵線、香菇、金針、木耳和<b>麻荖</b>也擺上面的<b>頂桌</b>；全雞和紅龜粿是請從神吃的，擺<b>下桌</b>。<b>順序隨你</b>，放哪個空位都可以。`, 'temple');
     const step = () => st.progress(placed + canes, NALL);
@@ -105,7 +109,8 @@ const tiangong = {
     let fin = false;
     function finish() {
       if (fin) return; fin = true; st.buttons([]); st.reset(0);
-      tgExtra(st, o, (extraTxt) => {
+      playItem('dingzhuo', st, o, (t0) => tgExtra(st, o, (extraTxt0) => {
+        const extraTxt = `${t0}${extraTxt0}`;
         st.sfx.bowl();
         const rain = (n) => { if (n <= 0) return; st.emit('star', rand(40, 320), 40, { vy: rand(50, 110), vx: rand(-10, 10), life: 2.6, color: '#FFE9A0' }); st.later(60, () => rain(n - 1)); };
         rain(40);
@@ -113,7 +118,7 @@ const tiangong = {
           o.done(`頂桌擺好了，天公收到你的心意。${extraTxt}傳統是初九凌晨子時拜，拜完三跪九叩，祈求整年平安。要不要去凌霄寶殿敬天、寫疏文給天公？`);
           st.later(50, () => st.buttons([{ label: '去凌霄寶殿', primary: true, on: () => o.goHall('tg') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
         });
-      });
+      }));
     }
     st.buttons([{ label: '幫我擺好', on: () => { if (placed >= ITEMS.length) return; items.forEach((it) => { if (doneIds.has(it.id)) return; const [S, U, sel] = it.top ? [TOP, topUsed, '#ts'] : [LOW, lowUsed, '#ls']; const k = U.indexOf(false); if (k < 0) return; U[k] = true; doneIds.add(it.id); placed++; place(st.$('#tg-' + it.id), ...S[k]); st.$(sel + k).setAttribute('opacity', '0'); }); step(); canesUp(); } }]);
   },

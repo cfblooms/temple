@@ -1,5 +1,7 @@
 // 送神前半場：灶君的糗事泡泡（固定）→ 隨機一關：一分鐘大掃除 或 備甲馬 → 回 games-1 麥芽糖封口、擦神桌
 import { art, clamp, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -31,44 +33,10 @@ function bubbles(st, o, next) {
 }
 
 /* ---------- B：一分鐘大掃除：霉運蟲亂跑，點牠掃走 ---------- */
-function sweep(st, o, next) {
-  let n = 0, got = 0, over = false; const TOTAL = 12;
-  st.progress(2, 6);
-  st.set(`${room()}${cnt(`0 / ${TOTAL}`)}<g id="bg2"></g>${tip('點霉運蟲，把牠掃走')}`);
-  st.say('送神前要<b>大掃除</b>，掃走一年的霉運！角落冒出<b>霉運蟲</b>了，在牠們跑掉前<b>點牠</b>掃走。', 'temple');
-  const spawn = () => {
-    if (over) return; if (n >= TOTAL) { over = true; st.buttons([]); st.progress(4, 6); st.later(800, () => next(got >= 10 ? '大掃除掃得乾乾淨淨，霉運全掃光。' : `掃走 ${got} 隻霉運蟲，剩下的跟著灶君上天庭了。`)); return; }
-    n++; const id = 'ss-bug-' + pick(['a', 'b', 'c']), y = rand(300, 520), fromL = Math.random() < .5, el = st.add(`<g class="fest-hit" data-nograb>${art(id, 64, 64, '<circle r="26" fill="#777"/>')}</g>`);
-    st.$('#bg2').appendChild(el); let dead = false; const dur = rand(1600, 2400);
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (dead) return; dead = true; got++; st.$('#cnt').textContent = `${got} / ${TOTAL}`; st.sfx.pop(); st.burst('smoke', fromL ? 80 : 280, y, 6); st.floatText('掃走！', 180, y - 40, '#C8382E'); el.remove(); });
-    st.tween(dur, (k) => { if (!dead) place(el, fromL ? -30 + k * 420 : 390 - k * 420, y + Math.sin(k * 12) * 8); }, () => { if (!dead) el.remove(); });
-    st.later(rand(250, 500), spawn);
-  };
-  spawn();
-  st.buttons([{ label: '全部掃走', on: () => { got = TOTAL; n = TOTAL; st.$('#cnt').textContent = `${got} / ${TOTAL}`; } }]);
-}
+function sweep(st, o, next) { playItem('bugs', st, o, next); }
 
 /* ---------- C：備甲馬：把紙馬拖進金爐燒，灶君才有馬騎 ---------- */
-function jiama(st, o, next) {
-  const BURN = [180, 520]; let burnt = 0; const burns = [];
-  st.progress(2, 6);
-  st.set(`${room()}<g transform="translate(${BURN[0]} ${BURN[1]})"><ellipse cy="28" rx="56" ry="12" fill="#000" opacity=".3"/><path d="M-50 0h100l-12 34h-76z" fill="#B8892E" stroke="#7A5418" stroke-width="3"/><ellipse rx="50" ry="12" fill="#3A2A1A"/></g>
-    ${[0, 1, 2].map((i) => `<g id="jm${i}" class="fest-hit" transform="translate(${70 + i * 110} 280)">${art('ss-jiama', 70, 100, '<rect x="-30" y="-44" width="60" height="88" fill="#E8B84A"/>')}</g>`).join('')}
-    <g id="hs" style="display:none">${art('ss-horse', 120, 107, '<text y="20" text-anchor="middle" font-size="64">🐴</text>')}</g>${cnt('0 / 3')}${tip('按住紙馬拖進金爐燒掉')}`);
-  st.say('灶君上天庭要騎馬，民間會燒<b>甲馬</b>（畫著馬的紙）送牠一程。按住<b>紙馬</b>，拖進<b>金爐</b>燒掉，燒三張，灶君才有馬騎！', 'temple');
-  [0, 1, 2].forEach((i) => {
-    const el = st.$('#jm' + i); let pos = [70 + i * 110, 280], done = false;
-    st.hold(el, {
-      magnet: () => (done ? null : [BURN[0], BURN[1] - 10, 70]),
-      onMove(x, y) { if (done) return; pos = [x, y]; place(el, x, y, .9); },
-      onUp() { if (done) return; if (Math.hypot(pos[0] - BURN[0], pos[1] - (BURN[1] - 10)) < 52) burn(); else place(el, 70 + i * 110, 280); },
-    });
-    function burn() { if (done) return; done = true; burnt++; st.$('#cnt').textContent = `${burnt} / 3`; st.sfx.pop(); st.burst('smoke', BURN[0], BURN[1] - 10, 10); st.burst('spark', BURN[0], BURN[1] - 10, 10, { color: '#FF8A2A' }); st.tween(500, (k) => { place(el, BURN[0], BURN[1] - 10 - k * 30, .9 - k * .8); el.setAttribute('opacity', 1 - k); }, () => { el.style.display = 'none'; }); st.progress(2 + burnt, 6); if (burnt >= 3) horse(); else st.say(`燒了 ${burnt} 張，還有 ${3 - burnt} 張。`, 'temple'); }
-    burns.push(burn);
-  });
-  const horse = () => { st.buttons([]); const h = st.$('#hs'); h.style.display = ''; st.sfx.chime?.(); st.burst('star', BURN[0], 440, 20); st.tween(2200, (k, e) => place(h, BURN[0] + Math.sin(k * 5) * 20, 470 - e * 380, .4 + e * .8)); st.say('甲馬燒成了一匹金馬，灶君騎著牠往天上去了！', 'temple'); st.later(2600, () => next('燒了三張甲馬，灶君有馬騎，一路平安上天庭。')); };
-  st.buttons([{ label: '幫我燒', on: () => burns.forEach((f) => f()) }]);
-}
+function jiama(st, o, next) { playItem('jiama', st, o, next); }
 
 export function songshenBefore(st, o, finish) {
   bubbles(st, o, (t1) => {

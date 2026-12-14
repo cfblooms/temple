@@ -6,6 +6,7 @@
 //   wa 淨身石槽：楊柳枝沾抹草水，把身上的灰點點拍掉
 // 每個地方都是 360 × 645 的一整張 SVG（跟攤位一樣），圖都是程式畫的，之後有 Gemini 圖再換。
 import { reduce, tween, pick, daily, yesterdayKey } from './stall.js';
+import { runMini } from './mini/index.js';
 import { wallet } from './wallet.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -891,6 +892,7 @@ export function initWash(api) {
   const paintWet = () => { const h = 76 * wet; S('waWetF').setAttribute('y', (78 - h).toFixed(1)); S('waWetF').setAttribute('height', h.toFixed(1)); S('waDrip').setAttribute('opacity', wet > .05 ? '1' : '0'); };
   function reset() {
     phase = 'wash'; wet = 0; pos = [...REST]; put(S('waBranch'), ...pos);
+    if (!reset.skip) { runMini('wa', { doneLabel: '進廟' }, () => { spots.forEach((s) => { s.a = 0; s.el.setAttribute('opacity', '0'); }); clean(); }); }
     spots.forEach((s) => { s.a = 1; s.el.setAttribute('opacity', '1'); });
     S('waMeImg').setAttribute('href', me().kneel || me().face); paintWet();
     S('waTip').textContent = '楊柳枝先沾抹草水，再拍拍身上的灰點';
