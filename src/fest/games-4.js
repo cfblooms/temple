@@ -1,5 +1,6 @@
 // 第四批節慶小遊戲：元宵前「乞龜」、七月最後一天「搶孤」
 import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
+import { playItem } from '../mini/index.js';
 import { backdrop } from './games-1.js';
 import { qiangguBefore } from './qianggu2.js';
 import { tossJiao } from '../jiaotoss.js';
@@ -333,7 +334,7 @@ const poseB = (key, c) => (hasArt(key + '-b') ? art(key + '-b', 56, 100, '') : `
 // 爬的動畫狀態：reach 0→1 伸手、1→0 拉上去；alt 換手
 function climbAnim() { return { t: 1, alt: 0, slip: 0, from: 0, to: 0 }; }
 const qianggu = {
-  play(st, o) { qiangguBefore(st, o, (pre) => qianggu.climb(st, o, pre)); },
+  play(st, o) { qiangguBefore(st, o, (pre) => playItem('climb', st, o, (t) => qianggu.climb(st, o, `${pre}${t}`))); },
   climb(st, o, pre = '') {
     const ME = hasArt('qgu-pole') ? 120 : 130, RIVAL = hasArt('qgu-pole') ? 239 : 236; // 兩根孤柱的 x（對齊孤柱圖裡的柱子）
     const worldH = BASE_Y + 80 - (PLAT - STACK_STEPS * 40 - 120);
@@ -431,7 +432,8 @@ const qianggu = {
     function begin() {
       if (started) return; started = true;
       st.buttons([{ label: '抓！', primary: true, on: hit }]);
-      st.touch({ down: () => hit() });
+      let lastSide = ''; // 左右手要輪流：同一邊連點抓不到
+      st.touch({ down: (p) => { const side = p.x < 180 ? 'L' : 'R'; if (side === lastSide) { judgeText('左右手輪流！', '#FFB0A0'); return; } lastSide = side; hit(); } });
       nextBeat();
       requestAnimationFrame(loop);
     }

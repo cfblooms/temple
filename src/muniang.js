@@ -2,6 +2,7 @@
 // 構圖跟月老閣一樣（不放大）。場景座標 360 × 645；SVG 裡的 id 都加 mu 前綴。
 // 道具有 Gemini 圖就用圖（src/assets/mu/crane.webp、peach.webp），沒有先用程式畫的。
 import bgUrl from './assets/mu/mu-bg.webp';
+import { runMini } from './mini/index.js';
 import festUrl from './assets/mu/mu-festival.webp';
 import { makeCarrier } from './carry.js';
 import { wallet } from './wallet.js';
@@ -177,6 +178,9 @@ export function initMuniang(api) {
   paintPeach();
   function offerPeach() {
     if (mu.peachDay === dayKey()) { say('今天的蟠桃已經擺上供桌了，母娘很開心。'); return; }
+    runMini('mupeach', { doneLabel: '獻給母娘' }, offerPeachDone);
+  }
+  function offerPeachDone() {
     mu.peachDay = dayKey(); save(); paintPeach();
     cam?.zoom(PEACH[0] + 30, PEACH[1] - 20, 200);
     const el = S('muPeach'); el.classList.remove('pop'); void el.getBoundingClientRect(); el.classList.add('pop');

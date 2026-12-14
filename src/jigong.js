@@ -1,6 +1,7 @@
 // 濟公堂：寫下煩惱，拿破扇把字搧走；拿酒葫蘆敬濟公一杯；濟公籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 j 前綴，避免跟其他殿的 SVG 撞名。
 import bgUrl from './assets/ji/ji-bg.webp';
+import { runMini } from './mini/index.js';
 import festUrl from './assets/ji/ji-festival.webp';
 import fanUrl from './assets/ji/fan.webp';
 import gourdUrl from './assets/ji/gourd.webp';
@@ -134,6 +135,7 @@ export function initJigong(api) {
     cam, svg, el: S('jGourd'), tilt: S('jGourdTilt'), shadow: S('jGourdShadow'), sfx, emit,
     rest: GOURD_REST, pourAt: GOURD_POUR, spout: GOURD_SPOUT, angle: GOURD_ANG, drop: { color: '#E8A23A' },
     isDone: poured,
+    intercept: () => runMini('jiwine', { doneLabel: '敬給濟公' }, () => gourd.finish()),
     onDone() {
       ji.wineDay = dayKey(); ji.tipsy = (ji.tipsy || 0) + 1; save(); paintWine();
       sfx.chime(); sfx.buzz([15, 40, 15]);

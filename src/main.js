@@ -18,6 +18,7 @@ import { furnaceSvg, bindJoss } from './joss.js';
 import { initCaishen } from './caishen.js';
 import { initYuelao } from './yuelao.js';
 import { initTudigong } from './tudigong.js';
+import { initMini, runMini } from './mini/index.js';
 import { initWenchang } from './wenchang.js';
 import { initJigong } from './jigong.js';
 import { initSantaizi } from './santaizi.js';
@@ -1283,10 +1284,11 @@ function paintShrine(pop = -1) {
 }
 
 let offerUI = null;
-function offerGifts() {
+function offerGifts(skipMini) {
   if (offerUI) return;
   const main = hall === 'main', done = main ? offeredToday() : [];
   const basicsLeft = main && done.length < OFFERS.length;
+  if (basicsLeft && !skipMini) { runMini('offer', { doneLabel: '擺上供桌' }, () => { OFFERS.filter((o) => !offeredToday().includes(o.id)).forEach((o, i) => setTimeout(() => placeOffer(o.id), 450 * i)); }); return; }
   if (!basicsLeft && !pantry.total()) {
     shop.openShop({
       back: () => { if (pantry.total()) offerGifts(); },
@@ -1869,6 +1871,7 @@ $('#btnMap').addEventListener('click', () => go('fade', showMap));
 $('#routeBar').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) openStep(b.dataset.step); });
 const cai = initCaishen({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, lunar: () => L });
 const yue = initYuelao({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, chars: CHARS, me: () => charById(state.char) });
+initMini({ $, state, save, say, sfx, esc, chars: { byId: charById, me: () => charById(state.char) } });
 const tudi = initTudigong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });
 const wen = initWenchang({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });
 const ji = initJigong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });

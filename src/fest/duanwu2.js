@@ -1,5 +1,7 @@
 // 端午前半場：划龍舟（固定）→ 隨機一關：午時水 或 驅五毒 → 回 games-3 包粽子、立蛋、掛香包
 import { art, clamp, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 
 function nextPick(key, pool) {
@@ -62,27 +64,7 @@ function boat(st, o, next) {
 }
 
 /* ---------- B：午時水：打一桶正午的井水 ---------- */
-function water(st, o, next) {
-  const h = new Date().getHours(), noon = h >= 11 && h < 13; let n = 0, phase = 'down', py = null, busy = false;
-  st.progress(3, 7);
-  st.set(`${room('<rect x="110" y="240" width="140" height="240" rx="70" fill="#6A5A4A"/><ellipse cx="180" cy="380" rx="48" ry="14" fill="#2A3A4A"/>')}
-    <path d="M180 100V270" stroke="#B89A60" stroke-width="5"/>
-    <g id="bk" class="fest-hit" data-nograb transform="translate(180 340)">${art('dw-bucket', 90, 118, '<ellipse rx="40" ry="46" fill="#8A5A30"/>')}</g>
-    <text id="cnt" x="180" y="150" text-anchor="middle" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="4" paint-order="stroke">0 / 3</text>${tip('把水桶往下放，再往上拉')}`);
-  st.say(`民間說端午<b>正午（午時）打的井水</b>能避邪、治病，叫「午時水」。${noon ? '現在剛好是午時，水特別靈！' : '（現在不是午時，就當是先練習。）'}<br>在畫面上<b>由上往下滑</b>放水桶，再<b>由下往上滑</b>拉起來，共 3 桶。`, 'temple');
-  const bk = st.$('#bk');
-  st.touch({
-    down(p) { py = p.y; },
-    move(p) {
-      if (py === null || busy) return; const dy = p.y - py;
-      if (phase === 'down' && dy > 60) { phase = 'up'; py = p.y; busy = true; st.sfx.pop(); st.tween(500, (k, e) => place(bk, 180, 340 + e * 90), () => { busy = false; st.burst('spark', 180, 440, 8, { color: '#BFE6FF' }); st.say('桶子裝滿了，往上拉！', 'temple'); }); }
-      else if (phase === 'up' && dy < -60 && !busy) { phase = 'down'; py = p.y; busy = true; st.tween(500, (k, e) => place(bk, 180, 430 - e * 90), () => { busy = false; n++; st.$('#cnt').textContent = `${n} / 3`; st.progress(3 + n, 7); st.sfx.chime?.(); st.burst('star', 180, 330, 8); if (n >= 3) end(); else st.say(`拉上來了！再來第 ${n + 1} 桶。`, 'temple'); }); }
-    },
-    up() { py = null; },
-  });
-  st.buttons([{ label: '幫我打水', on: () => { if (busy || n >= 3) return; busy = true; st.tween(500, (k, e) => place(bk, 180, 340 + e * 90), () => st.tween(500, (k, e) => place(bk, 180, 430 - e * 90), () => { busy = false; phase = 'down'; n++; st.$('#cnt').textContent = `${n} / 3`; st.progress(3 + n, 7); st.burst('star', 180, 330, 8); if (n >= 3) end(); })); } }]);
-  function end() { st.buttons([]); st.say('三桶午時水打好了，拿來洗臉、擦門窗，據說這一年都平安。', 'temple'); st.later(1500, () => next(noon ? '正午打了三桶午時水，今年一定平安。' : '打了三桶午時水，等明年正午再來打更靈。')); }
-}
+function water(st, o, next) { playItem('wushui', st, o, next); }
 
 /* ---------- C：驅五毒：蛇、蠍、蜈蚣、壁虎、蟾蜍探頭，點牠趕走 ---------- */
 const PESTS = [['snake', '蛇'], ['scorpion', '蠍子'], ['centipede', '蜈蚣'], ['gecko', '壁虎'], ['toad', '蟾蜍']];

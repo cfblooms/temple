@@ -3,6 +3,8 @@
 // 十五：擺普渡桌（可以擺供品店買的普渡供品）→ 把載著祖先名字的紙法船送進金爐
 // 素淨的畫面，不用紅燈籠。手勢規則：拿起來的東西浮在手指上方，做動作時鏡頭拉近。
 import { art, hasArt, sitArt, sitImg, clamp, rand, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 import { tabooQuiz } from './zhongyuan2.js';
 import fruitUrl from '../assets/offer/fruit.webp';
@@ -86,7 +88,7 @@ const zhongyuan = {
 /* ================= 七月十四：寫牌位、放水燈 ================= */
 function eveDay(st, o) {
   st.progress(0, 2);
-  writeTablet(st, o, () => river(st, o, () => o.done(`水燈漂遠了，替祖先和好兄弟照亮了水路。明天七月十五是普渡正日，記得回來擺普渡桌、燒法船，把${myTablets(o.state).length > 1 ? '這些' : '這位'}祖先的名字一起送上去。`)));
+  writeTablet(st, o, () => playItem('paiwei', st, { ...o, tabName: myTablets(o.state).slice(-1)[0]?.name }, () => river(st, o, () => o.done(`水燈漂遠了，替祖先和好兄弟照亮了水路。明天七月十五是普渡正日，記得回來擺普渡桌、燒法船，把${myTablets(o.state).length > 1 ? '這些' : '這位'}祖先的名字一起送上去。`))));
 }
 
 // 寫牌位：先填表，再把牌位拿去貼在牌位牆上
@@ -226,7 +228,7 @@ function river(st, o, next) {
 /* ================= 七月十五：普渡桌、燒法船 ================= */
 function puduDay(st, o) {
   st.progress(0, 2);
-  puduTable(st, o, () => burnBoat(st, o));
+  puduTable(st, o, () => playItem('pudu', st, o, () => burnBoat(st, o)));
 }
 
 function puduTable(st, o, next) {

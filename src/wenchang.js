@@ -1,6 +1,7 @@
 // 文昌閣：寫准考證（用毛筆在准考證上寫一筆，放上供桌）、獻聰明菜、包子粽子（包中）、文昌籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 w 前綴，避免跟其他殿的 SVG 撞名。
 import bgUrl from './assets/wen/wen-bg.webp';
+import { runMini } from './mini/index.js';
 import festUrl from './assets/wen/wen-festival.webp';
 import brushUrl from './assets/wen/brush.webp';
 import ticketUrl from './assets/wen/ticket.webp';
@@ -304,6 +305,10 @@ export function initWenchang(api) {
   function offer(k) {
     const o = OFFERS[k];
     if (wen[o.key] === dayKey()) { say(o.again); return; }
+    runMini(k === 'veg' ? 'wenveg' : 'wenbuns', { doneLabel: '擺上供桌' }, () => offerDone(k));
+  }
+  function offerDone(k) {
+    const o = OFFERS[k];
     wen[o.key] = dayKey(); save(); paintOffers();
     o.el.classList.remove('pop'); void o.el.getBoundingClientRect(); o.el.classList.add('pop');
     sfx.pop(); setTimeout(() => sfx.chime(), 300);

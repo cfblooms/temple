@@ -1,5 +1,7 @@
 // 天公生擺頂桌：疊柑塔（固定）→ 擺供品（原本的玩法）→ 子時三跪九叩 或 甘蔗園躲海盜（每次隨機一個，避開上一次）
 import { art, hasArt, artUrl, sitArt, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 import agongHead from '../assets/chars/agong-head.webp';
 import amaHead from '../assets/chars/ama-head.webp';
@@ -94,51 +96,7 @@ export function tgTower(st, o, next) {
 }
 
 /* ---------- B：子時三跪九叩（隨機） ---------- */
-export function tgKowtow(st, o, next) {
-  const BEATS = 9, FIRE = 40; // 光圈縮到 FIRE 半徑時按
-  const D0 = rand(1000, 1300), gap = rand(250, 500); // 每次鼓速不同
-  const miss = []; let i = 0, ok = 0, perfect = 0, ring = null, t0 = 0, D = D0, waiting = false, done = false;
-  const names = ['第一回', '第二回', '第三回'];
-  st.set(`${stage()}
-    <defs><radialGradient id="tkg"><stop offset="0" stop-color="#FFF3B0" stop-opacity=".9"/><stop offset="1" stop-color="#FFC94A" stop-opacity="0"/></radialGradient></defs>
-    <circle cx="180" cy="250" r="150" fill="url(#tkg)" opacity=".35"/>
-    <circle cx="180" cy="250" r="${FIRE}" fill="none" stroke="#FFE14A" stroke-width="5"/>
-    <circle id="rg" cx="180" cy="250" r="110" fill="none" stroke="#FFF" stroke-width="4" opacity="0"/>
-    <g id="kw" transform="translate(180 540)"><image href="${shadesKneel}" x="-60" y="-110" width="120" height="120" preserveAspectRatio="xMidYMax meet"/></g>
-    <g id="dots"></g><text id="tip" x="180" y="590" text-anchor="middle" class="fest-tip">光圈縮到金框時點一下</text>`);
-  const rg = st.$('#rg'), kw = st.$('#kw'), dots = st.$('#dots');
-  const drawDots = () => { dots.innerHTML = Array.from({ length: BEATS }, (_, k) => `<circle cx="${180 + (k - 4) * 22}" cy="60" r="7" fill="${k < i ? (miss[k] ? '#8A6A4A' : '#FFE14A') : 'none'}" stroke="#FFE14A" stroke-width="2.5"/>`).join(''); };
-  st.progress(0, BEATS);
-  st.say(`天公生要拜得整齊：<b>三跪九叩</b>。光圈會縮小，縮到<b>金框</b>時點一下就叩一下，一共九下。`, 'temple');
-  const bow = () => { st.tween(260, (k) => kw.setAttribute('transform', `translate(180 ${540 + Math.sin(k * Math.PI) * 22}) scale(1 ${1 - Math.sin(k * Math.PI) * .12})`)); };
-  const spawn = () => {
-    if (done) return;
-    if (i >= BEATS) return end();
-    drawDots(); waiting = true; D = Math.max(620, D0 - i * 45); t0 = performance.now();
-    const r0 = 110;
-    st.say(i % 3 === 0 ? `<b>${names[i / 3]}</b>：跪！` : '叩！', 'temple');
-    const tick = (t) => {
-      if (!waiting || done || !st.alive) return;
-      const k = (t - t0) / D; if (k >= 1.15) return judge(null);
-      ring = r0 - (r0 - FIRE) * k; rg.setAttribute('r', ring.toFixed(1)); rg.setAttribute('opacity', '.95'); requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  };
-  const judge = (r) => {
-    if (!waiting) return; waiting = false; rg.setAttribute('opacity', '0');
-    const d = r == null ? 99 : Math.abs(r - FIRE);
-    miss[i] = d > 20; if (d <= 8) { perfect++; ok++; st.floatText('整齊！', 180, 200, '#FFE29A'); st.burst('star', 180, 250, 10); st.sfx.chime(); } else if (d <= 20) { ok++; st.floatText('叩！', 180, 200, '#FFF4D0'); st.sfx.knock?.(); } else { st.floatText(r == null ? '慢了…' : '太急了', 180, 200, '#FFB0A0'); st.sfx.pop(); }
-    bow(); i++; st.progress(i, BEATS); drawDots();
-    st.later(gap + (i % 3 === 0 ? 450 : 0), spawn);
-  };
-  st.touch({ down() { if (waiting && ring != null && ring < 105) judge(ring); } });
-  st.buttons([{ label: '叩！', primary: true, on: () => { if (waiting && ring != null && ring < 105) judge(ring); } }]);
-  st.later(1600, spawn);
-  function end() {
-    done = true; st.buttons([]); st.sfx.bowl(); st.burst('star', 180, 250, 24);
-    next(perfect >= 7 ? `九叩九下都很整齊（${perfect} 下完美），天上金光大亮！` : ok >= 6 ? `三跪九叩叩得有模有樣（${ok} / ${BEATS}）。` : `三跪九叩叩完了（${ok} / ${BEATS}），心誠最重要。`);
-  }
-}
+export function tgKowtow(st, o, next) { playItem('kowtow', st, o, next); }
 
 /* ---------- C：甘蔗園躲海盜（隨機） ---------- */
 const FAM = [['阿公', agongHead], ['阿嬤', amaHead], ['小孫', kidHead], ['爸爸', dadHead], ['媽媽', momHead], ['阿姨', mamaHead]];

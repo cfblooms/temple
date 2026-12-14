@@ -1,6 +1,8 @@
 // 元宵：鹽水蜂炮。穿好護具 → 點炮城 → 左右閃躲沖天炮，撐越久越旺。
 // 手勢規則：護具和點火香拿起來浮在手指上方；閃躲是「相對滑動」，手指在哪裡滑都可以，不會擋住自己。
 import { art, artUrl, clamp, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 // 福氣幣（供品店那邊做的共用遊戲幣）：有 wallet.js 就發，沒有就跳過
 const WALLET = import.meta.glob('../wallet.js', { eager: true });
@@ -117,6 +119,8 @@ const fengpao = {
       <text id="tip" x="180" y="584" text-anchor="middle" class="fest-tip">把護具拖到自己身上</text>`);
     const av = st.$('#av'), rk = st.$('#rockets'), torch = st.$('#torch');
     GEAR.forEach((g) => place(st.$('#gear-' + g.id), ...g.at));
+    // 攤位桌上混著不是護具的東西：拖鞋、海灘褲
+    [['slipper', '拖鞋', [250, 458]], ['shorts', '海灘褲', [300, 506]]].forEach(([k, nm, at]) => mDrag(st, { id: k, x: at[0], y: at[1], svg: `${mMi(k, 52, 44, mBlob('#E8B05A', nm[0]))}<text y="34" text-anchor="middle" class="fest-small" fill="#FFE29A">${nm}</text>`, hit: 36 }, { onDrop: (it, x, y) => { if (Math.hypot(x - 180, y - 480) < 110) { st.floatText(`${nm}不是護具！`, 180, 380, '#FFB0A0'); st.sfx.pop(); } return false; } }));
     st.progress(0, 3);
     st.zoom(180, FEET - 90, 260, 600);
     st.say('元宵夜，台南鹽水放蜂炮！炮會直接往人群飛，一定要包緊緊。先把<b>安全帽、毛巾、手套</b>拖到自己身上穿好。', 'temple');
@@ -128,7 +132,7 @@ const fengpao = {
       if (g.id === 'gloves') st.$('#fpHands').style.display = 'none';
       worn++; st.sfx.knock(); st.burst('star', 180 + g.to[0], FEET + g.to[1], 10);
       if (worn < GEAR.length) st.say(`穿好了，${g.why}。還有 ${GEAR.length - worn} 樣。`, 'temple');
-      else st.later(400, readyToLight);
+      else st.later(400, () => playItem('hujv', st, o, () => readyToLight()));
     };
     GEAR.forEach((g) => {
       const el = st.$('#gear-' + g.id), target = [180 + g.to[0], FEET + g.to[1]], R = g.r || 46;

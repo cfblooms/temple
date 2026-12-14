@@ -1,7 +1,7 @@
 // 可以拿起來「倒」的道具（土地公的澆水壺、濟公的酒葫蘆）：
 // 按住拖到目標上方會自己傾斜倒出來，倒滿一段時間就完成；按鈕／鍵盤可以讓它自己飛過去倒。
 // 道具的結構：<g el transform=translate(x y)><g tilt><image .../></g></g>，原點在道具中心。
-export function makePourer({ svg, el, tilt, shadow, target, rest, pourAt, spout, angle = -32, emit, drop = {}, isDone, onDone, onTap, sfx, cam }) {
+export function makePourer({ intercept, svg, el, tilt, shadow, target, rest, pourAt, spout, angle = -32, emit, drop = {}, isDone, onDone, onTap, sfx, cam }) {
   const pt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
   let pos = [...rest], ang = 0, drag = null, pour = 0, anim = 0, lastT = 0, autoRun = 0;
   const place = () => {
@@ -43,6 +43,7 @@ export function makePourer({ svg, el, tilt, shadow, target, rest, pourAt, spout,
   }
   el.addEventListener('pointerdown', (e) => {
     if (autoRun) return;
+    if (intercept && !isDone()) { e.preventDefault(); intercept(); return; }
     e.preventDefault(); el.setPointerCapture(e.pointerId);
     const p = pt(e);
     drag = { moved: false, x0: p.x, y0: p.y }; pour = 0;
@@ -72,6 +73,7 @@ export function makePourer({ svg, el, tilt, shadow, target, rest, pourAt, spout,
   el.addEventListener('pointercancel', release);
   function auto() {
     if (isDone()) { onTap(); return; }
+    if (intercept) { intercept(); return; }
     if (drag || autoRun) return;
     const run = ++autoRun, from = [...pos], t0 = performance.now();
     const end = () => { autoRun = 0; goHome(); kick(); cam?.reset(300); };
@@ -90,5 +92,5 @@ export function makePourer({ svg, el, tilt, shadow, target, rest, pourAt, spout,
   }
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auto(); } });
   place();
-  return { auto, place, dragging: () => !!drag };
+  return { auto, place, finish: () => onDone(), dragging: () => !!drag };
 }

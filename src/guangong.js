@@ -1,6 +1,7 @@
 // 關帝殿：把想戒掉的壞習慣寫在紙條上，拿青龍刀一刀斬斷，之後每天「守諾第 N 天」；翻春秋看一句義氣語錄；關帝籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 q 前綴，避免跟其他殿的 SVG 撞名。
 import bgUrl from './assets/gg/gg-bg.webp';
+import { runMini } from './mini/index.js';
 import festUrl from './assets/gg/gg-festival.webp';
 import bladeUrl from './assets/gg/blade.webp';
 import stripUrl from './assets/gg/strip.webp';
@@ -251,6 +252,9 @@ export function initGuangong(api) {
 
   /* ----- 春秋 ----- */
   function openBook() {
+    runMini('chunqiu', { doneLabel: '翻開春秋' }, openBook2);
+  }
+  function openBook2() {
     const d = new Date(), n = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % BOOK.length;
     sfx.knock();
     openSheet('翻開春秋', `

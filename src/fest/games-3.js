@@ -1,5 +1,7 @@
 // 第三批節慶小遊戲：端午、七夕、中元、中秋、重陽
 import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { qixiBefore } from './qixi2.js';
 import { chongyangBefore } from './chongyang2.js';
 import { duanwuBefore } from './duanwu2.js';
@@ -25,6 +27,7 @@ const sachet = `${hit(60, 90)}<path d="M0 -44 L0 -26" stroke="#E0443E" stroke-wi
 const duanwu = {
   play(st, o) { duanwuBefore(st, o, (pre) => duanwu.main(st, o, pre)); },
   main(st, o, pre = '') {
+    o = withExtras('lidan', st, o); // 掛好香包以後加碼：香包配家人／全家比賽
     const BASE = [180, 420], HOOK = [282, 168];
     const h = new Date().getHours(), noon = h >= 11 && h < 13;
     let a = rand(-.06, .06), w = 0, fx = null, f0 = null, ok = 0, phase = 'egg', falls = 0;
@@ -274,8 +277,9 @@ const qixi = {
   play(st, o) { qixiBefore(st, o, (pre) => qixi.bridge(st, o, pre)); },
   bridge(st, o, pre = '') {
     const N = 7, SLOTS = Array.from({ length: N }, (_, i) => { const k = (i + 1) / (N + 1); return [40 + 280 * k, 330 - Math.sin(k * Math.PI) * 70]; });
+    const GAPS = [1, 2, 3, 4, 5].sort(() => Math.random() - .5).slice(0, 3), SLOT_ORDER = [...Array(N).keys()].filter((i) => !GAPS.includes(i)).concat(GAPS); // 橋已經搭好一半，中間 3 個缺口每次不同
     const NL = [42, 372], ZN = [318, 372];
-    let filled = 0, phase = 'bridge';
+    let filled = N - GAPS.length, phase = 'bridge';
     st.set(`${backdrop('qixi', { wall: ['#14143A', '#3A2A5A'], table: 645, extra: `
       ${Array.from({ length: 50 }, () => `<circle cx="${rand(0, 360)}" cy="${rand(0, 645)}" r="${rand(.5, 1.6)}" fill="#FFF8D8" opacity="${rand(.3, .9)}"/>`).join('')}
       <path d="M150 0 C120 200 240 400 190 645 L250 645 C300 400 180 200 210 0Z" fill="#B8C8FF" opacity=".18"/>` })}
@@ -287,10 +291,12 @@ const qixi = {
       <text x="${NL[0]}" y="${NL[1] + 22}" text-anchor="middle" class="fest-tip" id="nlT">牛郎</text><text x="${ZN[0]}" y="${ZN[1] + 22}" text-anchor="middle" class="fest-tip" id="znT">織女</text>
       <g id="birds"></g>
       <text id="bcnt" x="180" y="150" text-anchor="middle" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="4" paint-order="stroke">喜鵲 0 / ${N}</text>
-      <text id="btip" x="180" y="572" text-anchor="middle" class="fest-tip">看到飛過的喜鵲，用手指點牠一下</text>
-      <text id="btip2" x="180" y="592" text-anchor="middle" class="fest-tip">牠就會飛去橋上補一個空位</text>
+      <text id="btip" x="180" y="572" text-anchor="middle" class="fest-tip">橋搭好一半了，點飛過的喜鵲補中間 3 個缺口</text>
+      <text id="btip2" x="180" y="592" text-anchor="middle" class="fest-tip">牠會飛去補一個缺口</text>
       <g id="qiao" style="display:none"></g>`);
     const nl = st.$('#niulang'), zn = st.$('#zhinu');
+    SLOT_ORDER.slice(0, N - GAPS.length).forEach((idx) => { st.$('#qs' + idx).setAttribute('opacity', '0'); st.$('#bridge').insertAdjacentHTML('beforeend', `<g data-caught="1" transform="translate(${SLOTS[idx][0]} ${SLOTS[idx][1]})">${art('qx-magpie', 52, 40, magpie)}</g>`); });
+    st.$('#bcnt').textContent = `喜鵲 ${N - GAPS.length} / ${N}`;
     place(nl, ...NL); place(zn, ...ZN);
     st.progress(0, N + 3);
     st.say('七夕，牛郎和織女隔著銀河一年才見一次。天上飛過的<b>喜鵲</b>，<b>點一下</b>牠就會飛去搭橋。搭滿七隻，鵲橋就通了！', 'temple');
@@ -306,14 +312,14 @@ const qixi = {
     };
     function catchBird(b) {
       if (!b.free || phase !== 'bridge' || filled >= N) return;
-      b.free = false; b.el.dataset.caught = '1'; const s = SLOTS[filled], from = [b.x, b.y], i = filled++;
+      b.free = false; b.el.dataset.caught = '1'; const idx = SLOT_ORDER[filled], s = SLOTS[idx], from = [b.x, b.y], i = filled++;
       st.sfx.pop(); st.burst('star', b.x, b.y, 6, { color: '#FFE0F0' });
       st.tween(500, (k, e) => place(b.el, from[0] + (s[0] - from[0]) * e, from[1] + (s[1] - from[1]) * e - Math.sin(k * Math.PI) * 30, 1 - .2 * e, 0), () => {
-        st.$('#qs' + i).setAttribute('opacity', '0'); st.$('#bcnt').textContent = `喜鵲 ${i + 1} / ${N}`;
+        st.$('#qs' + idx).setAttribute('opacity', '0'); st.$('#bcnt').textContent = `喜鵲 ${i + 1} / ${N}`;
         if (i === 0) { st.$('#btip').textContent = '很好！繼續點，把橋上 7 個空位都補滿'; st.$('#btip2').textContent = ''; }
         st.$('#bridge').insertAdjacentHTML('beforeend', `<ellipse cx="${s[0]}" cy="${s[1] + 10}" rx="26" ry="7" fill="#FFF4D8" opacity=".25"/>`);
         st.progress(i + 1, N + 3);
-        if (i + 1 === N) meet();
+        if (i + 1 === N) playItem('bridge', st, o, () => meet());
       });
     }
     loop(st, (dt, t) => {

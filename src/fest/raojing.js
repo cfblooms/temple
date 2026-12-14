@@ -4,6 +4,8 @@
 // 手勢規則：拿起來的東西浮在手指上方；做動作時鏡頭拉近那一塊。
 // 有 Gemini 圖（src/assets/fest/mz-*.webp、bg-mazu.webp）就自動換掉下面的手繪 SVG。
 import { art, hasArt, artUrl, sitImg, rand, place } from './core.js';
+import { playItem, withExtras } from '../mini/index.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 import { CHARS } from '../chars.js';
 import burnerUrl from '../assets/burner.webp';
@@ -272,7 +274,7 @@ export const mazu = {
             step(); st.sfx.chime();
             st.say('香案擺好了！遠遠聽到鑼鼓聲……<b>千里眼、順風耳</b>大仙尪仔開路來了！', 'temple');
             setTip('');
-            st.later(900, () => { st.reset(600); phasePuppets(); });
+            st.later(900, () => { st.reset(600); playItem('xiangan', st, o, () => phasePuppets()); });
           }
         },
       });
