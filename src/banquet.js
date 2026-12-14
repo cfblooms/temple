@@ -2,6 +2,7 @@
 // 你把菜端上桌（每道都有好彩頭），冷盤先上、甜湯最後；吃完舉杯「乾杯」，再把剩菜打包回家（菜尾），
 // 隔天回來就多一道「菜尾湯」。每天一桌，十二道菜慢慢收集成菜單。
 // 場景 360 × 645；SVG 裡的 id 都加 bz 前綴。
+import { maybeMini } from './mini/index.js';
 import { makeCarrier } from './carry.js';
 import { wallet } from './wallet.js';
 import { reduce, sleep, tween, pick, daily, yesterdayKey, onSwipe } from './stall.js';
@@ -310,6 +311,7 @@ export function initBanquet(api) {
     if (first) addFish(1);
     cam?.reset(300);
     sfx.chime();
+    setTimeout(() => maybeMini('banquetserve', { doneLabel: '好了' }, null, .5), 4200);
     const got = bz.seen.length;
     setTimeout(() => say(`平安宴圓滿！${grabs ? `你搶到 ${grabs} 道菜的第一口，手腳真快！` : '同桌香客手好快，下次搶第一口！'}打包的菜尾明天會變成<b>菜尾湯</b>，記得回來喝。<br>菜單收集 ${got}/${DISHES.length}${got >= DISHES.length ? '，十二道全吃過了，你是辦桌老饕！' : '，每天的菜都不太一樣。'}${first ? '<br>虎爺叼來小魚乾 ×1。' : ''}`), 400);
   }

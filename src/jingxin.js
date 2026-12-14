@@ -3,6 +3,7 @@
 //    抄滿一整部可以「迴向」給自己、家人、朋友或眾生。
 // 2. 敲木魚：選一句佛號，跟著光圈的節拍敲，一下念一個字，念滿 7／21／108 聲。木魚元件在 muyu.js，法會也用同一個。
 // 場景 360 × 645；SVG 裡的 id 都加 jx 前綴。
+import { maybeMini } from './mini/index.js';
 import { SUTRAS } from './sutras.js';
 import { muyuSVG, strikeMuyu, makeChant } from './muyu.js';
 import { reduce, sleep, tween, pick, daily, yesterdayKey } from './stall.js';
@@ -294,6 +295,7 @@ export function initJingxin(api) {
       if (full) { say(`《${su.name}》<b>整部抄滿了</b>！這是你抄滿的第 ${jx.copies[k]} 部。現在可以把這份功德<b>迴向</b>給想祝福的人。`, 'temple'); openDedicate(); return; }
       const left = su.segs.length - jx.pos[k];
       say(`這一段抄好了：「${esc(seg.join('，'))}」。${first ? `今天的抄經完成，已經連續 <b>${jx.copy.streak}</b> 天，虎爺叼來小魚乾 ×1。` : ''}<br>《${su.name}》還剩 ${left} 段，明天再來抄下一段；想多抄就再按「抄經」。`);
+      setTimeout(() => maybeMini('sutraline', { doneLabel: '好了' }, null, .6), 2200);
     }, reduce ? 200 : 1300);
   }
   function closeTrace() {
@@ -435,6 +437,7 @@ export function initJingxin(api) {
         <p>${pick(CALM)}</p>
         <p class="hint">${first ? `今天靜心完成，已經連續 ${jx.muyu.streak} 天。虎爺叼來小魚乾 ×1。` : '今天已經敲過了，想再敲隨時都可以。'}累計念了 ${jx.sheng} 聲。</p>`);
       say(`念完 ${count} 聲「${esc(text)}」。坐一下再起來吧。`);
+      setTimeout(() => maybeMini('muyubeat', { doneLabel: '好了' }, null, .6), 2000);
     }, reduce ? 100 : 900);
   }
   S('jxTapHit').addEventListener('pointerdown', strike);

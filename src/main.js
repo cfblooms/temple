@@ -18,7 +18,7 @@ import { furnaceSvg, bindJoss } from './joss.js';
 import { initCaishen } from './caishen.js';
 import { initYuelao } from './yuelao.js';
 import { initTudigong } from './tudigong.js';
-import { initMini, runMini } from './mini/index.js';
+import { initMini, runMini, maybeMini } from './mini/index.js';
 import { initWenchang } from './wenchang.js';
 import { initJigong } from './jigong.js';
 import { initSantaizi } from './santaizi.js';
@@ -547,6 +547,7 @@ function lightOne(id) {
   if (lit.L && lit.R) {
     session.lit = true; markNext();
     const then = tool.then;
+    if (!then && !tool.quiet) setTimeout(() => { if (!session.busy) maybeMini('candle', {}, null, .35); }, 3200); // 加碼：擋風／剪燭芯
     if (tool.kind === 'lighter') setTimeout(() => { putBack(() => { unequip(then ? 500 : 1300); then && then(); }); }, 450);
     if (!then && !tool.quiet) say('兩支蠟燭都點亮了（2／2），殿裡暖起來了。接著<b>上香</b>吧。<br><small>真的廟裡燭火通常一直點著，香客多半直接取火點香。</small>');
   } else if (tool.kind === 'lighter') say('點著一支了！<b>已點亮 1／2</b>，再把火移到另一支蠟燭芯上。');
@@ -649,6 +650,7 @@ function plantIncense() {
   afterIncense(gain);
   if (gain) setTimeout(() => { burst('fish', 182, 470, Math.min(gain, 5)); say(`今天的參拜完成！已連續參拜 <b>${state.streak}</b> 天，虎爺叼來開運小魚乾 ×${gain}，還有福氣幣 +${checkin.fu}。${state.streak % 7 === 0 ? '連續七天，加碼！' : ''}福氣幣可以到<b>廟口供品店</b>買供品。`, 'cat'); }, 1900);
   markNext();
+  setTimeout(() => { if (!session.busy) maybeMini('incense', {}, null, .35); }, 3600); // 加碼：扶香／看煙
 }
 let incenseRun = 0;
 function runIncense() {
@@ -743,7 +745,7 @@ function openJoss() {
     onDone: () => {
       sfx.chime();
       $('#jossCount').insertAdjacentHTML('afterend', '<button class="btn" id="jossDone">化完了，回到大殿</button>');
-      $('#jossDone').addEventListener('click', () => { closeSheet(); say('金紙化成輕煙往上送，這份心意神明收到了。', 'god'); routeDone('joss'); });
+      $('#jossDone').addEventListener('click', () => { closeSheet(); say('金紙化成輕煙往上送，這份心意神明收到了。', 'god'); routeDone('joss'); setTimeout(() => maybeMini('joss', {}, null, .5), 1600); });
     },
   });
 }
@@ -1082,7 +1084,8 @@ function showFortune() {
 }
 
 /* ---------- 祈福卡 ---------- */
-async function openCard() {
+function openCard() { maybeMini('card', { doneLabel: '掛好了' }, openCardNow, .4); }
+async function openCardNow() {
   const body = openSheet('祈福卡', `<p class="hint">製作中……</p>`);
   const f = state.fortune && FORTUNES.find((x) => x.no === state.fortune.no);
   const cat = state.fortune && (CATEGORIES.find((c) => c.id === state.fortune.cat) || CATEGORIES[0]);
@@ -1426,6 +1429,7 @@ function greetDeity() {
   burst('spark', 182, 290, 12);
   const i = Math.floor(Math.random() * DAILY.length);
   say(DAILY[i], 'god');
+  if (hall === 'main') setTimeout(() => maybeMini('route', { once: true, doneLabel: '出發' }, null, .6), 1500); // 問航路加碼
   if (daily?.chance(0.06)) daily.qiyu('wink', () => { h.setAttribute('opacity', '1'); burst('spark', 182, 250, 26); });
 }
 
@@ -1743,6 +1747,11 @@ function showMap() {
   $('#btnMap').hidden = true; $('#routeBar').hidden = !routeDay(); paintRoute(); paintRite(); sfx.setAmbience('yard');
   const r = route(), next = ROUTE.find((x) => !r.done.includes(x.id));
   const fn = fahuiNews(state, dayKey()); document.querySelector('.area[data-area="fahui"]')?.classList.toggle('due', fn.due);
+  if (!$('#mapNews')) { // 今日動態：點了才玩，地圖逛起來有目的
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'mapNews'; b.className = 'chip map-news'; b.textContent = '今日動態';
+    b.addEventListener('click', () => { $('#sceneWrap').hidden = false; runMini('mapnews', { doneLabel: '回地圖' }, () => { $('#sceneWrap').hidden = true; }); });
+    $('#mapView').appendChild(b);
+  }
   if (!routeDay()) { say(fn.line || '點<b>紅色標籤</b>就能進去逛。初一、十五和節日有<b>全廟巡禮</b>。'); return; }
   say(!r.done.length ? '今天有<b>全廟巡禮</b>！很多廟的習慣是先在廟口<b>天公爐</b>敬天公，再拜正殿主神和其他神明，最後化金紙。照下面的路線走，走完有加碼。'
     : next ? `已拜 ${r.done.length} 站，下一站：<b>${next.name}</b>（${next.how}）。`

@@ -1,4 +1,5 @@
 // 中秋前半場：烤肉（固定）→ 博狀元餅 或 切月餅分全家（每次隨機一個，避開上一次）→ 回 games-3 剝柚子、拜月
+import { xr } from '../mini/index.js';
 import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 
@@ -174,3 +175,6 @@ export function zhongqiuBefore(st, o, finish) {
     (which === 'bobing' ? bobing : qie)(st, o, (t2) => finish(`${t1}${t2}`));
   });
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+qie = xr('zqqie', qie);

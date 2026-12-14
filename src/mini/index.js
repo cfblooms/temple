@@ -2,10 +2,13 @@
 // 殿裡的玩法：runMini('mochi', { text }, 玩完要做的事)；節慶的玩法由各節慶檔直接用節慶的舞台呼叫 playItem。
 import { makeStage } from '../fest/core.js';
 import { pickBC } from './kit.js';
+import { pickNew } from './factory.js';
 import * as H from './halls.js';
 import * as F from './fest.js';
+import * as M from './more.js';
+import * as MF from './morefest.js';
 
-export const ITEMS = { ...H, ...F };
+export const ITEMS = { ...H, ...F, ...M, ...MF };
 for (const k of Object.keys(ITEMS)) if (typeof ITEMS[k] !== 'object' || !(ITEMS[k].A || ITEMS[k].B)) delete ITEMS[k];
 
 let ctx = null, stage = null, hidden = [];
@@ -28,7 +31,7 @@ export function playItem(id, st, o, next, only) {
   let stash = null;
   if (saved) { stash = document.createElementNS('http://www.w3.org/2000/svg', 'g'); stash.setAttribute('display', 'none'); stash.setAttribute('pointer-events', 'none'); st.svg.appendChild(stash); saved.forEach((n) => stash.appendChild(n)); st.reset?.(0); }
   let ended = false;
-  const end = (t) => { if (ended) return; ended = true; st.buttons([]); if (saved) { st.world.replaceChildren(...saved); stash.remove(); } next(t); };
+  const end = (t) => { if (ended) return; ended = true; st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
   if (only) return def[only](st, o, end);
   const extra = (t1) => { const v = pickBC(id); st.later(250, () => def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　')))); };
@@ -60,3 +63,15 @@ export function runMini(id, o = {}, done) {
     }, o.only);
   } catch (e) { console.error('mini', id, e); close(); done?.(''); }
 }
+
+/** 每天固定會做的動作（點燭、上香…）：加碼只在一部分的日子出現，天天做不會膩。p = 出現機率 */
+export function maybeMini(id, o, cb, p = .5) {
+  if (!ctx || localStorage.getItem('mini-off') === '1' || Math.random() >= p) { cb?.(); return; }
+  if (o?.once) { const t = new Date().toDateString(), m = (ctx.state.minid ||= {}); if (m[id] === t) { cb?.(); return; } m[id] = t; ctx.save?.(); }
+  runMini(id, { doneLabel: '好了', ...o }, cb);
+}
+
+/** 一個遊戲有好幾個加碼時，每次只玩其中一個（輪流，不跟上次一樣） */
+export function withExtrasAny(ids, st, o) { return withExtras(ids.length > 1 ? pickNew(ids, `fx-${ids[0]}`) : ids[0], st, o); }
+/** 把一個關卡包起來：關卡結束後先玩加碼，再接原本的下一步 */
+export function xr(id, fn) { return (st, o, next) => fn(st, o, (...a) => playItem(id, st, o, () => next(...a))); }

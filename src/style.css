@@ -1377,3 +1377,6 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 .wy-seat.cheer { animation: wyCheer .5s ease-in-out 3; }
 @keyframes wyCheer { 0%, 100% { transform: translateY(-7px); } 50% { transform: translateY(-16px); } }
 @media (prefers-reduced-motion: reduce) { .wy-seat, .wy-seat.cheer { transition: none; animation: none; } }
+
+/* 地圖「今日動態」小按鈕 */
+.map-news{position:absolute;top:8px;right:8px;z-index:3}

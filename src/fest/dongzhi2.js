@@ -1,4 +1,5 @@
 // 冬至後半場：全家點湯圓（固定）→ 湯圓黏門窗 或 薑母鴨進補控火（每次隨機一個，避開上一次）
+import { xr } from '../mini/index.js';
 import { art, hasArt, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
 
@@ -189,3 +190,6 @@ export function dongzhiAfter(st, o, finish) {
     (which === 'sticky' ? sticky : jiangmuya)(st, o, (t2) => { st.progress(5, 5); finish(`${t1}${t2}`); });
   });
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+sticky = xr('dzsticky', sticky);

@@ -4,7 +4,7 @@
 // 手勢規則：拿起來的東西浮在手指上方；做動作時鏡頭拉近那一塊。
 // 有 Gemini 圖（src/assets/fest/mz-*.webp、bg-mazu.webp）就自動換掉下面的手繪 SVG。
 import { art, hasArt, artUrl, sitImg, rand, place } from './core.js';
-import { playItem, withExtras } from '../mini/index.js';
+import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 import { CHARS } from '../chars.js';
@@ -160,6 +160,7 @@ async function snapshot(svg) {
 /* ================= 主遊戲 ================= */
 export const mazu = {
   play(st, o) {
+    o = withExtrasAny(['mzcrawl'], st, o);
     const me = o.me;
     const others = CHARS.filter((c) => c.id !== me.id && c.kneel);
     const crowd = [...others].sort(() => Math.random() - .5).slice(0, 3), npc = crowd[0];

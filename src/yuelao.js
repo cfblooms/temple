@@ -1,7 +1,7 @@
 // 月老閣：求紅線（連三聖筊）、綁紅線、寫愛心木牌、獻喜糖、清醒戀愛籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 y 前綴，避免跟其他殿的 SVG 撞名。
 import bgUrl from './assets/yue/yue-bg.webp';
-import { runMini } from './mini/index.js';
+import { runMini, maybeMini } from './mini/index.js';
 import festUrl from './assets/yue/yue-festival.webp';
 import candyUrl from './assets/yue/candy.webp';
 import spoolUrl from './assets/yue/spool.webp';
@@ -237,6 +237,7 @@ export function initYuelao(api) {
     S('yHaloC').setAttribute('opacity', '.75');
     emit('text', 180, 200, { text: '紅線綁好了', color: '#FFD0DC', life: 1.8, vy: -24 });
     say('紅線綁好了！月老把你的名字寫進姻緣簿：「不早不晚，剛剛好。」', 'god');
+    setTimeout(() => maybeMini('match', { doneLabel: '完成' }, null, .7), 3400);
     setTimeout(() => { glow.setAttribute('opacity', '0'); S('yHaloC').setAttribute('opacity', '.2'); }, 1800);
     setTimeout(() => { thread.setAttribute('d', ''); }, 3200);
   }

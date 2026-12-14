@@ -1,7 +1,7 @@
 // 註生娘娘殿：栽花（選紅花或白花，拿起來插進供桌上的花盆，寫下為誰祈福）；獻虎頭鞋；娘娘籤。
 // 文案溫柔、不做任何醫療承諾。場景座標 360 × 645；SVG 裡的 id 都加 z 前綴。
 import bgUrl from './assets/zs/zs-bg.webp';
-import { runMini } from './mini/index.js';
+import { runMini, maybeMini } from './mini/index.js';
 import festUrl from './assets/zs/zs-festival.webp';
 import potUrl from './assets/zs/pot.webp';
 import redUrl from './assets/zs/flower-red.webp';
@@ -170,6 +170,7 @@ export function initZhusheng(api) {
 
   /* ----- 每天澆花 ----- */
   function grow() {
+    setTimeout(() => maybeMini('zsgrow', { doneLabel: '好了' }, null, .6), 3200);
     const f = zs.flower, before = growOf(f.water || 0);
     f.water = (f.water || 0) + 1; f.waterDay = dayKey(); save();
     const after = growOf(f.water);

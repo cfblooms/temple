@@ -1,6 +1,6 @@
 // 七夕前半場：做十六歲鑽七娘媽亭（固定）→ 有時再丟胭脂上屋頂 → 回 games-3 鵲橋＋穿針
 import { art, clamp, rand, pick, place } from './core.js';
-import { playItem, withExtras } from '../mini/index.js';
+import { playItem, withExtras, xr } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 
@@ -52,3 +52,6 @@ export function qixiBefore(st, o, finish) {
     else finish(t1);
   });
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+yanzhi = xr('qxyanzhi', yanzhi);

@@ -1,6 +1,7 @@
 // 彌勒殿「歡喜堂」：摸肚子（在彌勒佛的大肚子上來回摸，摸到他哈哈大笑）；丟煩惱（寫下煩惱揉成紙團，丟進左邊的大布袋，換回一顆金橘）；彌勒籤。
 // 構圖跟月老閣一樣（不放大）。場景座標 360 × 645；SVG 裡的 id 都加 ml 前綴。
 // 道具有 Gemini 圖就用圖（src/assets/ml/note.webp、kumquat.webp），沒有先用程式畫的。
+import { maybeMini } from './mini/index.js';
 import bgUrl from './assets/ml/ml-bg.webp';
 import festUrl from './assets/ml/ml-festival.webp';
 import basinUrl from './assets/ml/basin.webp';
@@ -127,6 +128,7 @@ export function initMile(api) {
       const y = new Date(); y.setDate(y.getDate() - 1);
       ml.streak = ml.rubDay === dayKey(y) ? ml.streak + 1 : 1; ml.rubDay = t; save();
     }
+    if (first) setTimeout(() => maybeMini('belly', { doneLabel: '好了' }, null, .7), 3600);
     glow(.95, 2400); sfx.chime(); sfx.buzz([20, 40, 20, 40, 20]);
     burst('spark', BELLY[0], BELLY[1], reduce ? 5 : 22);
     for (let i = 0; i < 4; i++) setTimeout(() => emit('heart', FACE[0] + (Math.random() - .5) * 60, FACE[1] - 10), i * 140);

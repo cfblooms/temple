@@ -2,6 +2,7 @@
 // 池子會跟著你來的天數一天天變熱鬧：清水小池 → 荷葉田田 → 蓮花盛開 → 金鯉現身 → 鯉躍龍門。
 // 場景 360 × 645，跟攤位一樣是一整張蓋在正殿上面的 SVG；SVG 裡的 id 都加 p 前綴。
 // 美術：有 Gemini 圖就用（src/assets/fs/*.webp），沒有先用程式畫的。
+import { maybeMini } from './mini/index.js';
 import { makeCarrier } from './carry.js';
 import { reduce, sleep, tween, pick, daily, yesterdayKey } from './stall.js';
 import { wallet } from './wallet.js';
@@ -360,6 +361,7 @@ export function initPond(api) {
     fs.feed.n++;
     const first = daily(fs, today, yesterdayKey());
     save();
+    if (first) setTimeout(() => maybeMini('pondguest', { doneLabel: '好了' }, null, .6), 3800);
     S('pScoopTag').textContent = `魚飼料 ${Math.max(0, FEEDS - fs.feed.n)}/${FEEDS}`;
     if (first) {
       wallet.earn(FEED_GIFT, '放生池餵魚', at[0], at[1] - 30);

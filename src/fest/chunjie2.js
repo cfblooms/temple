@@ -3,6 +3,7 @@
 //  初四 接神：燈籠接眾神 → 猜神明最愛的供品 → 灶君的天庭成績單（刮刮卡）
 //  初五 開工：掃窮氣出門 → 點鞭炮（games-1 的 kaigong）→ 接金幣 → 推開鐵捲門
 // 美術全用程式畫＋現有圖；之後有新圖可放 src/assets/fest/ 自動換（見檔案最下面 ART 清單）。
+import { playItem } from '../mini/index.js';
 import { hasArt, artUrl, sitImg, clamp, rand, pick, place } from './core.js';
 import { pickX, day1, day3, hideSeek, POOL2, POOL4, checkpoint, day5 as day5New } from './chunjie3.js';
 import mazuUrl from '../assets/gods/mazu.webp';
@@ -51,7 +52,9 @@ export function chain(st, o, rounds, finish) {
       loop(ms, fn) { let last = performance.now(); const run = () => { if (!c.on || !st.alive) return; const t = performance.now(), dt = Math.min(.08, (t - last) / 1000); last = t; if (fn(dt) !== false) st.later(ms, run); }; st.later(ms, run); },
     };
     st.progress(i, rounds.length); st.reset(0); st.buttons([]);
-    rounds[i++](st, o, c);
+    const rd = rounds[i++];
+    if (rd.xid) c.go = () => playItem(rd.xid, st, o, next); // 「普通」關卡的加碼：這關結束先玩加碼
+    rd(st, o, c);
   };
   next();
 }
@@ -456,3 +459,6 @@ export { day1, day3 };
 // 之後想換成 Gemini 圖時可以放進 src/assets/fest/（目前都是程式畫，這份只是備忘）：
 //   bg-chunjie-home / bg-chunjie-jieshen / bg-chunjie-kaigong（已有）、ss-zaojun / ss-jar（已有）
 //   cj-bill（帳單，初五掉落物）、cj-broom（掃把）、cj-shutter（鐵捲門）、cj-pocket（外婆口袋）、cj-lantern（迎字燈籠）
+
+// 加碼玩法標記（mini/morefest.js）
+Object.assign(lantern, { xid: 'cjlantern' }); Object.assign(guess, { xid: 'cjguess' }); Object.assign(report, { xid: 'cjreport' }); Object.assign(sweep, { xid: 'cjsweep' }); Object.assign(coins, { xid: 'cjcoins' });

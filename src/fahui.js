@@ -5,6 +5,7 @@
 // 報名資料：state.fahui = { cur, reg: { [法會id]: { names:[{name, kind:'xz'|'cj'}], mode:'gx'|'zx'|'wait', joined, segs, last, lamp } }, done:[…] }
 // 其他模組要加一場法會：import { FAHUI } from './fahui.js' 再 push 一筆同樣格式的設定（在 initFahui 之前）。
 // 場景 360 × 645，SVG 裡的 id 都加 fh 前綴。
+import { maybeMini } from './mini/index.js';
 import { reduce, sleep, tween, pick } from './stall.js';
 import { makeCarrier } from './carry.js';
 import { muyuSVG, strikeMuyu, makeChant, MUYU_TOP } from './muyu.js';
@@ -569,6 +570,7 @@ export function initFahui(api) {
       emit('text', x, y - 12, { text: `${STARS[i][1]}星君`, color: '#FFF4C0', size: 12, life: 1.8 });
     }
     r.segs++; r.last = dayKey(); save();
+    setTimeout(() => maybeMini('fahuiwork', { doneLabel: '好了' }, null, .6), 2600);
     paintStars(); paintTabs();
     const acc = total ? Math.round(good / total * 100) : 100;
     if (r.segs >= f.days) { await sleep(900); if (r0 === run) complete(); return; }

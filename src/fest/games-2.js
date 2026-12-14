@@ -1,6 +1,6 @@
 // 第二批節慶小遊戲：天公生、元宵、清明
 import { art, hasArt, sitArt, clamp, rand, pick, place } from './core.js';
-import { playItem, withExtras } from '../mini/index.js';
+import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
 import { pickRiddles } from './riddles.js';
@@ -135,7 +135,8 @@ const skyLantern = (wish) => hasArt('yx-skylantern') ? `<ellipse cy="40" rx="60"
   ${[...wish].map((c, i, a) => `<text y="${-30 + i * (90 / Math.max(4, a.length))}" text-anchor="middle" class="fest-cp" fill="#C8382E" style="font-size:${a.length > 4 ? 18 : 22}px">${c}</text>`).join('')}`;
 
 const yuanxiao = {
-  play(st, o) { yuanxiaoBefore(st, o, (pre) => yuanxiao.riddle(st, o, pre)); },
+  play(st, o) {
+    o = withExtrasAny(['yxlantern'], st, o); yuanxiaoBefore(st, o, (pre) => yuanxiao.riddle(st, o, pre)); },
   riddle(st, o, pre = '') {
     // 題庫一百多題＋程式出題，記住看過的題目，一輪之內不重複
     const seen = o.state ? (o.state.yxSeen ||= []) : [];
@@ -209,6 +210,7 @@ const ORDERS = [
 const rbIcon = (f, s = 1) => `<g transform="scale(${s})">${art('rb-' + f.id, 56, 40, `<ellipse rx="26" ry="14" fill="#FFF" stroke="#D8C8B0"/>${Array.from({ length: 9 }, (_, k) => `<rect x="${-16 + (k % 3) * 11}" y="${-8 + Math.floor(k / 3) * 5}" width="9" height="3.4" rx="1.6" fill="${f.c}" transform="rotate(${(k * 37) % 30 - 15} ${-12 + (k % 3) * 11} ${-6 + Math.floor(k / 3) * 5})"/>`).join('')}`)}</g>`;
 const runbing = {
   play(st, o) {
+    o = withExtrasAny(['qmask', 'qmroll'], st, o);
     const PLATE = [180, 340], ROWS = [460, 522], REST = RUNBING.map((_, i) => [62 + (i % 3) * 118, ROWS[i < 3 ? 0 : 1]]); // 托盤：兩排三格（整排往上，留位置給下面的按鈕）
     const fam = ORDERS.filter((x) => x.id !== o.me?.id).sort(() => Math.random() - .5).slice(0, 3);
     const SEATS = [[70, 150], [180, 132], [290, 150]];

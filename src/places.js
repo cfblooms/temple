@@ -6,7 +6,7 @@
 //   wa 淨身石槽：楊柳枝沾抹草水，把身上的灰點點拍掉
 // 每個地方都是 360 × 645 的一整張 SVG（跟攤位一樣），圖都是程式畫的，之後有 Gemini 圖再換。
 import { reduce, tween, pick, daily, yesterdayKey } from './stall.js';
-import { runMini } from './mini/index.js';
+import { runMini, maybeMini } from './mini/index.js';
 import { wallet } from './wallet.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -105,6 +105,7 @@ export function initStudy(api) {
     if (zx.n <= ZX_PAY_MAX) wallet.earn(ZX_PAY, '番茄鐘', 180, 250);
     paint();
     say(`一根蠟燭燒完了，專心了 <b>${r.mins} 分鐘</b>！${pick(ZX_CHEER)}${zx.n <= ZX_PAY_MAX ? `福氣 +${ZX_PAY}。` : ''}今天第 ${zx.n} 根，連續 ${zx.streak} 天來自習。`, 'god');
+    setTimeout(() => maybeMini('studymate', { doneLabel: '加油' }, null, .5), 3000);
   }
   function choose() {
     if (zx.run) { say(`蠟燭還在燒，剩 <b>${fmt(zx.run.t0 + zx.run.mins * 60000 - Date.now())}</b>。可以先離開，時間到回來就會算。`, 'god'); return; }
@@ -238,6 +239,7 @@ export function initSleep(api) {
         if (first) wallet.earn(XD_PAY, '睡前熄燈', 180, 330);
         document.body.classList.add('xd-night');
         say(`晚安。${first ? `今天的熄燈儀式完成，福氣 +${XD_PAY}。` : ''}已經連續 <b>${xd.streak}</b> 天好好睡前放鬆。點一下畫面就會亮回來。`, 'god');
+        setTimeout(() => maybeMini('lightsout', { doneLabel: '晚安' }, null, .5), 3000);
       });
   }
   document.addEventListener('pointerdown', () => { if (document.body.classList.contains('xd-night')) document.body.classList.remove('xd-night'); }, true);
@@ -325,6 +327,7 @@ export function initBoard(api) {
       save(); paint();
       if (passed.length) { sfx.chime(); burst('spark', ...at(rj.km).pos, reduce ? 4 : 16); } else sfx.pop();
       say(msg, 'god');
+      setTimeout(() => maybeMini('raojingstop', { doneLabel: '好了' }, null, .5), 3600);
     });
   }
   function ask() {
@@ -696,7 +699,7 @@ export function initGate(api) {
       });
       if (run !== wRun) return;
       sfx.chime(); wPhase = ''; wBusy = false;
-      goHall(); return;
+      maybeMini('gatestep', { doneLabel: '進廟' }, () => goHall(), .6); return;
     }
     wBusy = false;
   }

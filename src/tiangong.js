@@ -2,6 +2,7 @@
 // 招牌動作一「敬天」：轉身面向天空，把三支香插進廟口的天公爐，再三拜，雲會一層層散開。
 // 招牌動作二「上疏」：寫一張給天公的疏文，包在天公金裡，往天上一甩，化成金光送上天。
 // 另有天公籤。場景座標 360 × 645；SVG 裡的 id 都加 k 前綴。
+import { maybeMini } from './mini/index.js';
 import { makeCarrier } from './carry.js';
 import sticksUrl from './assets/sticks.webp';
 
@@ -229,6 +230,7 @@ export function initTiangong(api) {
     S('kBow').style.display = 'none';
     tg.jing = dayKey(); tg.days = (tg.days || 0) + 1; save();
     onJing?.(); // 初一十五全廟巡禮的第一站：天公爐
+    setTimeout(() => maybeMini('jingtian', { doneLabel: '好了' }, null, .6), 4200);
     sfx.chime(); sfx.buzz?.([20, 50, 20, 50, 40]);
     const rain = (n) => { if (n <= 0 || mode !== 'jing') return; emit('spark', 40 + Math.random() * 280, 60 + Math.random() * 40); setTimeout(() => rain(n - 1), 50); };
     rain(reduce ? 6 : 36);
@@ -323,6 +325,7 @@ export function initTiangong(api) {
       sfx.buzz?.([20, 40, 20]);
       say(`疏文化成金光，送上天了。「${esc(draft.name)}・${esc(draft.cat)}」天公伯收到了。${jingToday() ? '' : '下次可以先「<b>敬天</b>」插香三拜，再上疏。'}`, 'god');
       draft = null; flying = false;
+      setTimeout(() => maybeMini('shuwen', { doneLabel: '好了' }, null, .7), 3600);
       setTimeout(() => { if (mode === 'shu') { cam?.reset(0); partClouds(jingToday() ? 3 : 0); } }, 2200);
     }, 18);
   }

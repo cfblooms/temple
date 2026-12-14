@@ -1,4 +1,5 @@
 // 尾牙（臘月十六）夾刈包
+import { withExtrasAny } from '../mini/index.js';
 import { art, hasArt, clamp, rand, place } from './core.js';
 import { backdrop } from './games-1.js';
 import { weiyaAfter } from './weiya2.js';
@@ -58,6 +59,7 @@ const WY = [
 
 const weiya = {
   play(st, o) {
+    o = withExtrasAny(['wybun'], st, o);
     const BUN = [180, 384], ALTAR = [180, 248], REST = [[52, 548], [136, 556], [224, 556], [308, 548]];
     let phase = 'fill', pos = [0, 0], fold = 0, startY = null, sprinkle = 0, bites = 0;
     const laid = new Set();

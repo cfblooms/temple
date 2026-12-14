@@ -1,5 +1,6 @@
 // 媽祖平安符收集：每天可以求一個平安符（擲到聖筊才給），在香爐上「過爐」三圈，收進收集冊。
 // 12 種平安符，集滿有獎。存檔：state.amulet = { day, got: { id: 次數 }, all: bool }
+import { maybeMini } from './mini/index.js';
 import { tossJiao } from './jiaotoss.js';
 import { wallet } from './wallet.js';
 
@@ -83,7 +84,7 @@ export function initAmulet({ svg, state, save, say, sfx, burst, emit, openSheet,
       if (Math.random() < .25) emit('smoke', BURNER[0] + (Math.random() - .5) * 20, BURNER[1] - 10);
       if (k < 1) { requestAnimationFrame(step); return; }
       g.remove(); cam?.reset?.(600);
-      done(a);
+      maybeMini('amulet', { doneLabel: '蓋好了' }, () => done(a), .5);
     };
     requestAnimationFrame(step);
   }

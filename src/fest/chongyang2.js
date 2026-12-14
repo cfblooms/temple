@@ -1,4 +1,5 @@
 // 重陽前半場：陪阿嬤登高（固定）→ 隨機一關：敬老禮物猜心 或 九降風箏（原本的風箏）
+import { xr } from '../mini/index.js';
 import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -81,3 +82,6 @@ export function chongyangBefore(st, o, runKite, finishText) {
     if (which === 'kite') runKite(t1); else gifts(st, o, (t2) => finishText(`${t1}${t2}`));
   });
 }
+
+// 「普通」關卡的加碼（mini/morefest.js）：這關結束先玩加碼，再接原本的下一步
+climb = xr('cyclimb', climb);
