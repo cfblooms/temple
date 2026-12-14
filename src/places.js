@@ -156,7 +156,7 @@ export function initSleep(api) {
   const xd = state.xd || (state.xd = { last: '', streak: 0, total: 0 });
   // 有 Gemini 背景時，心鏡在右邊一點、小一點
   const ART_BG = !!A('xd-bg'), MS = ART_BG ? .8 : 1;
-  const MIRROR = ART_BG ? [228, 222] : [190, 244], BELL = [262, 486], CLOTH_REST = [76, 590];
+  const MIRROR = ART_BG ? [238, 223] : [190, 244], BELL = [262, 486], CLOTH_REST = [76, 590];
   const DU = DUST.map(([x, y]) => [MIRROR[0] + (x - 190) * MS, MIRROR[1] + (y - 244) * MS]);
   const svg = mount($('#xdHost'), `${bgOr('xd', `${BG('#2C2848', '#16132A', 'xdBg')}
     ${Array.from({ length: 14 }, (_, i) => `<circle cx="${(i * 67) % 340 + 10}" cy="${(i * 41) % 130 + 20}" r="${i % 3 ? 1.2 : 1.8}" fill="#FFF3C0" opacity=".7"/>`).join('')}

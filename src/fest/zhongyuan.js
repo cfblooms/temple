@@ -203,7 +203,7 @@ function river(st, o, next) {
     <path d="M60 645 C40 400 120 200 100 0 L260 0 C240 200 320 400 300 645Z" fill="#2E5A7A"/>
     ${Array.from({ length: 14 }, (_, i) => `<path d="M${rand(80, 260)} ${i * 46} q12 -4 24 0" stroke="#7AB0D0" stroke-width="2" fill="none" opacity=".5"/>`).join('')}
     ${Array.from({ length: 5 }, (_, i) => `<g transform="translate(${rand(110, 250)} ${60 + i * 26}) scale(.35)" opacity=".6">${waterLamp}</g>`).join('')}` })}
-    ${ROCKS.map(([x, y]) => `<g transform="translate(${x} ${y})"><ellipse rx="26" ry="14" fill="#4A4A50"/><ellipse cx="-6" cy="-4" rx="12" ry="5" fill="#6A6A70"/></g>`).join('')}
+    ${ROCKS.map(([x, y], ri) => hasArt('zy-rock-1') ? `<g transform="translate(${x} ${y})">${art('zy-rock-' + (ri % 3 + 1), 66, 40, '')}</g>` : `<g transform="translate(${x} ${y})"><ellipse rx="26" ry="14" fill="#4A4A50"/><ellipse cx="-6" cy="-4" rx="12" ry="5" fill="#6A6A70"/></g>`).join('')}
     <g id="wl" filter="url(#fToy)">${art('zy-lamp', 60, 54, waterLamp)}<text y="10" text-anchor="middle" class="zy-lamp-txt">${escX(sur)}</text></g>
     <text x="180" y="610" text-anchor="middle" class="fest-tip">手指在水燈下面左右撥水</text>`);
   const wl = st.$('#wl');

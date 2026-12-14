@@ -5,7 +5,7 @@
 //  初三：婉拒邀約／熄燈巡房（隨機）→ 蓋被關燈（games-1 原本）→ A 老鼠娶親
 //  初四：A 天庭入境櫃台 → 隨機 1～2 關（燈籠／猜供品／追垃圾車／冰箱塞剩菜）→ 灶君成績單
 //  初五：掃窮氣／收假症候群（隨機）→ 點鞭炮 → 接金幣 → 推鐵捲門＋A 開市第一位客人 → 舞獅採青（隨機）
-import { hasArt, artUrl, clamp, rand, pick, place } from './core.js';
+import { hasArt, artUrl, art, clamp, rand, pick, place } from './core.js';
 import { bg, T, pill, setPill, bubble, env, chain } from './chunjie2.js';
 import mazuUrl from '../assets/gods/mazu.webp';
 import caishenUrl from '../assets/gods/caishen.webp';
@@ -85,7 +85,7 @@ function bowls(st, o, c) {
   const items = [];
   st.set(`${bg('chunjie-home')}<g id="its"></g>${pill('bp', 180, 134, 240, '接住 0 / 9　碎 0')}
     <g id="kidr">${headImg(o, 'kid', 62)}<path d="M-22 40 h44" stroke="#7A4A2A" stroke-width="3" opacity=".0"/></g>
-    <g id="tray"><ellipse rx="54" ry="13" fill="#C8302A" stroke="#7A1410" stroke-width="3"/><ellipse rx="42" ry="7" cy="-2" fill="#E0504A"/></g>`);
+    <g id="tray">${hasArt('cj-tray') ? art('cj-tray', 124, 61, '') : '<ellipse rx="54" ry="13" fill="#C8302A" stroke="#7A1410" stroke-width="3"/><ellipse rx="42" ry="7" cy="-2" fill="#E0504A"/>'}</g>`);
   const its = st.$('#its'), tray = st.$('#tray'), kid = st.$('#kidr');
   st.say('小姪子在客廳亂跑，撞到桌子，碗盤飛起來！<b>左右滑</b>用紅盤子接住。真的破了就喊「碎碎平安」，過年不能罵人。', 'temple');
   c.touch({ down: (p) => { tx = clamp(p.x, 50, 310); assist = false; }, move: (p) => { tx = clamp(p.x, 50, 310); } });
@@ -94,14 +94,14 @@ function bowls(st, o, c) {
   c.loop(33, (dt) => {
     t += dt; acc -= dt;
     const kx = 180 + Math.sin(t * sp) * 130; place(kid, kx, 200 + Math.abs(Math.sin(t * 6)) * -8);
-    if (acc <= 0 && spawned < N) { acc = rand(.9, 1.25); spawned++; const g = st.add(`<g><path d="M-18 -4 Q0 26 18 -4Z" fill="#fff" stroke="#1A4A8A" stroke-width="3"/><path d="M-12 4 H12" stroke="#1A4A8A" stroke-width="2"/></g>`); its.appendChild(g); items.push({ g, x: kx, y: 230, vx: rand(-40, 40), vy: -60, r: rand(-3, 3) }); }
+    if (acc <= 0 && spawned < N) { acc = rand(.9, 1.25); spawned++; const g = st.add(`<g>${hasArt('cj-bowl') ? art('cj-bowl', 40, 34, '') : '<path d="M-18 -4 Q0 26 18 -4Z" fill="#fff" stroke="#1A4A8A" stroke-width="3"/><path d="M-12 4 H12" stroke="#1A4A8A" stroke-width="2"/>'}</g>`); its.appendChild(g); items.push({ g, x: kx, y: 230, vx: rand(-40, 40), vy: -60, r: rand(-3, 3) }); }
     if (assist) { const f = items.sort((a, b) => b.y - a.y)[0]; if (f) tx = clamp(f.x, 50, 310); }
     bx += (tx - bx) * Math.min(1, dt * 12); place(tray, bx, 572);
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i]; it.vy += 300 * dt; it.x += it.vx * dt; it.y += it.vy * dt; if (it.x < 16 || it.x > 344) it.vx *= -1;
       place(it.g, it.x, it.y, 1.3, (t * it.r * 60) % 360);
       if (it.vy > 0 && it.y > 548 && it.y < 590 && Math.abs(it.x - bx) < 56) { caught++; st.sfx.pop(); it.g.remove(); items.splice(i, 1); setPill(st, 'bp', `接住 ${caught} / ${N}　碎 ${broken}`); continue; }
-      if (it.y > 640) { broken++; st.sfx.knock(); st.floatText('碎碎平安！', it.x, 560, '#FFE08A'); it.g.remove(); items.splice(i, 1); setPill(st, 'bp', `接住 ${caught} / ${N}　碎 ${broken}`); }
+      if (it.y > 640) { broken++; st.sfx.knock(); st.floatText('碎碎平安！', it.x, 560, '#FFE08A'); if (hasArt('cj-shards')) { const sh = st.add(`<g>${art('cj-shards', 56, 25, '')}</g>`); its.appendChild(sh); place(sh, clamp(it.x, 30, 330), 624); st.later(1400, () => sh.remove()); } it.g.remove(); items.splice(i, 1); setPill(st, 'bp', `接住 ${caught} / ${N}　碎 ${broken}`); }
     }
     if (spawned >= N && !items.length) { c.on = false; st.buttons([]); st.sfx.chime(); st.floatText(broken ? `碎 ${broken} 個，歲歲平安！` : '一個都沒破！', 180, 300, '#FFE08A'); st.burst('heart', 180, 300, 10); st.later(1500, c.go); return false; }
   });
@@ -198,11 +198,11 @@ function traffic(st, o, c) {
   const COL = ['#8AA0C8', '#E0E0E0', '#6A8A6A', '#D0B070', '#B08AC8', '#999', '#C86A6A'];
   const stripes = [0, 1].map((k) => [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((i) => `<rect x="${125 + k * 112}" y="${i * 44}" width="6" height="26" fill="#fff" opacity=".85"/>`).join('')).join('');
   dodge(st, o, c, {
-    bgSvg: `<rect width="360" height="645" fill="#6A6A70"/><rect x="0" width="16" height="645" fill="#4A8A3A"/><rect x="344" width="16" height="645" fill="#4A8A3A"/>`, stripes, scrollEl: true,
+    bgSvg: hasArt('cj-road-bg') ? `<image href="${artUrl('cj-road-bg')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="360" height="645" fill="#6A6A70"/><rect x="0" width="16" height="645" fill="#4A8A3A"/><rect x="344" width="16" height="645" fill="#4A8A3A"/>`, stripes: hasArt('cj-road-bg') ? '' : stripes, scrollEl: !hasArt('cj-road-bg'),
     secs: 9, speed: 250, pillText: (p) => `到外婆家還有 ${Math.round((1 - p) * 12 * 10) / 10} 公里`, win: (h) => (h ? `平安到家！擦撞 ${h} 次` : '順順到外婆家！'), hitText: ['嗶～！', '差點擦撞', '煞車！'],
     say: '初二回娘家，<b>國道大塞車</b>！左右滑換車道鑽空隙，後座的小孩一直問「到了沒」。', line: ['後座：到了沒～', '外婆的菜要涼了！'],
-    player: () => '<rect x="-24" y="-38" width="48" height="76" rx="12" fill="#D8352A" stroke="#7A1410" stroke-width="3"/><rect x="-16" y="-24" width="32" height="18" rx="4" fill="#BDE"/><rect x="-14" y="14" width="28" height="12" rx="3" fill="#7A1410"/>',
-    make: () => ({ w: 50, h: 78, svg: `<rect x="-24" y="-38" width="48" height="76" rx="12" fill="${pick(COL)}" stroke="#333" stroke-width="2.5"/><rect x="-16" y="-24" width="32" height="18" rx="4" fill="#BDE" opacity=".9"/><rect x="-16" y="16" width="32" height="10" rx="3" fill="#444" opacity=".5"/>` }),
+    player: () => hasArt('cj-car-me') ? art('cj-car-me', 54, 82, '') : '<rect x="-24" y="-38" width="48" height="76" rx="12" fill="#D8352A" stroke="#7A1410" stroke-width="3"/><rect x="-16" y="-24" width="32" height="18" rx="4" fill="#BDE"/><rect x="-14" y="14" width="28" height="12" rx="3" fill="#7A1410"/>',
+    make: () => (hasArt('cj-car-1') ? { w: 50, h: 78, svg: art('cj-car-' + (1 + Math.floor(Math.random() * 5)), 54, 82, '') } : { w: 50, h: 78, svg: `<rect x="-24" y="-38" width="48" height="76" rx="12" fill="${pick(COL)}" stroke="#333" stroke-width="2.5"/><rect x="-16" y="-24" width="32" height="18" rx="4" fill="#BDE" opacity=".9"/><rect x="-16" y="16" width="32" height="10" rx="3" fill="#444" opacity=".5"/>` }),
   });
 }
 
@@ -211,7 +211,7 @@ function heart(st, o, c) {
   const CZ = ['student', 'hoodie', 'junior'].filter((id) => head(o, id)); const POS = [[60, 190], [180, 140], [300, 190]];
   const TURNS = 12; let turn = 0, win = 0, lose = 0, open = false, penalized = false, tOpen = 0, ai = 0;
   st.set(`${bg('chunjie-home')}${pill('sc', 180, 134, 250, '你 0　表兄妹 0')}
-    <ellipse cx="180" cy="400" rx="168" ry="104" fill="#2E7A4A" stroke="#7A4A2A" stroke-width="8"/>
+    ${hasArt('cj-card-table') ? `<image href="${artUrl('cj-card-table')}" x="0" y="296" width="360" height="204" preserveAspectRatio="xMidYMid meet"/>` : '<ellipse cx="180" cy="400" rx="168" ry="104" fill="#2E7A4A" stroke="#7A4A2A" stroke-width="8"/>'}
     ${CZ.map((id, i) => `<g transform="translate(${POS[i][0]} ${POS[i][1]})">${headImg(o, id, 64)}</g>`).join('')}
     <g id="cd" transform="translate(180 400)"></g>${pill('cl', 180, 300, 150, '喊：1', '#FFE08A')}<g id="sl"></g>`);
   st.say('輪流喊 1、2、3…，每人翻一張牌。<b>翻出來的數字跟喊的一樣就快拍</b>！點畫面任何地方拍下去，拍錯要罰。', 'temple');
@@ -262,21 +262,23 @@ function invites(st, o, c) {
 
 // C：一分鐘熄燈巡房，找出還亮著的
 function lightsRound(st, o, c) {
-  const DEV = [['電視', '#6AC8FF'], ['廁所燈', '#FFE98A'], ['冰箱門開著', '#BFF'], ['電腦', '#9A9AFF'], ['檯燈', '#FFD08A'], ['電風扇', '#C8F0C0'], ['玄關燈', '#FFE0A0'], ['音響', '#E0A0FF']];
+  const LT = { 電視: ['tv', 120, 92], 廁所燈: ['toilet', 112, 86], 電腦: ['pc', 120, 92], 電風扇: ['fan', 84, 110], 玄關燈: ['door', 66, 110], 音響: ['audio', 124, 100] };
+  const useArt = Object.values(LT).every(([k]) => hasArt('cj-lt-' + k));
+  const DEV = useArt ? Object.keys(LT).map((n) => [n, '#FFE98A']) : [['電視', '#6AC8FF'], ['廁所燈', '#FFE98A'], ['冰箱門開著', '#BFF'], ['電腦', '#9A9AFF'], ['檯燈', '#FFD08A'], ['電風扇', '#C8F0C0'], ['玄關燈', '#FFE0A0'], ['音響', '#E0A0FF']];
   const slots = [[96, 240], [264, 240], [96, 360], [264, 360], [96, 480], [264, 480]];
   const devs = shuffle(DEV).slice(0, 6).map(([n, col], i) => ({ n, col, x: slots[i][0], y: slots[i][1], on: false }));
   shuffle(devs).slice(0, 4).forEach((d) => { d.on = true; });
   const night = { n: '小夜燈', x: 180, y: 590, decoy: true };
   let t = 0, left = 4, TL = 15, over = false;
-  st.set(`${bg('chunjie-night', '#3A3456', '#262040', .2)}${pill('lp', 180, 134, 250, '還亮著 4 個')}${devs.map((d, i) => `<g id="dv${i}" transform="translate(${d.x} ${d.y})"><rect x="-62" y="-44" width="124" height="88" rx="14" fill="${d.on ? d.col : '#3A3A4A'}" stroke="#8A7A5A" stroke-width="4"/><text y="8" text-anchor="middle" class="fest-small" style="font-size:16px;font-weight:900" fill="${d.on ? '#222' : '#aaa'}">${d.n}</text></g>`).join('')}
-    <g transform="translate(180 590)"><circle r="22" fill="#FFB86A" opacity=".8"/><text y="42" text-anchor="middle" class="fest-small" style="font-size:12px;font-weight:900" fill="#FFE0B0">小夜燈</text></g>
+  st.set(`${bg('chunjie-night', '#3A3456', '#262040', .2)}${pill('lp', 180, 134, 250, '還亮著 4 個')}${devs.map((d, i) => useArt ? `<g id="dv${i}" transform="translate(${d.x} ${d.y})"><g class="ltimg" style="${d.on ? 'filter:drop-shadow(0 0 10px rgba(255,230,140,.9))' : 'filter:brightness(.45) saturate(.35)'}">${art('cj-lt-' + LT[d.n][0], LT[d.n][1], LT[d.n][2], '')}</g></g>` : `<g id="dv${i}" transform="translate(${d.x} ${d.y})"><rect x="-62" y="-44" width="124" height="88" rx="14" fill="${d.on ? d.col : '#3A3A4A'}" stroke="#8A7A5A" stroke-width="4"/><text y="8" text-anchor="middle" class="fest-small" style="font-size:16px;font-weight:900" fill="${d.on ? '#222' : '#aaa'}">${d.n}</text></g>`).join('')}
+    <g transform="translate(180 590)">${hasArt('cj-lt-night') ? art('cj-lt-night', 52, 50, '') : '<circle r="22" fill="#FFB86A" opacity=".8"/>'}<text y="42" text-anchor="middle" class="fest-small" style="font-size:12px;font-weight:900" fill="#FFE0B0">小夜燈</text></g>
     <g id="tb" transform="translate(180 168)"><rect x="-130" y="-9" width="260" height="18" rx="9" fill="rgba(0,0,0,.4)"/><rect id="tbf" x="-128" y="-7" width="256" height="14" rx="7" fill="#E0442E"/></g>`);
   st.say('早點睡！<b>限時內巡房</b>，把還亮著的電視、燈、冰箱點一下關掉。每次亮的地方都不一樣。小夜燈要留著喔。', 'temple');
   const end = (win) => { if (over) return; over = true; c.on = false; st.buttons([]); if (win) { st.sfx.chime(); st.floatText('全部關好了！', 180, 300, '#FFE08A'); } else { st.sfx.knock(); st.floatText('時間到，剩下的明天再關', 180, 300, '#FFD0B0'); } st.later(1400, c.go); };
   c.touch({ down: (p) => {
     if (over) return;
     if (Math.hypot(p.x - night.x, p.y - night.y) < 36) { TL -= 2; st.sfx.knock(); st.floatText('小夜燈要留著！-2 秒', 180, 540, '#FFB0A0'); return; }
-    devs.forEach((d, i) => { if (d.on && Math.abs(p.x - d.x) < 64 && Math.abs(p.y - d.y) < 46) { d.on = false; left--; st.sfx.pop(); const g = st.$('#dv' + i); g.querySelector('rect').setAttribute('fill', '#3A3A4A'); g.querySelector('text').setAttribute('fill', '#aaa'); setPill(st, 'lp', `還亮著 ${left} 個`); if (!left) end(true); } });
+    devs.forEach((d, i) => { if (d.on && Math.abs(p.x - d.x) < 64 && Math.abs(p.y - d.y) < 46) { d.on = false; left--; st.sfx.pop(); const g = st.$('#dv' + i); const im = g.querySelector('.ltimg'); if (im) im.style.filter = 'brightness(.45) saturate(.35)'; else { g.querySelector('rect').setAttribute('fill', '#3A3A4A'); g.querySelector('text').setAttribute('fill', '#aaa'); } setPill(st, 'lp', `還亮著 ${left} 個`); if (!left) end(true); } });
   } });
   c.loop(100, (dt) => { t += dt; st.$('#tbf')?.setAttribute('width', Math.max(0, 256 * (1 - t / TL)).toFixed(1)); if (t >= TL) { end(false); return false; } });
 }
@@ -290,7 +292,9 @@ function wedding(st, o, c) {
     <g id="mice" opacity="0"></g>
     <g id="mt" transform="translate(180 176)" opacity="0"><rect x="-120" y="-9" width="240" height="18" rx="9" fill="rgba(0,0,0,.4)"/><rect id="mtf" x="-118" y="-7" width="0" height="14" rx="7" fill="#E0442E"/>${T(0, -16, '虎爺睡意', 12, '#FFF4E0', '#3A1A08')}</g>`);
   const mice = st.$('#mice');
-  mice.innerHTML = [0, 1, 2, 3].map((k) => { const bride = k === 2; return `<g id="ms${k}" transform="translate(${-30 - k * 60} 545)"><ellipse rx="20" ry="13" fill="#9A9AA6"/><circle cx="14" cy="-9" r="7" fill="#B0B0BC"/><circle cx="19" cy="-2" r="2" fill="#222"/><path d="M-20 2 q-16 6 -22 -6" stroke="#777" stroke-width="2" fill="none"/>${bride ? '<rect x="-14" y="-32" width="28" height="22" fill="#D8352A" stroke="#FFD54A" stroke-width="2"/><text y="-15" text-anchor="middle" font-size="14" fill="#FFE14A" font-weight="900">囍</text>' : ''}</g>`; }).join('');
+  const MW = [331, 245, 234, 294];
+  const mouseArt = hasArt('cj-mouse-1');
+  mice.innerHTML = [0, 1, 2, 3].map((k) => { if (mouseArt) { const w = MW[k] * 64 / 256; return `<g id="ms${k}" transform="translate(${-30 - k * 60} 545)"><g transform="translate(0 -22)">${art('cj-mouse-' + (k + 1), w, 64, '')}</g></g>`; } const bride = k === 2; return `<g id="ms${k}" transform="translate(${-30 - k * 60} 545)"><ellipse rx="20" ry="13" fill="#9A9AA6"/><circle cx="14" cy="-9" r="7" fill="#B0B0BC"/><circle cx="19" cy="-2" r="2" fill="#222"/><path d="M-20 2 q-16 6 -22 -6" stroke="#777" stroke-width="2" fill="none"/>${bride ? '<rect x="-14" y="-32" width="28" height="22" fill="#D8352A" stroke="#FFD54A" stroke-width="2"/><text y="-15" text-anchor="middle" font-size="14" fill="#FFE14A" font-weight="900">囍</text>' : ''}</g>`; }).join('');
   st.say('夜深了，初三是<b>老鼠娶親</b>的日子！先用手指在地板上<b>撒米鋪路</b>，迎親隊伍才有路走。', 'temple');
   c.touch({
     down: (p) => { lx = p.x; ly = p.y; if (phase === 'march' && Math.abs(p.x - 180) < 120 && p.y > 270 && p.y < 480) { meter = Math.max(0, meter - .2); st.sfx.pop(); st.burst('heart', p.x, p.y - 10, 2); } },
@@ -358,8 +362,9 @@ function trash(st, o, c) {
   const BIN = [['一般', '#555', 70], ['回收', '#2A7AC8', 180], ['廚餘', '#4A9A3A', 290]];
   const items = shuffle(TRASH).slice(0, 9); let i = 0, ok = 0, t = 0, drag = false, ix = 180, iy = 290; const TL = 26;
   st.set(`${bg('chunjie-kaigong', '#F6D2A4', '#E8AC72', .15)}${pill('tp', 180, 134, 250, '分對 0 / 9')}
-    <g id="tr" transform="translate(300 220)"><rect x="-44" y="-30" width="88" height="52" rx="8" fill="#F0C020" stroke="#5A4A10" stroke-width="3"/><rect x="-80" y="-14" width="38" height="36" rx="6" fill="#F0C020" stroke="#5A4A10" stroke-width="3"/><circle cx="-60" cy="26" r="11" fill="#333"/><circle cx="26" cy="26" r="11" fill="#333"/></g>
-    ${BIN.map(([n, col, x]) => `<g transform="translate(${x} 560)"><rect x="-42" y="-42" width="84" height="84" rx="10" fill="${col}" stroke="#222" stroke-width="3"/>${T(0, 8, n, 18, '#fff', '#222')}</g>`).join('')}
+    <g id="tr" transform="translate(262 222)">${hasArt('cj-garbage-truck') ? art('cj-garbage-truck', 140, 95, '') : ''}</g>
+    ${hasArt('cj-garbage-truck') ? '' : `<g id="tr" transform="translate(300 220)"><rect x="-44" y="-30" width="88" height="52" rx="8" fill="#F0C020" stroke="#5A4A10" stroke-width="3"/><rect x="-80" y="-14" width="38" height="36" rx="6" fill="#F0C020" stroke="#5A4A10" stroke-width="3"/><circle cx="-60" cy="26" r="11" fill="#333"/><circle cx="26" cy="26" r="11" fill="#333"/></g>`}
+    ${BIN.map(([n, col, x], bi) => hasArt('cj-bin-general') ? `<g transform="translate(${x} 556)">${art('cj-bin-' + ['general', 'recycle', 'food'][bi], 70, 112, '')}${T(0, 74, n, 16, '#fff', '#222')}</g>` : `<g transform="translate(${x} 560)"><rect x="-42" y="-42" width="84" height="84" rx="10" fill="${col}" stroke="#222" stroke-width="3"/>${T(0, 8, n, 18, '#fff', '#222')}</g>`).join('')}
     <g id="tb" transform="translate(180 170)"><rect x="-120" y="-8" width="240" height="16" rx="8" fill="rgba(0,0,0,.4)"/><rect id="tbf" x="-118" y="-6" width="236" height="12" rx="6" fill="#E0442E"/></g><g id="it" transform="translate(180 290)"></g>`);
   st.say('初一到初三不倒垃圾，初四<b>垃圾車</b>終於來了！音樂停之前，<b>把垃圾拖到對的桶子</b>：一般、回收、廚餘。', 'temple');
   const show = () => { if (i >= items.length) return fin(); ix = 180; iy = 290; st.$('#it').innerHTML = `<rect x="-62" y="-22" width="124" height="44" rx="10" fill="#FFF4D8" stroke="#8A5A2A" stroke-width="3"/>${T(0, 6, items[i][0], 18, '#3A1A08', '#FFF4D8')}`; place(st.$('#it'), ix, iy); st.progress(i, items.length); };
@@ -389,8 +394,8 @@ function fridge(st, o, c) {
   const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
   { let cx = 16, cy = 450; pcs.forEach((p) => { const pw = p.w * CW; if (cx + pw > 348) { cx = 16; cy += 56; } p.tx = cx + pw / 2; p.ty = cy; cx += pw + 8; }); }
   st.set(`${bg('chunjie-home')}${pill('fp', 180, 134, 250, `塞好 0 / ${pcs.length}`)}
-    <rect x="${FX - 8}" y="${FY - 8}" width="${COLS * CW + 16}" height="${ROWS * CH + 16}" rx="14" fill="#E8EEF2" stroke="#8A9AA8" stroke-width="5"/>
-    ${[...Array(ROWS)].map((_, r) => `<rect x="${FX}" y="${FY + r * CH + CH - 6}" width="${COLS * CW}" height="6" fill="#AAB8C4"/>`).join('')}
+    ${hasArt('cj-fridge') ? [[95, 228], [228, 357], [357, 590]].map(([y0, y1], r) => `<svg x="${FX}" y="${FY + r * CH}" width="${COLS * CW}" height="${CH}" viewBox="248 ${y0} 412 ${y1 - y0}" preserveAspectRatio="none" overflow="hidden"><image href="${artUrl('cj-fridge')}" width="900" height="770"/></svg>`).join('') + `<rect x="${FX - 2}" y="${FY - 2}" width="${COLS * CW + 4}" height="${ROWS * CH + 4}" rx="4" fill="none" stroke="#9CB4C8" stroke-width="3"/>` : `    <rect x="${FX - 8}" y="${FY - 8}" width="${COLS * CW + 16}" height="${ROWS * CH + 16}" rx="14" fill="#E8EEF2" stroke="#8A9AA8" stroke-width="5"/>
+    ${[...Array(ROWS)].map((_, r) => `<rect x="${FX}" y="${FY + r * CH + CH - 6}" width="${COLS * CW}" height="6" fill="#AAB8C4"/>`).join('')}`}
     ${pcs.map((p, i) => `<g id="pc${i}"><rect x="${-p.w * CW / 2 + 3}" y="${-CH / 2 + 8}" width="${p.w * CW - 6}" height="${CH - 18}" rx="9" fill="${p.col}" stroke="#4A2A10" stroke-width="2.5"/>${T(0, 6, p.n, 14, '#3A1A08', 'none')}</g>`).join('')}`);
   pcs.forEach((p, i) => place(st.$('#pc' + i), p.tx, p.ty));
   st.say('除夕剩一堆菜，<b>冰箱塞不下</b>！把剩菜一盤一盤<b>拖進冰箱</b>，關上門。（每一格只能放一盤）', 'temple');
@@ -419,7 +424,7 @@ export { checkpoint };
 // B：收假症候群（鬧鐘貪睡＋找東西）
 function alarm(st, o, c) {
   let snooze = 2, mins = 10, late = 0;
-  const clock = () => `<g transform="translate(180 330)"><circle r="92" fill="#FFF" stroke="#C8302A" stroke-width="10"/><circle cx="-64" cy="-80" r="26" fill="#C8302A"/><circle cx="64" cy="-80" r="26" fill="#C8302A"/><path d="M0 0 V-58 M0 0 L40 14" stroke="#222" stroke-width="7" stroke-linecap="round"/>${T(0, 62, `07:${String(mins).padStart(2, '0')}`, 22, '#222', 'none')}</g>`;
+  const clock = () => `<g transform="translate(180 330)">${hasArt('cj-clock') ? `<g transform="translate(0 -161)"><image href="${artUrl('cj-clock')}" x="-125" width="250" height="284"/></g>` : '<circle r="92" fill="#FFF" stroke="#C8302A" stroke-width="10"/><circle cx="-64" cy="-80" r="26" fill="#C8302A"/><circle cx="64" cy="-80" r="26" fill="#C8302A"/>'}<path d="M0 0 V-58 M0 0 L40 14" stroke="#222" stroke-width="7" stroke-linecap="round"/>${T(0, 62, `07:${String(mins).padStart(2, '0')}`, 22, '#222', 'none')}</g>`;
   st.set(`${bg('chunjie-night', '#3A3456', '#262040', .1)}${pill('ap', 180, 134, 250, '貪睡剩 2 次')}<g id="ck">${clock()}</g>${T(180, 470, '鈴鈴鈴！', 36, '#FFE14A', '#8A1E14')}<g id="bb"></g>`);
   st.say('開工日<b>收假症候群</b>！鬧鐘在響，你還想睡…按「貪睡」會多睡幾分鐘，但起床後找東西的時間會變少。', 'temple');
   const wake = () => {
