@@ -1,5 +1,7 @@
 // 元宵前半場：隨機一關（偷挾菜 或 提燈籠遊街）→ 回 games-2 猜燈謎擂台、放天燈
 import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
+import farmerFace from '../assets/chars/farmer-head.webp';
+import farmerBack from '../assets/chars/farmer-back.webp';
 
 function nextPick(key, pool) {
   let last = ''; try { last = localStorage.getItem(key) || ''; } catch { /* 無痕模式 */ }
@@ -8,22 +10,32 @@ function nextPick(key, pool) {
   return ch;
 }
 const bg = () => (hasArt('yx-garden') ? `<image href="${artUrl('yx-garden')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : '<rect width="360" height="645" fill="#2A2050"/><rect y="400" width="360" height="245" fill="#5A4030"/>');
-const tip = (t) => `<text id="tip" x="180" y="624" text-anchor="middle" class="fest-tip">${t}</text>`;
+const tip = (t, y = 624) => `<text id="tip" x="180" y="${y}" text-anchor="middle" class="fest-tip">${t}</text>`;
 const cnt = (t) => `<text id="cnt" x="180" y="110" text-anchor="middle" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="4" paint-order="stroke">${t}</text>`;
 
 /* ---------- B：偷挾菜：阿伯背對時快偷，他回頭就要停手 ---------- */
 function steal(st, o, next) {
   const SPOTS = [[70, 470], [160, 520], [250, 470], [110, 400], [230, 400]]; let got = 0, caught = 0, looking = false, over = false, rounds = 0;
   st.progress(0, 4);
-  st.set(`${bg()}<g id="farmer" transform="translate(180 330)"><text y="0" text-anchor="middle" font-size="64">👴</text><text id="fe" y="-52" text-anchor="middle" font-size="26"></text></g>
+  // 阿伯用農夫大頭：背對 = 帽子後面（安全），回頭 = 正臉（不要動）；下半身淡出像站在菜園後面
+  const HW = 104, HH = HW * 620 / 520;
+  st.set(`${bg()}<defs><linearGradient id="fmFade" x1="0" y1="0" x2="0" y2="1"><stop offset=".8" stop-color="#fff"/><stop offset=".95" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fmMask" maskContentUnits="userSpaceOnUse"><rect x="${-HW / 2}" y="${-HH}" width="${HW}" height="${HH}" fill="url(#fmFade)"/></mask></defs>
+    <g id="farmer" transform="translate(180 372)"><g id="fmFlip"><g mask="url(#fmMask)"><image id="fmImg" href="${farmerBack}" x="${-HW / 2}" y="${-HH}" width="${HW}" height="${HH}"/></g></g>
+    <text id="fe" y="${-HH + 14}" x="34" text-anchor="middle" font-size="28" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="3" paint-order="stroke"></text></g>
     ${SPOTS.map(([x, y], i) => `<g id="on${i}" class="fest-hit" data-nograb transform="translate(${x} ${y})">${art('yx-onion', 56, 80, '<text y="10" text-anchor="middle" font-size="40">🧅</text>')}</g>`).join('')}
-    ${cnt('0 / 5')}${tip('阿伯背對你時，快點蔥；他一回頭就不要動')}`);
+    ${cnt('0 / 5')}${tip('阿伯背對你時快點蔥，他一回頭就不要動', 150)}`);
   st.say('元宵有個老習俗：<b>偷挾菜，嫁好婆（嫁好郎）</b>，據說偷到蔥會嫁到好人家、聰明有福氣。阿伯背對你的時候<b>快點蔥</b>，他轉過來看你的時候千萬不要動！', 'temple');
-  const fe = st.$('#fe'), farmer = st.$('#farmer');
+  const fe = st.$('#fe'), img = st.$('#fmImg'), flip = st.$('#fmFlip');
+  // 轉頭：先壓扁成一條，換圖，再撐開
+  const turn = (face) => st.tween(260, (k) => {
+    if (k >= .5 && img.dataset.face !== String(face)) { img.dataset.face = String(face); img.setAttribute('href', face ? farmerFace : farmerBack); }
+    flip.setAttribute('transform', `scale(${Math.max(.08, Math.abs(1 - 2 * k))} 1)`);
+  }, () => flip.setAttribute('transform', ''));
   const cycle = () => {
     if (over) return;
-    looking = false; fe.textContent = ''; farmer.style.opacity = 1;
-    st.later(rand(1400, 2600), () => { if (over) return; fe.textContent = '❗'; st.sfx.pop(); st.later(500, () => { if (over) return; looking = true; fe.textContent = '👀'; st.later(rand(900, 1500), () => { rounds++; if (rounds >= 7 || got >= 5) { finish(); } else cycle(); }); }); });
+    if (looking) turn(false);
+    looking = false; fe.textContent = '';
+    st.later(rand(1400, 2600), () => { if (over) return; fe.textContent = '❗'; st.sfx.pop(); st.later(500, () => { if (over) return; looking = true; fe.textContent = ''; turn(true); st.later(rand(900, 1500), () => { rounds++; if (rounds >= 7 || got >= 5) { finish(); } else cycle(); }); }); });
   };
   const finish = () => { if (over) return; over = true; looking = false; st.buttons([]); st.progress(4, 4); st.later(500, () => next(got >= 5 ? '偷挾菜成功，蔥偷了一大把，傳說會嫁好人家。' : `只偷到 ${got} 根蔥${caught ? '，還被阿伯抓到' : ''}，明年再來。`)); };
   SPOTS.forEach((_, i) => st.$('#on' + i).addEventListener('click', () => {
@@ -44,7 +56,7 @@ function stroll(st, o, next) {
   st.set(`${bg()}<g id="ln" transform="translate(180 420)">${art('yx-handlantern', 120, 150, '<circle r="40" fill="#E0443E"/>')}<circle id="fl" cx="-8" cy="22" r="34" fill="url(#fGlow)" opacity=".9"/></g>
     <g id="wind" opacity="0"><path d="M0 0h60l-14-12M60 0l-14 12" stroke="#FFF" stroke-width="6" fill="none" stroke-linecap="round"/></g>
     <rect id="sh" width="150" height="400" y="220" fill="#8AD0FF" opacity="0"/>
-    <rect x="70" y="140" width="220" height="12" rx="6" fill="#3A2A1A" opacity=".7"/><rect id="fb" x="72" y="142" width="216" height="8" rx="4" fill="#FFD84A"/>${cnt('燈火')}${tip('風從哪邊來，就點哪一邊擋風')}`);
+    <rect x="70" y="140" width="220" height="12" rx="6" fill="#3A2A1A" opacity=".7"/><rect id="fb" x="72" y="142" width="216" height="8" rx="4" fill="#FFD84A"/>${cnt('燈火')}${tip('風從哪邊來，就點哪一邊擋風', 178)}`);
   st.say('元宵<b>提燈籠遊街</b>！風會從左邊或右邊吹來，<b>看到箭頭就點那一邊</b>擋住風，別讓燈籠熄了。走完這段街就算成功。', 'temple');
   const ln = st.$('#ln'), wind = st.$('#wind'), fl = st.$('#fl'), fb = st.$('#fb');
   const block = (side) => { if (over) return; shield = .4; st.sfx.pop(); if (gust && !gust.done && gust.side === side) { gust.hit = true; st.floatText('擋住了！', 180, 300, '#FFE29A'); } };
