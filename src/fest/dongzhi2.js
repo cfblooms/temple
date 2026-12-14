@@ -111,10 +111,18 @@ function diandang(st, o, next) {
 
 /* ---------- B：湯圓黏門窗（驅邪）：點發亮的地方把湯圓黏上去 ---------- */
 function sticky(st, o, next) {
-  const SPOTS = [[70, 300, '窗戶'], [290, 300, '大門'], [180, 250, '米缸'], [70, 470, '灶'], [290, 470, '門閂'], [180, 420, '窗花']];
+  // 有 bg-dongzhi-door（老家門口與灶腳）就把發亮點對到圖裡真的門窗米缸上，只留小名牌；沒有就用廚房背景＋虛線框。
+  const door = hasArt('bg-dongzhi-door');
+  const SPOTS = door
+    ? [[128, 192, '窗戶'], [296, 236, '大門'], [182, 272, '米缸'], [56, 396, '灶'], [282, 388, '門閂'], [72, 133, '窗花']]
+    : [[70, 300, '窗戶'], [290, 300, '大門'], [180, 250, '米缸'], [70, 470, '灶'], [290, 470, '門閂'], [180, 420, '窗花']];
   const seq = shuffle(SPOTS).slice(0, 4); let i = 0, hit = 0;
   st.progress(3, 5);
-  st.set(`${room()}<g id="spots">${SPOTS.map(([x, y, n]) => `<g transform="translate(${x} ${y})"><rect x="-44" y="-30" width="88" height="60" rx="8" fill="#7A3A20" opacity=".45" stroke="#FFE29A" stroke-width="2" stroke-dasharray="6 5"/><text y="6" text-anchor="middle" class="fest-small" fill="#FFF4D8">${n}</text></g>`).join('')}</g>
+  const bg = door ? `<g transform="translate(180 322.5)">${art('bg-dongzhi-door', 360, 645, '')}</g><text x="180" y="52" text-anchor="middle" class="fest-sign">冬至</text>` : room();
+  const spot = ([x, y, n]) => (door
+    ? `<g transform="translate(${x} ${y + 34})"><rect x="-22" y="-11" width="44" height="22" rx="11" fill="#5A2A10" opacity=".55"/><text y="5" text-anchor="middle" class="fest-small" fill="#FFF4D8" style="font-size:13px">${n}</text></g>`
+    : `<g transform="translate(${x} ${y})"><rect x="-44" y="-30" width="88" height="60" rx="8" fill="#7A3A20" opacity=".45" stroke="#FFE29A" stroke-width="2" stroke-dasharray="6 5"/><text y="6" text-anchor="middle" class="fest-small" fill="#FFF4D8">${n}</text></g>`);
+  st.set(`${bg}<g id="spots">${SPOTS.map(spot).join('')}</g>
     <g id="mark" style="display:none"><circle r="46" fill="url(#fGlow)"/></g><g id="stuck"></g><text id="tip" x="180" y="584" text-anchor="middle" class="fest-tip">點發亮的地方，把湯圓黏上去</text>`);
   st.say('冬至有個老習俗：用<b>湯圓黏在門窗和米缸上</b>，驅邪保平安。點發亮的地方，要快，過一下它就不亮了！', 'temple');
   const mark = st.$('#mark');
