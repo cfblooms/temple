@@ -1,5 +1,6 @@
 // 觀音殿：拿楊柳枝灑淨水，把心裡的烏雲化成蓮花；點蓮花燈；觀音籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 g 前綴，避免跟其他殿的 SVG 撞名。
+import { maybeMini } from './mini/index.js';
 import bgUrl from './assets/gy/gy-bg.webp';
 import festUrl from './assets/gy/gy-festival.webp';
 import vaseUrl from './assets/gy/vase.webp';
@@ -322,6 +323,7 @@ export function initGuanyin(api) {
         burst('spark', LAMP[0] + LAMP[2] / 2, LAMP[1] + 8, reduce ? 3 : 12);
         say(`蓮花燈點亮了${gy.lampFor ? `，為「${esc(gy.lampFor)}」祈福` : ''}。觀音菩薩說：「心裡有光的人，走到哪裡都不怕黑。」`, 'god');
         cam?.reset(2200);
+        setTimeout(() => maybeMini('lamp', { doneLabel: '漂好了' }, null, .8), 3000);
       }, 500);
     });
   }

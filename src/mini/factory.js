@@ -1,0 +1,96 @@
+// 「普通」玩法的加碼：共用的小遊戲工廠。每個工廠回傳 (st, o, next) => void，
+// 每次玩從清單裡隨機抽一題／一組參數（不重複上一次），玩完把「結果文字」交給 next。
+// 圖一律先用 emoji／色塊當替身（kit 的 emo / blob），之後有圖放 src/assets/mini/<key>.webp 再換。
+import { rand, pick, sample, shuffle, book, bubble, lines, esc, scene, STAR } from './kit.js';
+import { circle, holdMeter, trace, catcher, tapRush, choose, sorter, snap, tapSeq, shake, wobbleTap, guard, order } from './recipes.js';
+
+export const emo = (ch, s = 34) => `<text text-anchor="middle" y="${Math.round(s * .36)}" font-size="${s}">${ch}</text>`;
+/** 殿裡背景：有那殿的背景圖就用，沒有就畫漸層＋桌面 */
+export const hallBg = (hall, tb = 470) => (st) => st.set(scene(hall, { table: tb + 20, dim: .12 }));
+const say2 = (st, t, who = 'god') => st.say?.(t, who);
+export const tell = say2;
+
+// 一個小提示字（左下）
+const tipSvg = (t) => lines(t, 180, 612);
+
+/** 抽一個項目，記住上次抽到哪個，下次不要一樣（localStorage） */
+export function pickNew(list, key) {
+  if (list.length < 2) return list[0];
+  let last = -1; try { last = +(localStorage.getItem(`mini-p-${key}`) ?? -1); } catch { /* 無痕 */ }
+  let i = Math.floor(Math.random() * list.length); if (i === last) i = (i + 1) % list.length;
+  try { localStorage.setItem(`mini-p-${key}`, String(i)); } catch { /* 無痕 */ }
+  return list[i];
+}
+
+/** 選擇題。list = [{ q, opts:[[icon,label,res?]], ok:index|'any', say, miss }]；
+ *  ok = 'any' 表示每個選項都可以（選哪個就看到哪個結果 res）。 */
+export const quiz = (list, key = '') => (st, o, next) => {
+  const t = pickNew(list, `quiz-${key || list[0].q}`);
+  const opts = shuffle(t.opts.map((x, i) => ({ x, i })));
+  if (t.say0) say2(st, t.say0, 'god');
+  choose(st, o, {
+    q: t.q, qy: t.qy ?? 190, y: t.y ?? 540,
+    opts: opts.map(({ x, i }) => ({ k: x[1], label: x[1], svg: emo(x[0], 30), res: x[2], ok: t.ok === 'any' || i === t.ok, hint: t.miss || '再想一想' })),
+  }, (r) => next(r.op.res || (typeof t.say === 'function' ? t.say(r.op.label) : t.say)));
+};
+
+/** 點點樂。cfg 可以是物件或 (o)=>物件 */
+export const rush = (cfg) => (st, o, next) => {
+  const c = typeof cfg === 'function' ? cfg(o) : cfg;
+  if (c.say0) say2(st, c.say0, 'god');
+  tapRush(st, o, { n: c.n ?? 9, need: c.need ?? 6, life: c.life ?? 1500, gap: c.gap ?? 650, area: c.area || [50, 220, 310, 470], label: c.label,
+    svg: () => emo(pick([].concat(c.good)), c.size ?? 38), decoy: () => !!c.bad && Math.random() < (c.dec ?? .28), decoySvg: emo(pick([].concat(c.bad || '✖')), c.size ?? 38), decoyMsg: c.badMsg },
+  (r) => next(`${r.hit >= (c.need ?? 6) ? c.ok : c.fail}（${r.hit} 個${r.bad ? `，點錯 ${r.bad} 個` : ''}）`));
+};
+
+/** 按住放手，綠區位置每次不同 */
+export const hold = (c) => (st, o, next) => {
+  const a = rand(.3, .65), z = c.zone || [a, a + (c.zw ?? .2)];
+  if (c.say0) say2(st, c.say0, 'god');
+  holdMeter(st, o, { zone: z, speed: c.speed ?? .5, pingpong: c.pp, x: 60, y: c.y ?? 520, w: 240, svg: c.svg, ox: c.ox, oy: c.oy, label: c.label, maxTry: c.maxTry ?? 3 },
+    (r) => next(r.ok ? c.ok : c.fail));
+};
+
+/** 手指繞圈 */
+export const spin = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); circle(st, o, { cx: 180, cy: c.cy ?? 380, turns: c.turns ?? 3, hint: c.hint ?? 70, svg: c.svg, grow: c.grow ?? .05, rot: c.rot ?? 0 }, () => next(c.ok)); };
+/** 左右快滑 */
+export const shk = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); shake(st, o, { need: c.need ?? 8, x: 180, y: c.y ?? 380, svg: c.svg, label: c.label }, () => next(c.ok)); };
+/** 擺動的目標，對準點一下 */
+export const wob = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); wobbleTap(st, o, { svg: c.svg, rounds: c.rounds ?? 2, speed: c.speed ?? 1, amp: c.amp ?? 90, label: c.label, top: c.top, bottom: c.bottom }, (r) => next(r.best > .85 ? c.ok : r.best > .5 ? (c.mid || c.ok) : c.fail)); };
+/** 沿線描 */
+export const line = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); trace(st, o, { pts: c.pts, brushSvg: c.brush || emo('🖌️', 34), tol: c.tol ?? 26, color: c.color, width: c.width }, () => next(c.ok)); };
+/** 照順序點 */
+export const seq = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); tapSeq(st, o, { items: c.items.map(([ic, label]) => ({ svg: emo(ic, 30), label })), label: c.label, hint: c.hint }, () => next(c.ok)); };
+/** 拖到各自的虛線框 */
+export const put = (c) => (st, o, next) => {
+  if (c.say0) say2(st, c.say0, 'god');
+  snap(st, o, { items: c.items.map(([ic, from, to, r]) => ({ svg: emo(ic, 40), from, to, r: r ?? 36 })), label: c.label }, () => next(c.ok));
+};
+/** 左右分類 */
+export const sort = (c) => (st, o, next) => {
+  const cards = sample(c.cards, c.n ?? 4, `sort-${c.key || c.left}`).map(([ic, label, dir, hint]) => ({ svg: emo(ic, 56), label, dir, hint }));
+  if (c.say0) say2(st, c.say0, 'god');
+  sorter(st, o, { cards, left: c.left, right: c.right }, (r) => next(r.miss ? `${c.fail}（判斷錯 ${r.miss} 次）` : c.ok));
+};
+/** 擋風／手指放在旁邊的框 */
+export const shield = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); guard(st, o, { x: c.x ?? 150, y: c.y ?? 380, svg: c.svg, gusts: c.gusts ?? 3, dur: c.dur ?? 1900, label: c.label }, (r) => next(r.hurt < .6 ? c.ok : c.fail)); };
+/** 接東西 */
+export const grab = (c) => (st, o, next) => {
+  if (c.say0) say2(st, c.say0, 'god');
+  catcher(st, o, { n: c.n ?? 9, gap: c.gap ?? .75, speed: c.speed ?? 150, items: [].concat(c.good).map((x) => emo(x, 34)), bad: () => !!c.bad && Math.random() < .25, badSvg: c.bad ? emo(c.bad, 34) : '', badMsg: c.badMsg, basketSvg: emo(c.basket || '🧺', 52), label: c.label },
+    (r) => next(`${r.caught >= (c.need ?? 5) ? c.ok : c.fail}（接到 ${r.caught} 個）`));
+};
+/** 點單 → 拖給對的人（供桌任務） */
+export const serve = (c) => (st, o, next) => {
+  if (c.say0) say2(st, c.say0, 'god');
+  const asks = sample(c.asks, c.n ?? 3, `serve-${c.key}`);
+  const tg = c.targets.map(([ic, x, y], i) => ({ id: i, x, y, r: 62, svg: emo(ic, 44) }));
+  const pool = shuffle(c.pool).map(([ic, k]) => ({ k, svg: emo(ic, 40), w: 64 }));
+  order(st, o, { targets: tg, asks: asks.map(([t, text, ok], i) => ({ t, text, ok: [ok], bx: tg[t].x, by: tg[t].y - 100, w: 120, thanks: '好！' })), pool, trayY: 570, wrong: () => c.wrong || '這個不對喔' }, (r) => next(r.misses ? `${c.ok}（拿錯 ${r.misses} 次）` : c.ok));
+};
+
+/** 把「收集」記進圖鑑，回傳字串（第 N 種） */
+export const note = (o, id, name) => `（收集到第 ${book(o, id, name)} 種）`;
+/** B / C 兩種玩法，包成一個項目 */
+export const item = (id, scene, B, C) => ({ id, scene, B, C });
+export { say2 as sayGod, tipSvg, STAR, esc, bubble };

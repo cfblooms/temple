@@ -3,7 +3,8 @@
 // 法會那幾天每天到壇前跟著誦一段，一字敲一下木魚；全部拜完，功德迴向給牌位上的人，拿到「圓滿疏文」。
 // 廟裡的法會照農曆固定日子辦（共修，壇前會有其他信眾一起拜），其他時候也可以自己發願開始（自修）。
 // 報名資料：state.fahui = { cur, reg: { [法會id]: { names:[{name, kind:'xz'|'cj'}], mode:'gx'|'zx'|'wait', joined, segs, last, lamp } }, done:[…] }
-// 其他模組要加一場法會：import { FAHUI } from './fahui.js' 再 push 一筆同樣格式的設定（在 initFahui 之前）。
+// 其他模組要加一場法會：import { maybeMini } from './mini/index.js';
+import { FAHUI } from './fahui.js' 再 push 一筆同樣格式的設定（在 initFahui 之前）。
 // 場景 360 × 645，SVG 裡的 id 都加 fh 前綴。
 import { reduce, sleep, tween, pick } from './stall.js';
 import { makeCarrier } from './carry.js';
@@ -569,6 +570,7 @@ export function initFahui(api) {
       emit('text', x, y - 12, { text: `${STARS[i][1]}星君`, color: '#FFF4C0', size: 12, life: 1.8 });
     }
     r.segs++; r.last = dayKey(); save();
+    setTimeout(() => maybeMini('fahuiwork', { doneLabel: '好了' }, null, .6), 2600);
     paintStars(); paintTabs();
     const acc = total ? Math.round(good / total * 100) : 100;
     if (r.segs >= f.days) { await sleep(900); if (r0 === run) complete(); return; }

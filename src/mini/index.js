@@ -4,8 +4,10 @@ import { makeStage } from '../fest/core.js';
 import { pickBC } from './kit.js';
 import * as H from './halls.js';
 import * as F from './fest.js';
+import * as M from './more.js';
+import * as MF from './morefest.js';
 
-export const ITEMS = { ...H, ...F };
+export const ITEMS = { ...H, ...F, ...M, ...MF };
 for (const k of Object.keys(ITEMS)) if (typeof ITEMS[k] !== 'object' || !(ITEMS[k].A || ITEMS[k].B)) delete ITEMS[k];
 
 let ctx = null, stage = null, hidden = [];
@@ -59,4 +61,11 @@ export function runMini(id, o = {}, done) {
       st.buttons([{ label: o.doneLabel || '完成', primary: true, on: () => { close(); done?.(text); } }]);
     }, o.only);
   } catch (e) { console.error('mini', id, e); close(); done?.(''); }
+}
+
+/** 每天固定會做的動作（點燭、上香…）：加碼只在一部分的日子出現，天天做不會膩。p = 出現機率 */
+export function maybeMini(id, o, cb, p = .5) {
+  if (!ctx || localStorage.getItem('mini-off') === '1' || Math.random() >= p) { cb?.(); return; }
+  if (o?.once) { const t = new Date().toDateString(), m = (ctx.state.minid ||= {}); if (m[id] === t) { cb?.(); return; } m[id] = t; ctx.save?.(); }
+  runMini(id, { doneLabel: '好了', ...o }, cb);
 }

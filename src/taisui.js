@@ -1,7 +1,7 @@
 // 太歲殿：安太歲（選生肖、寫名字到太歲符上，拿進光明燈櫃點亮一整年；臘月謝太歲）；查今年誰犯太歲；太歲籤。
 // 場景座標 360 × 645；SVG 裡的 id 都加 v 前綴。
 import bgUrl from './assets/ts/ts-bg.webp';
-import { runMini } from './mini/index.js';
+import { runMini, maybeMini } from './mini/index.js';
 import festUrl from './assets/ts/ts-festival.webp';
 import talUrl from './assets/ts/talisman.webp';
 import offUrl from './assets/ts/lamp-off.webp';
@@ -210,6 +210,7 @@ export function initTaisui(api) {
       const c = clash(draft.z, Y());
       say(`太歲安好了！屬${ZOD[draft.z]}的「${esc(draft.name)}」，光明燈會亮一整個${yearName()}。之後每天用左下角的油壺<b>添一次油</b>，燈才會一直又亮又穩。${c.length ? `今年${c.join('、')}，有太歲星君照看，凡事多想一下就好。` : '今年沒有犯太歲，安個平安更安心。'}`, 'god');
       draft = null; cam?.reset(2200);
+      setTimeout(() => maybeMini('ancabinet', { doneLabel: '放好了' }, null, .9), 3200);
     },
   });
   function setTalText(z, name) {

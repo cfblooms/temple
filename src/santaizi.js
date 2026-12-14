@@ -1,7 +1,7 @@
 // 三太子殿：轉風火輪集「衝勁」；獻零食（養樂多、糖果罐、奶嘴）；太子籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 s 前綴，避免跟其他殿的 SVG 撞名。
 import bgUrl from './assets/san/san-bg.webp';
-import { runMini } from './mini/index.js';
+import { runMini, maybeMini } from './mini/index.js';
 import festUrl from './assets/san/san-festival.webp';
 import wheelUrl from './assets/san/wheel.webp';
 import yogurtUrl from './assets/san/yogurt.webp';
@@ -170,6 +170,7 @@ export function initSantaizi(api) {
     const d = S('sDance'); d.style.display = '';
     let i = 0; const beats = setInterval(() => { sfx.edm?.(i, true); if (i % 2 === 0) burst('spark', 100 + Math.random() * 160, 260 + Math.random() * 120, reduce ? 2 : 8); if (++i >= 12) { clearInterval(beats); d.style.display = 'none'; } }, BEAT);
     if (first) wallet.earn(10, '電音三太子', 180, 240);
+    setTimeout(() => maybeMini('wheel', { doneLabel: '好了' }, null, .6), 4200);
     say(`衝勁集滿了！三太子跳起電音舞：「嗨起來！今天做什麼都衝衝衝！」${first ? `福氣 +10，已經集了 ${san.spins} 天衝勁。` : '今天的衝勁已經集過了，再跳一次也很開心。'}`, 'god');
   }
   function loop(t) {

@@ -1,7 +1,7 @@
 // 福德祠（土地公）：每天澆水種福德樹（種子 → 發芽 → 小樹 → 結金果）、獻麻糬花生、土地公籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 t 前綴，避免跟其他殿的 SVG 撞名。
 import bgUrl from './assets/tudi/tudi-bg.webp';
-import { runMini } from './mini/index.js';
+import { runMini, maybeMini } from './mini/index.js';
 import festUrl from './assets/tudi/tudi-festival.webp';
 import canUrl from './assets/tudi/can.webp';
 import mochiUrl from './assets/tudi/mochi.webp';
@@ -193,7 +193,7 @@ export function initTudigong(api) {
   const target = S('tTarget');
   const can = makePourer({
     cam, svg, el: S('tCan'), tilt: S('tCanTilt'), shadow: S('tCanShadow'), target, sfx, emit,
-    rest: CAN_REST, pourAt: CAN_POUR, spout: SPOUT, isDone: watered, onDone: () => runMini('tree', { doneLabel: '好了' }, grow), onTap: () => hintWater(),
+    rest: CAN_REST, pourAt: CAN_POUR, spout: SPOUT, isDone: watered, onDone: () => maybeMini('tudiwater', { doneLabel: '澆好了' }, () => runMini('tree', { doneLabel: '好了' }, grow), .7), onTap: () => hintWater(),
   });
   const autoWater = () => can.auto();
   function hintWater() {

@@ -1,5 +1,6 @@
 // 財神聚寶閣：摸元寶、擲金幣進聚寶盆、借發財金、財神籤。
 // 場景座標跟正殿一樣是 360 × 645；SVG 裡的 id 都加 c 前綴，避免跟正殿的 SVG 撞名。
+import { maybeMini } from './mini/index.js';
 import bgUrl from './assets/cai/cai-bg.webp';
 import festUrl from './assets/cai/cai-festival.webp';
 import bowlUrl from './assets/cai/bowl.webp';
@@ -120,6 +121,7 @@ export function initCaishen(api) {
     const bonus = Math.min(cai.streak - 1, 6) * 10;
     addWealth(88 + bonus, 317, 545);
     wallet.earn(EARN.ingot, '摸財神元寶', 317, 515);
+    setTimeout(() => maybeMini('ingot', { doneLabel: '收下' }, null, .6), 2600);
     say(`摸到金元寶了！今日財氣 +88${bonus ? `，連續 ${cai.streak} 天再加 ${bonus}` : ''}。${cai.streak >= 7 ? '連續一整週，財神爺都記住你了。' : '明天再來，連續天數越多，財氣越高。'}福氣幣 +${EARN.ingot}。`, 'god');
   }
   ingot.addEventListener('pointerdown', (e) => { e.preventDefault(); ingot.setPointerCapture(e.pointerId); const p = pt(e); rub = { x: p.x, y: p.y, d: 0, last: 0 }; cam?.zoom(317, 545, 200); });
@@ -335,7 +337,7 @@ export function initCaishen(api) {
         cai.loan = { date: t, word }; save(); sfx.chime();
         out.insertAdjacentHTML('beforeend', `<p><b>聖筊！</b>財神爺借你一份發財金：<b>${word}</b>。${line}</p>`);
         btn.textContent = '收進錢包'; btn.className = 'btn gold'; btn.disabled = false;
-        btn.onclick = () => { closeSheet(); burst('spark', 180, 470, 20); say(`發財金收好了：「${word}」。下次來記得還願喔。`, 'god'); };
+        btn.onclick = () => { closeSheet(); burst('spark', 180, 470, 20); say(`發財金收好了：「${word}」。下次來記得還願喔。`, 'god'); setTimeout(() => maybeMini('loan', { doneLabel: '收好了' }, null, .8), 1800); };
         tries.textContent = '';
         return;
       }
