@@ -407,6 +407,7 @@ const GUESTS_MORE = [
   ['glam', '辣妹', '新年快樂～第一個來的有沒有打折？'], ['hoodie', '帽T男孩', '新年快樂！我排第一欸！'], ['pilgrim', '進香團大叔', '進香順路！恭喜發財～'], ['pilgrim2', '進香阿伯', '拜完拜順路來捧場，生意興隆！'],
   ['farmer', '農夫阿伯', '剛下田回來，第一筆給你做！'], ['taimei', '小太妹', '新年快樂～姐來給你開市啦！'],
   ['worker', '工地大哥', '開工大吉！工地也要順順利利！'], ['councilor', '議員', '恭喜發財！選民服務第一站！'],
+  ['shades', '墨鏡女孩', '新年快樂！開市第一單，我要拍照打卡！'],
 ];
 export const guestPool = () => [...GUESTS, ...GUESTS_MORE.filter((x) => hasArt('cj-guest-' + x[0]))];
 function shutter(st, o, c) {
