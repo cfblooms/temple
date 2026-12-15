@@ -424,6 +424,7 @@ export const POOL4 = () => [['trash', trash], ['fridge', fridge]];
 export { checkpoint };
 
 /* ====================== 初五 ====================== */
+const FIND = { 襪子: 'cj-find-sock', 鑰匙: 'cj-find-key', 開工紅包: 'cj-find-redenv', 手機: 'cj-find-phone', 悠遊卡: 'cj-find-ezcard', 外套: 'cj-find-coat', 拖鞋: 'cj-find-slipper', 遙控器: 'cj-find-remote' };
 // B：收假症候群（鬧鐘貪睡＋找東西）
 function alarm(st, o, c) {
   let snooze = 2, mins = 10, late = 0;
@@ -436,7 +437,7 @@ function alarm(st, o, c) {
     const sl = shuffle([[70, 260], [180, 240], [290, 260], [70, 390], [180, 400], [290, 390], [70, 520], [180, 540], [290, 520]]);
     const all = shuffle([...targets, ...decoys]).map((n, i) => ({ n, x: sl[i][0], y: sl[i][1], t: targets.includes(n), got: false }));
     st.set(`${bg('chunjie-home')}${pill('ap', 180, 134, 280, `找到：${targets.join('、')}`)}
-      ${all.map((d, i) => `<g id="ob${i}" transform="translate(${d.x} ${d.y})"><circle r="38" fill="#FFF4D8" stroke="#8A5A2A" stroke-width="3"/>${T(0, 6, d.n, 14, '#3A1A08', 'none')}</g>`).join('')}
+      ${all.map((d, i) => `<g id="ob${i}" transform="translate(${d.x} ${d.y})">${FIND[d.n] && hasArt(FIND[d.n]) ? `<image href="${artUrl(FIND[d.n])}" x="-40" y="-40" width="80" height="80" preserveAspectRatio="xMidYMid meet"/>${T(0, 56, d.n, 13, '#FFF6DC', '#3A1A08')}` : `<circle r="38" fill="#FFF4D8" stroke="#8A5A2A" stroke-width="3"/>${T(0, 6, d.n, 14, '#3A1A08', 'none')}`}</g>`).join('')}
       <g transform="translate(180 176)"><rect x="-130" y="-8" width="260" height="16" rx="8" fill="rgba(0,0,0,.4)"/><rect id="tbf" x="-128" y="-6" width="256" height="12" rx="6" fill="#E0442E"/></g>`);
     st.say(`起床！<b>點出${targets.join('、')}</b>，不然要遲到了。${late ? `（貪睡了 ${late} 次，時間比較少）` : ''}`, 'temple');
     let left = 3, t = 0, over = false; const end = (w) => { if (over) return; over = true; c.on = false; if (w) { st.sfx.chime(); st.floatText('準時出門！', 180, 300, '#FFE08A'); } else { st.sfx.knock(); st.floatText('遲到一點點，開工大吉啦', 180, 300, '#FFD0B0'); } st.later(1400, c.go); };
