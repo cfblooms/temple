@@ -88,39 +88,39 @@ export const mapnews = item('mapnews', hallBg('', 470),
   quiz([{ q: '地圖上今天有三件小事，\n你想先去哪裡？', ok: 'any', opts: [T('🧑‍🤝‍🧑', '山門排隊', '山門有人排隊拍照，廟公說：「人氣旺是好事。」'), T('🍢', '夜市打折', '夜市今天有點心打折，攤販朝你揮手。'), T('🐈', '貓在睡覺', '橘貓在廟簷下睡覺，你輕輕走過沒吵醒牠。')] }]),
   rush({ say0: '地圖上有隻貓亂跑，<b>點到牠</b>，找出今天牠躲在哪。', good: ['🐈'], bad: '🐕', ok: '抓到貓了，牠在你腳邊打呼嚕。', fail: '貓溜走了，明天再找找。', label: '點貓，別點狗', n: 8, need: 5 }));
 
-export const gatestep = item('gatestep', hallBg('', 470),
+export const gatestep = item('gatestep', hallBg('sm', 470),
   quiz([{ q: '廟公說：進廟門要先跨哪隻腳？\n（今天他說：左腳）', ok: 0, opts: [T('🦶', '左腳'), T('👣', '右腳')], miss: '廟公小聲提醒：要先左腳', say: '左腳先跨，廟公滿意地點頭：「規矩懂。」' },
     { q: '廟公說：進廟門不能踩什麼？', ok: 1, opts: [T('🪜', '台階'), T('🚪', '門檻'), T('🧶', '紅地毯')], miss: '再想想，廟門有個規矩', say: '不踩門檻，廟公笑了：「門檻是門神的肩膀。」' }]),
   rush({ say0: '路上遇到鴿子和攤販，<b>點牠們打招呼</b>，不要點到廟公的鞋。', good: ['🕊️', '🧁'], bad: '👞', ok: '一路都有人跟你打招呼，走進廟門心情很好。', fail: '有點冷清，下次多跟路人打招呼。', label: '點鴿子和攤販，別點鞋子', n: 8, need: 5 }));
 
-export const banquetserve = item('banquetserve', hallBg('', 470),
+export const banquetserve = item('banquetserve', hallBg('bz', 470),
   serve({ key: 'bz', say0: '客人點菜了，<b>把菜拖給點這道菜的那桌</b>。', targets: [['👵', 90, 300], ['👨', 270, 300]], pool: [T('🐟', 'fish'), T('🍲', 'soup'), T('🍗', 'chicken')], asks: [T(0, '我要魚', 'fish'), T(1, '我要湯', 'soup'), T(0, '要雞腿', 'chicken'), T(1, '要魚', 'fish')], ok: '菜上對了，客人都滿意地拿起筷子。', wrong: '客人搖頭：這不是我點的' }),
   rush({ say0: '客人等太久，<b>點敲碗的人</b>安撫他們，不要點到廚師。', good: ['🥣', '🍚'], bad: '👨‍🍳', ok: '客人都安撫好了，笑著說：「辦桌最熱鬧了。」', fail: '有幾桌等得不耐煩，下次動作快一點。', label: '點敲碗的客人，別點廚師', n: 9, need: 6 }));
 
-export const fahuiwork = item('fahuiwork', hallBg('', 470),
+export const fahuiwork = item('fahuiwork', hallBg('fh', 470),
   seq({ say0: '今天的功課是三件小事：<b>敲磬、翻經、合掌</b>，照順序點。', items: [['🔔', '敲磬'], ['📖', '翻經'], ['🙏', '合掌']], label: '照敲磬、翻經、合掌點', hint: '順序是敲磬、翻經、合掌', ok: '三件小事做完，牆上的名單又多了一天。' }),
   quiz([{ q: '今天要念哪一段經？\n選一段', ok: 'any', opts: [T('🌊', '水懺', '水懺：洗去心裡的灰塵，輕輕的。'), T('📿', '梁皇寶懺', '梁皇寶懺：慢慢念，一天一點點也算數。'), T('🔥', '禮斗', '禮斗：向星斗祈願，今天特別明亮。')] }]));
 
-export const sutraline = item('sutraline', hallBg('', 470),
+export const sutraline = item('sutraline', hallBg('jx', 470),
   quiz([{ q: '今天只抄一句。\n選一句抄', ok: 'any', opts: [T('☁️', '色不異空', '色不異空：看得見的和看不見的，其實是一體的。'), T('🪷', '心無罣礙', '心無罣礙：心裡沒有牽掛，走路都輕鬆。'), T('🌙', '遠離顛倒', '遠離顛倒：想太多的時候，先回到眼前的一口呼吸。')] }]),
   seq({ say0: '這句經文有三個關鍵字，<b>照順序圈出來</b>。', items: [['1️⃣', '心'], ['2️⃣', '無'], ['3️⃣', '罣']], label: '照順序點心、無、罣', ok: '關鍵字都圈到了，這句的意思變清楚了。' }));
 
-export const muyubeat = item('muyubeat', hallBg('', 470),
+export const muyubeat = item('muyubeat', hallBg('jx', 470),
   wob({ say0: '木魚的節奏要穩：木魚左右晃，<b>對準中間敲一下</b>。', svg: emo('🪘', 64), rounds: 3, speed: .9, ok: '三下都敲得準，木魚發出亮亮的光。', mid: '節奏有點亂，不過慢慢找回來了。', fail: '節奏亂了，深呼吸再敲一次吧。', label: '木魚對準中間時敲一下' }),
   shk({ say0: '跟著誦經聲，<b>左右快滑</b>敲木魚，越準越亮。', need: 12, svg: emo('🪘', 76), ok: '一口氣敲了十二下，心靜下來了。' }));
 
-export const pondguest = item('pondguest', hallBg('', 470),
+export const pondguest = item('pondguest', hallBg('fs', 470),
   serve({ key: 'fs', say0: '池子來了今天的客人，<b>餵對食物</b>牠才會留下來。', targets: [['🦢', 90, 300], ['🐢', 270, 300]], pool: [T('🥬', 'veg'), T('🐟', 'fish'), T('🍞', 'bread')], asks: [T(0, '白鷺鷥要吃魚', 'fish'), T(1, '烏龜要吃青菜', 'veg'), T(0, '鷺鷥要小魚', 'fish')], ok: '客人吃飽了，今天決定留在池子裡。', wrong: '牠搖搖頭，不是這個' }),
   rush({ say0: '<b>點錦鯉王</b>，牠游得很快，不要點到普通的魚。', good: ['🎏'], bad: '🐟', ok: '錦鯉王跳出水面，水花像金子。', fail: '錦鯉王溜走了，牠明天還會來。', label: '點金色錦鯉，別點小魚', n: 9, need: 5 }));
 
-export const studymate = item('studymate', hallBg('', 470),
+export const studymate = item('studymate', hallBg('zx', 470),
   rush({ say0: '讀書時手機跳通知！<b>點通知把它滑掉</b>，專心最重要。', good: ['🔔', '💬'], bad: '📖', ok: '通知都關掉了，專心的感覺很好。', fail: '被分心了幾次，沒關係，再回來讀。', label: '點通知，別點書', n: 9, need: 6 }),
   quiz([{ q: '旁邊的同學在偷看你。\n你要怎麼辦？', ok: 'any', opts: [T('😊', '對他笑一下', '同學偷笑，悄悄比了個加油的手勢。'), T('📝', '遞張紙條', '你傳了張「一起加油」，他在上面畫了顆愛心。'), T('🍬', '分他一顆糖', '同學眼睛一亮，兩個人都被糖甜到了。')] }]));
 
-export const lightsout = item('lightsout', hallBg('', 470),
+export const lightsout = item('lightsout', hallBg('xd', 470),
   quiz([{ q: '熄燈時窗外傳來聲音，\n你想聽哪一個？', ok: 'any', opts: [T('🌧️', '雨聲', '雨聲沙沙，像有人輕輕拍你的背。'), T('🐈', '貓叫', '遠遠的貓叫，是廟口的橘貓在巡夜。'), T('🏮', '打烊', '廟口收攤的聲音：「明天見喔。」')] }]),
   hold({ say0: '跟著呼吸：<b>按住吸氣</b>，在綠色放手吐氣。', pp: true, speed: .5, svg: emo('🕯️', 72), ok: '呼吸慢下來，最後一盞燈也跟著暗了。', fail: '呼吸有點急，再慢一點就好。', label: '按住，綠色放手吐氣' }));
 
-export const raojingstop = item('raojingstop', hallBg('', 470),
+export const raojingstop = item('raojingstop', hallBg('rj', 470),
   quiz([{ q: '走到一座小廟前，\n你想蓋哪個印？', ok: 'any', opts: [T('⛩️', '開基廟', '蓋上開基廟的印，廟前的老人說：「走遠一點才算遶境。」'), T('🌊', '海邊小廟', '蓋上海邊小廟的印，鹹鹹的風吹過。'), T('🌳', '大榕樹廟', '蓋上大榕樹廟的印，樹下有人下棋。')] }]),
   rush({ say0: '遶境路邊有在地小吃攤，<b>點熱呼呼的小吃</b>，不要點到空盤。', good: ['🍢', '🥟'], bad: '🍽️', ok: '路邊小吃好吃，走遠的力氣也有了。', fail: '錯過了幾攤，下次路過再吃。', label: '點小吃，別點空盤', n: 9, need: 6 }));

@@ -62,7 +62,15 @@ export const quiz = (list, key = '') => (st, o, next) => {
   choose(st, o, {
     q: t.q, qy: t.qy ?? 190, y: t.y ?? 540,
     opts: opts.map(({ x, i }) => ({ k: x[1], label: x[1], svg: emo(x[0], 30), res: x[2], ok: t.ok === 'any' || i === t.ok, hint: t.miss || '再想一想' })),
-  }, (r) => next(r.op.res || (typeof t.say === 'function' ? t.say(r.op.label) : t.say)));
+  }, (r) => {
+    const txt = r.op.res || (typeof t.say === 'function' ? t.say(r.op.label) : t.say);
+    // 「選哪個都行」的題：每個回答是一款收集，看自己收集到幾款（不再只是看一句話）
+    if (t.ok === 'any' && o?.state) {
+      const id = `quiz-${key || list[0].q}`, all = new Set(list.flatMap((x) => x.opts.map((y) => y[1])));
+      book(o, id, r.op.label); const got = Object.keys(o.state.mini[id] || {}).length;
+      next(`${txt || ''}<br>（這組回答收集了 ${got} / ${all.size} 款${got >= all.size ? '，全收集！' : ''}）`);
+    } else next(txt);
+  });
 };
 
 /** 點點樂。cfg 可以是物件或 (o)=>物件 */

@@ -391,7 +391,7 @@ const qixi = {
         st.$('#ndlTip').textContent = n < 7 ? `穿過 ${n} 個針孔，還有 ${7 - n} 個` : '七個針孔都穿過了！';
         if (n >= 7) { phase = 'end'; st.sfx.chime(); st.floatText('心靈手巧！', 180, 220, '#FFE0F0'); st.burst('heart', 180, 380, 18, { color: '#FF8AB0' }); st.later(1100, end); }
       };
-      st.say('牛郎織女見面了！七夕也叫<b>乞巧節</b>：古時候女孩子在月光下穿「<b>七孔針</b>」，一口氣穿過七個針孔，就是向織女討到一雙巧手。按住畫面拖<b>粉紅線頭</b>，左右來回穿過<b>發亮的針孔</b>，從上面一路穿到下面。', 'temple');
+      st.say('牛郎織女見面了！接著<b>乞巧穿針</b>：按住<b>粉紅線頭</b>，左右來回穿過<b>發亮的針孔</b>，從上穿到下。（穿過七個針孔，就是向織女討到巧手）', 'temple');
       st.zoom(180, 390, 300);
       loop(st, (dt, t) => {
         if (phase !== 'needle') return false;

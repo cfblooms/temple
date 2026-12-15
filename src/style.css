@@ -1380,3 +1380,6 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 
 /* 地圖「今日動態」小按鈕 */
 .map-news{position:absolute;top:8px;right:8px;z-index:3}
+
+/* 小遊戲左上角的 ✕：加上「跳過」兩個字，才知道按了是不玩、不是取消 */
+.fest-close { width: auto; min-width: 34px; padding: 0 12px; border-radius: 17px; font-size: 14px; font-weight: 700; white-space: nowrap; }

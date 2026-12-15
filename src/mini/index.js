@@ -16,7 +16,7 @@ export function initMini(c) {
   ctx = c;
   const wrap = c.$('#sceneWrap');
   wrap.insertAdjacentHTML('beforeend', '<div id="miniHost" class="fest-host" hidden></div>');
-  if (import.meta.env.DEV) window.__mini = { run: runMini, playItem, ITEMS, play: (id, v) => runMini(id, { only: v }, () => 0) };
+  if (import.meta.env.DEV) window.__mini = { run: runMini, maybe: maybeMini, playItem, ITEMS, play: (id, v) => runMini(id, { only: v }, () => 0) };
 }
 
 /**
@@ -64,11 +64,31 @@ export function runMini(id, o = {}, done) {
   } catch (e) { console.error('mini', id, e); close(); done?.(''); }
 }
 
-/** 每天固定會做的動作（點燭、上香…）：加碼只在一部分的日子出現，天天做不會膩。p = 出現機率 */
+/** 每天固定會做的動作（點燭、上香…）：加碼只在一部分的日子出現，天天做不會膩。p = 出現機率
+ *  不打斷參拜：玩家自己按的按鈕（cb 有值，例如祈福卡、平安符）直接做原本的事，不攔；
+ *  做完動作之後才冒出來的加碼，一天最多 2 個，而且要等手指停下來 5 秒（還在連續點燭、上香時不會跳出來）。 */
+let popTimer = 0;
 export function maybeMini(id, o, cb, p = .5) {
-  if (!ctx || localStorage.getItem('mini-off') === '1' || Math.random() >= p) { cb?.(); return; }
+  if (!ctx || localStorage.getItem('mini-off') === '1') { cb?.(); return; }
+  if (cb && (id === 'card' || id === 'amulet')) { cb(); return; } // 自己按的按鈕不攔
+  if (Math.random() >= p) { cb?.(); return; }
   if (o?.once) { const t = new Date().toDateString(), m = (ctx.state.minid ||= {}); if (m[id] === t) { cb?.(); return; } m[id] = t; ctx.save?.(); }
-  runMini(id, { doneLabel: '好了', ...o }, cb);
+  if (cb) { runMini(id, { doneLabel: '好了', ...o }, cb); return; } // 本來就要等它的（獻供、添油…）照舊
+  const day = new Date().toDateString(), q = (ctx.state.minipop ||= { d: '', n: 0 });
+  if (q.d !== day) { q.d = day; q.n = 0; }
+  if (q.n >= 2) return;
+  q.n++; ctx.save?.();
+  const wrap = ctx.$('#sceneWrap'); let last = Date.now(), tries = 0;
+  const touch = () => { last = Date.now(); }; wrap.addEventListener('pointerdown', touch, true);
+  clearInterval(popTimer);
+  popTimer = setInterval(() => {
+    tries++;
+    const busy = !wrap || wrap.hidden || wrap.classList.contains('festing') || wrap.classList.contains('tooling') || document.querySelector('.sheet:not([hidden])');
+    if (tries > 24) { clearInterval(popTimer); wrap.removeEventListener('pointerdown', touch, true); q.n--; return; } // 2 分鐘還在忙：今天不彈了
+    if (busy || Date.now() - last < 5000) return;
+    clearInterval(popTimer); wrap.removeEventListener('pointerdown', touch, true);
+    runMini(id, { doneLabel: '好了', ...o }, null);
+  }, 5000);
 }
 
 /** 一個遊戲有好幾個加碼時，每次只玩其中一個（輪流，不跟上次一樣） */

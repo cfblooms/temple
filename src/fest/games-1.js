@@ -1067,7 +1067,7 @@ function sleepIn(st, o) {
   };
   drawBlanket();
   st.progress(0, 2);
-  st.say('初三是「赤狗日」，習俗是不出門、不拜年、早點睡。虎爺已經睡著了，祂頭朝左、身體橫躺著，按住尾巴那頭摺好的<b>被子</b>往左拉，蓋到脖子就好、別蓋住臉。動作要<b>輕</b>，太快會吵醒祂。', 'temple');
+  st.say('初三赤狗日，早點睡。虎爺睡著了：按住右邊的<b>被子</b>往左拉，蓋到脖子就好。動作要<b>輕</b>，太快會吵醒祂。', 'temple');
   st.touch({
     down(p) { pulling = phase === 'lamp'; lastP = null; grab = null; },
     move(p) {

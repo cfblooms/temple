@@ -64,9 +64,11 @@ export const BG_FILL = {
 };
 
 /** 場景背景：有 hallKey 就用那殿的背景圖，上面再壓一塊桌面讓下面好操作 */
-const BG = import.meta.glob('../assets/*/*-bg.webp', { eager: true, import: 'default' });
+const BG = { ...import.meta.glob('../assets/*/*-bg.webp', { eager: true, import: 'default' }), ...import.meta.glob('../assets/*/bg.webp', { eager: true, import: 'default' }), ...import.meta.glob('../assets/hall-bg.webp', { eager: true, import: 'default' }) };
+// 地點代號 → 背景圖（正殿、山門、攤位的背景放在不同資料夾）
+const BG_ALIAS = { mazu: 'hall-bg', sm: 'pl/sm-bg', zx: 'pl/zx-bg', xd: 'pl/xd-bg', rj: 'pl/rj-bg', wa: 'pl/wa-bg', fs: 'fs/bg', fh: 'fh/bg', jx: 'jx/bg', bz: 'bz/bg' };
 export function scene(hall, { table = 470, tint = '#2A1810', dim = .0, night = false } = {}) {
-  const hu = hall && BG[`../assets/${hall}/${hall}-bg.webp`];
+  const hu = hall && (BG[`../assets/${hall}/${hall}-bg.webp`] || (BG_ALIAS[hall] && BG[`../assets/${BG_ALIAS[hall]}.webp`]));
   const u = hu || miniUrl(night ? 'bg-night' : 'bg-day');
   const dimRect = dim ? `<rect width="360" height="645" fill="${tint}" opacity="${dim}"/>` : '';
   if (!hu && u) { // 通用房間：圖裡就有大片木地板，放大一點讓地板從畫面約 43% 開始，不另外畫桌面

@@ -25,7 +25,7 @@ function steal(st, o, next) {
     <text id="fe" y="${-HH + 14}" x="34" text-anchor="middle" font-size="28" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="3" paint-order="stroke"></text></g>
     ${SPOTS.map(([x, y], i) => `<g id="on${i}" class="fest-hit" data-nograb transform="translate(${x} ${y})">${art('yx-onion', 56, 80, '<text y="10" text-anchor="middle" font-size="40">🧅</text>')}</g>`).join('')}
     ${cnt('0 / 5')}${tip('阿伯背對你時快點蔥，他一回頭就不要動', 150)}`);
-  st.say('元宵有個老習俗：<b>偷挾菜，嫁好婆（嫁好郎）</b>，據說偷到蔥會嫁到好人家、聰明有福氣。阿伯背對你的時候<b>快點蔥</b>，他轉過來看你的時候千萬不要動！', 'temple');
+  st.say('元宵<b>偷挾菜</b>（偷到蔥會嫁到好人家）：阿伯<b>背對</b>你時快點蔥，他<b>轉過來</b>就千萬別動！', 'temple');
   const fe = st.$('#fe'), img = st.$('#fmImg'), flip = st.$('#fmFlip');
   // 轉頭：先壓扁成一條，換圖，再撐開
   const turn = (face) => st.tween(260, (k) => {

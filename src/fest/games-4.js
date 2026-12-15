@@ -425,7 +425,7 @@ const qianggu = {
     // 還沒開始爬：人群先在底下晃著等
     if (crowdEls.length) { const idle = () => { if (!st.alive || started) return; draw(); requestAnimationFrame(idle); }; requestAnimationFrame(idle); }
     st.zoom(180, 400, 300, 0);
-    st.say('七月最後一天、關鬼門前搶孤！孤柱抹滿了牛油很滑。<b>黃色圓圈縮到手上的虛線圈時點一下畫面</b>（或按「抓！」），抓得準就往上爬，沒抓到會滑下來。先爬上孤棚，再爬孤棧搶<b>順風旗</b>。', 'temple');
+    st.say('搶孤開始！孤柱抹了牛油很滑。<b>黃圈縮到虛線圈時點一下</b>（或按「抓！」），抓準才往上爬，目標是頂端的<b>順風旗</b>。', 'temple');
     st.buttons([{ label: '開始爬', primary: true, on: begin }]);
 
     function judgeText(t, c) { judge.textContent = t; judge.style.fill = c; judge.setAttribute('opacity', '1'); st.tween(600, (k) => judge.setAttribute('opacity', (1 - k).toFixed(2))); }
