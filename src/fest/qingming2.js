@@ -10,26 +10,34 @@ function nextPick(key, pool) {
   return ch;
 }
 const hill = () => (hasArt('bg-chongyang') ? `<image href="${artUrl('bg-chongyang')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : '<rect width="360" height="645" fill="#BFE0F0"/><rect y="330" width="360" height="315" fill="#7FB550"/>');
-const tip = (t) => `<text id="tip" x="180" y="596" text-anchor="middle" class="fest-tip">${t}</text>`;
+const tip = (t) => `<text id="tip" x="180" y="150" text-anchor="middle" class="fest-tip">${t}</text>`;
 const sign = (t, id = 'cnt') => `<text id="${id}" x="180" y="112" text-anchor="middle" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="4" paint-order="stroke">${t}</text>`;
 const nameOf = (o, id) => o.chars?.byId?.(id)?.name || '家人';
 const faceOf = (o, id) => o.chars?.byId?.(id)?.face || '';
 
 // 墓：土丘＋圈椅式墓圍＋墓碑（座標以 (0,0) 為墓底中心）
-const tomb = (txt = '陳府歷代祖先') => `<path d="M-150-60Q-140-190 0-200Q140-190 150-60Z" fill="#6FA04A"/><path d="M-130-80Q-120-175 0-184Q120-175 130-80" fill="#86B85A"/>
+const tombOld = (txt) => `<path d="M-150-60Q-140-190 0-200Q140-190 150-60Z" fill="#6FA04A"/><path d="M-130-80Q-120-175 0-184Q120-175 130-80" fill="#86B85A"/>
   <path d="M-170 0V-70Q-170-150 0-150Q170-150 170-70V0H140V-66Q140-122 0-122Q-140-122-140-66V0Z" fill="#A9A49A" stroke="#6E6A62" stroke-width="2"/>
   <rect x="-180" y="-8" width="360" height="20" rx="4" fill="#BDB8AE" stroke="#6E6A62" stroke-width="2"/>
   <path d="M-52-4V-112Q0-140 52-112V-4Z" fill="#7E7A72" stroke="#4E4A44" stroke-width="2.5"/><path d="M-42-10V-104Q0-126 42-104V-10Z" fill="#8E8A80"/>
   ${[...txt].map((c, i) => `<text x="0" y="${-96 + i * 15}" text-anchor="middle" font-size="14" font-weight="900" fill="#FFE9A8" stroke="#5A3A10" stroke-width=".6">${c}</text>`).join('')}`;
+const tomb = (txt = '陳府歷代祖先') => (hasArt('qm-tomb')
+  ? `<image href="${artUrl('qm-tomb')}" x="-170" y="-278" width="340" height="283"/>${[...txt].map((c, i) => `<text x="0" y="${-136 + i * 12}" text-anchor="middle" font-size="13" font-weight="900" fill="#FFE9A8" stroke="#5A3A10" stroke-width=".5">${c}</text>`).join('')}`
+  : tombOld(txt));
+const INCOLD = '<ellipse cx="0" cy="2" rx="22" ry="6" fill="#5A4A3A"/><rect x="-4" y="-30" width="8" height="30" fill="#A0742A"/>' + [-7, 0, 7].map((x) => `<path d="M${x} -30v-24" stroke="#C83A2A" stroke-width="2.5"/><circle cx="${x}" cy="-55" r="2.5" fill="#FFB84A"/>`).join('');
 const PCOL = ['#F2D24A', '#E85A3A', '#F4F0E8', '#5A8AD8', '#6BB84A'];
-const paper = (c) => `<rect x="-13" y="-17" width="26" height="34" fill="${c}" stroke="#8A6A3A" stroke-width="1.2"/><path d="M-8-9h16M-8-3h16M-8 3h16" stroke="#8A6A3A" stroke-width="1" opacity=".45"/>`;
+const PNAME = { '#F2D24A': ['yellow', 53, 56], '#E85A3A': ['red', 53, 49], '#F4F0E8': ['white', 53, 54], '#5A8AD8': ['blue', 53, 48], '#6BB84A': ['green', 53, 43] };
+const paper = (c) => (PNAME[c] && hasArt('qm-paper-' + PNAME[c][0]) ? `<image href="${artUrl('qm-paper-' + PNAME[c][0])}" x="-26.5" y="${-PNAME[c][2] / 2}" width="53" height="${PNAME[c][2]}"/>` : paperOld(c));
+const paperOld = (c) => `<rect x="-13" y="-17" width="26" height="34" fill="${c}" stroke="#8A6A3A" stroke-width="1.2"/><path d="M-8-9h16M-8-3h16M-8 3h16" stroke="#8A6A3A" stroke-width="1" opacity=".45"/>`;
+const WSZ = [[46, 52], [64, 47], [57, 52]];
+const weedImg = (i) => { const k = i % 3, [w, h] = WSZ[k]; return hasArt('qm-weed-' + (k + 1)) ? `<image href="${artUrl('qm-weed-' + (k + 1))}" x="${-w / 2}" y="${-h + 4}" width="${w}" height="${h}"/>` : weedSvg; };
 const weedSvg = '<path d="M0 0l-9-26M0 0l2-32M0 0l12-24M0 0l-16-14M0 0l17-12" stroke="#2E7A22" stroke-width="5" stroke-linecap="round" fill="none"/>';
 
 /* ---------- A：上山掃墓（固定）：拔草 → 壓墓紙（風來要按住）→ 上香拜 ---------- */
 function sweep(st, o, next) {
   const TX = 180, OY = 64, TY = 452 + OY, TS = .95;
-  const MW = [[60, 296], [118, 270], [222, 266], [280, 288], [30, 348], [310, 350], [160, 286], [96, 336]].map(([x, y]) => [x, y + OY]); // 雜草候選位置
-  const SLOT = [[84, 300], [144, 272], [208, 270], [268, 296], [180, 252]].map(([x, y]) => [x, y + OY]); // 墓紙位置
+  const MW = [[120, 285], [160, 270], [200, 270], [240, 285], [100, 312], [260, 312], [75, 335], [285, 335]].map(([x, y]) => [x, y + OY]); // 雜草候選位置
+  const SLOT = [[100, 312], [140, 276], [220, 276], [260, 312], [180, 262]].map(([x, y]) => [x, y + OY]); // 墓紙位置
   const weeds = shuffle(MW).slice(0, Math.floor(rand(5, 8))), cols = shuffle(PCOL);
   let pulled = 0, placed = 0, blown = 0, phase = 'weed', pressing = 0, bows = 0;
   const used = SLOT.map(() => null), P = cols.map((c, i) => ({ i, c, slot: -1, away: false, el: null }));
@@ -37,7 +45,7 @@ function sweep(st, o, next) {
   st.progress(0, 4);
   st.set(`${hill()}
     <g transform="translate(${TX} ${TY}) scale(${TS})">${tomb()}</g>
-    ${weeds.map(([x, y], i) => `<g id="wd${i}" class="fest-hit" data-nograb transform="translate(${x} ${y})"><circle cy="-14" r="28" fill="#000" opacity="0"/>${weedSvg}</g>`).join('')}
+    ${weeds.map(([x, y], i) => `<g id="wd${i}" class="fest-hit" data-nograb transform="translate(${x} ${y})"><circle cy="-14" r="30" fill="#000" opacity="0"/>${weedImg(i)}</g>`).join('')}
     <g id="pp"></g>
     <g id="wind" opacity="0" pointer-events="none"><path d="M0 0h70l-14-12M70 0l-14 12M10 22h54l-12-10" stroke="#FFF" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/></g>
     ${sign(`雜草 0 / ${weeds.length}`)}${tip('點雜草把牠拔掉')}`);
@@ -80,7 +88,7 @@ function sweep(st, o, next) {
   const nearestFree = (pos) => { let k = -1, b = 1e9; SLOT.forEach((s, i) => { if (used[i] === null) { const d = Math.hypot(pos[0] - s[0], pos[1] - s[1]); if (d < b) { b = d; k = i; } } }); return k; };
   function put(p, k) {
     p.slot = k; used[k] = p; placed++; place(p.el, ...SLOT[k], 1, (k - 2) * 6);
-    p.stone = st.add(`<g pointer-events="none" transform="translate(${SLOT[k][0] + 2} ${SLOT[k][1] - 6})"><ellipse rx="10" ry="7" fill="#8E8A80" stroke="#4E4A44" stroke-width="1.5"/><ellipse cx="-3" cy="-2" rx="4" ry="2" fill="#B8B4AA"/></g>`);
+    p.stone = st.add(`<g pointer-events="none" transform="translate(${SLOT[k][0] + 2} ${SLOT[k][1] - 6})">${hasArt('qm-stone') ? `<image href="${artUrl('qm-stone')}" x="-13" y="-9" width="26" height="19"/>` : '<ellipse rx="10" ry="7" fill="#8E8A80" stroke="#4E4A44" stroke-width="1.5"/><ellipse cx="-3" cy="-2" rx="4" ry="2" fill="#B8B4AA"/>'}</g>`);
     st.sfx.pop(); st.burst('spark', SLOT[k][0], SLOT[k][1], 6, { color: '#FFE29A' });
     cnt.textContent = `墓紙 ${placed} / ${P.length}`; st.progress(1 + (placed >= P.length ? 1 : 0), 4);
     if (placed >= P.length) { phase = 'bow0'; st.later(600, startBow); }
@@ -115,7 +123,7 @@ function sweep(st, o, next) {
   // 上香拜三拜
   function startBow() {
     phase = 'bow'; st.progress(3, 4); st.$('#tip').textContent = '向祖先鞠躬三次'; cnt.textContent = '鞠躬 0 / 3'; st.zoom(180, 380 + OY, 280);
-    st.add(`<g pointer-events="none" transform="translate(180 ${TY + 44})"><ellipse cx="0" cy="2" rx="22" ry="6" fill="#5A4A3A"/><rect x="-4" y="-30" width="8" height="30" fill="#A0742A"/>${[-7, 0, 7].map((x) => `<path d="M${x} -30v-24" stroke="#C83A2A" stroke-width="2.5"/><circle cx="${x}" cy="-55" r="2.5" fill="#FFB84A"/>`).join('')}</g>`);
+    st.add(`<g pointer-events="none" transform="translate(180 ${TY + 44})">${hasArt('qm-incense') ? `<image href="${artUrl('qm-incense')}" x="-34" y="-76" width="68" height="76"/>` : INCOLD}</g>`);
     st.say(`墓紙都壓好了${blown ? `（風吹跑了 ${blown} 張都追回來了）` : ''}！最後<b>點「鞠躬」三次</b>，向祖先上香、拜三拜。`, 'temple');
     st.buttons([{ label: '鞠躬 0 / 3', primary: true, on: bow }]);
     const bowEl = st.svg.parentElement;
