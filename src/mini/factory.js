@@ -1,10 +1,26 @@
 // 「普通」玩法的加碼：共用的小遊戲工廠。每個工廠回傳 (st, o, next) => void，
 // 每次玩從清單裡隨機抽一題／一組參數（不重複上一次），玩完把「結果文字」交給 next。
 // 圖一律先用 emoji／色塊當替身（kit 的 emo / blob），之後有圖放 src/assets/mini/<key>.webp 再換。
-import { rand, pick, sample, shuffle, book, bubble, lines, esc, scene, STAR } from './kit.js';
+import { rand, pick, sample, shuffle, book, bubble, lines, esc, scene, STAR, assetUrl, img } from './kit.js';
 import { circle, holdMeter, trace, catcher, tapRush, choose, sorter, snap, tapSeq, shake, wobbleTap, guard, order } from './recipes.js';
 
-export const emo = (ch, s = 34) => `<text text-anchor="middle" y="${Math.round(s * .36)}" font-size="${s}">${ch}</text>`;
+// emoji → 已經生好的圖（mini/ 或 fest/ 資料夾）。有圖就畫圖，沒有才畫 emoji。值是 key 或 (大小)=>key
+const EMO_ART = {
+  '🔥': (s) => (s >= 70 ? 'mini/flame-m' : 'mini/flame-s'), '🚣': 'fest/dw-boat', '🐲': 'fest/dw-boat',
+  '🐍': 'fest/dw-pest-snake', '🦂': 'fest/dw-pest-scorpion', '🕷️': 'fest/dw-pest-gecko', '🐸': 'fest/dw-pest-toad', '🐛': 'fest/dw-pest-centipede',
+  '🧵': 'mini/spool', '🪡': 'mini/needle', '🫨': 'mini/qg-shake', '😰': 'mini/qg-shake', '🧍': 'mini/qg-steady', '🪨': 'mini/qg-stone',
+  '🫧': 'mini/zao-bubble', '💭': 'mini/zao-bubble', '🧔': 'mini/zao-closed', '👄': 'mini/zao-open',
+  '🏮': (s) => (s >= 70 ? 'fest/yx-skylantern' : 'mini/ic-lantern'), '🪁': 'fest/cy-kite', '👒': 'fest/zq-hat', '🥮': 'fest/zq-mooncake-cut', '🛕': 'fest/mz-sedan',
+  '📜': 'fest/cx-couplet', '🛏': 'fest/cj-quilt', '🛏️': 'fest/cj-quilt', '🧾': 'fest/cj-bill-100', '🗑️': 'fest/cj-bin-general', '🧙': 'fest/cj-poorghost',
+  '🙏': 'mini/ic-pray', '💰': 'mini/ic-ingot', '🧧': 'mini/ic-hongbao', '👝': 'mini/ic-pouch', '📖': 'mini/ic-book', '🪷': 'mini/ic-lotus', '🌸': 'mini/ic-lotus',
+  '🧿': 'mini/ic-amulet', '🍑': 'mini/ic-peach', '🐱': 'mini/ic-cat', '🐕': 'mini/ic-dog', '🐶': 'mini/ic-dog', '🕊️': 'mini/ic-dove', '🐢': 'mini/ic-turtle', '🐟': 'mini/ic-koi',
+  '☀️': 'mini/ic-sun', '🌙': 'mini/ic-moon', '🌧️': 'mini/ic-rain', '☁️': 'mini/ic-overcast', '🌫️': 'mini/ic-mist', '💨': 'mini/ic-wind',
+};
+export const emo = (ch, s = 34) => {
+  const k = EMO_ART[ch], key = typeof k === 'function' ? k(s) : k, u = key && assetUrl(key);
+  if (u) { const z = Math.round(s * 1.25); return img(u, z, z); }
+  return `<text text-anchor="middle" y="${Math.round(s * .36)}" font-size="${s}">${ch}</text>`;
+};
 /** 殿裡背景：有那殿的背景圖就用，沒有就畫漸層＋桌面 */
 export const hallBg = (hall, tb = 470) => (st) => st.set(scene(hall, { table: tb + 20, dim: .12 }));
 const say2 = (st, t, who = 'god') => st.say?.(t, who);

@@ -1,4 +1,5 @@
 // 搶孤前半場：疊人梯（固定）→ 隨機一關：撒供品 或 搶旗拔河 → 回 games-4 爬孤棧
+import { miniUrl } from '../mini/kit.js';
 import { xr } from '../mini/index.js';
 import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
 
@@ -63,7 +64,7 @@ function sprinkle(st, o, next) {
 function tug(st, o, next) {
   let pos = .5, done = false; const t0 = performance.now(), DUR = 9000;
   st.progress(3, 6);
-  st.set(`${bg()}<path d="M30 400H330" stroke="#C8A060" stroke-width="12" stroke-linecap="round"/>${hasArt('qg-team') ? `<g transform="translate(98 396)"><g transform="scale(-1 1)">${art('qg-team', 150, 104, '')}</g></g><g transform="translate(262 396)" style="filter:hue-rotate(150deg)">${art('qg-team', 150, 104, '')}</g>` : ''}<g id="fl" transform="translate(180 400)"><path d="M0 0V-60" stroke="#6A3A18" stroke-width="4"/><path d="M0 -60l40 14-40 14z" fill="#E0443E"/></g>
+  st.set(`${bg()}<path d="M30 400H330" stroke="#C8A060" stroke-width="12" stroke-linecap="round"/>${miniUrl('qg-team-new') ? `<g transform="translate(98 396)"><image href="${miniUrl('qg-team-new')}" x="-84" y="-78" width="168" height="78"/></g><g transform="translate(262 396) scale(-1 1)" style="filter:hue-rotate(150deg)"><image href="${miniUrl('qg-team-new')}" x="-84" y="-78" width="168" height="78"/></g>` : ''}<g id="fl" transform="translate(180 400)"><path d="M0 0V-60" stroke="#6A3A18" stroke-width="4"/><path d="M0 -60l40 14-40 14z" fill="#E0443E"/></g>
     <rect x="24" y="380" width="2" height="50" fill="#9AE06A"/><rect x="334" y="380" width="2" height="50" fill="#FF8A7A"/>
     <text x="40" y="450" class="fest-small" fill="#FFF" stroke="#3A1A08" stroke-width="3" paint-order="stroke">我們</text><text x="320" y="450" text-anchor="end" class="fest-small" fill="#FFF" stroke="#3A1A08" stroke-width="3" paint-order="stroke">隔壁隊</text>
     ${cnt('')}${tip('狂點畫面，把旗子拉到我們這邊')}`);

@@ -59,8 +59,8 @@ export function bubble(x, y, text, { w = 200, tail = 0, id = '' } = {}) {
 }
 /** 場景背景：有 hallKey 就用那殿的背景圖，上面再壓一塊桌面讓下面好操作 */
 const BG = import.meta.glob('../assets/*/*-bg.webp', { eager: true, import: 'default' });
-export function scene(hall, { table = 470, tint = '#2A1810', dim = .0 } = {}) {
-  const u = hall && (BG[`../assets/${hall}/${hall}-bg.webp`]);
+export function scene(hall, { table = 470, tint = '#2A1810', dim = .0, night = false } = {}) {
+  const u = (hall && BG[`../assets/${hall}/${hall}-bg.webp`]) || miniUrl(night ? 'bg-night' : 'bg-day');
   const wall = u ? `<image href="${u}" x="0" y="0" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : `<defs><linearGradient id="mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8E1C4"/><stop offset="1" stop-color="#EFC9A2"/></linearGradient></defs><rect width="360" height="645" fill="url(#mw)"/>`;
   return `${wall}${dim ? `<rect width="360" height="645" fill="${tint}" opacity="${dim}"/>` : ''}<rect y="${table}" width="360" height="${645 - table}" fill="#8A5A33" opacity=".82"/><rect y="${table}" width="360" height="6" fill="#E8B07A" opacity=".85"/>`;
 }

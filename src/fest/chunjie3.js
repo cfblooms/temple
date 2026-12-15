@@ -7,7 +7,7 @@
 //  初五：掃窮氣／收假症候群（隨機）→ 點鞭炮 → 接金幣 → 推鐵捲門＋A 開市第一位客人 → 舞獅採青（隨機）
 import { hasArt, artUrl, art, clamp, rand, pick, place } from './core.js';
 import { playItem, withExtras } from '../mini/index.js';
-import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob, miniUrl } from '../mini/kit.js';
 import { bg, T, pill, setPill, bubble, env, chain } from './chunjie2.js';
 import mazuUrl from '../assets/gods/mazu.webp';
 import caishenUrl from '../assets/gods/caishen.webp';
@@ -245,12 +245,12 @@ const INVITES = [['大學同學群組', '今晚唱歌！你來吧？'], ['阿姨
 const EXC = ['今天赤狗日不出門', '我在幫虎爺蓋被', '改天再約！', '想早點睡了', '過年想在家休息'];
 function invites(st, o, c) {
   const N = 5, qs = shuffle(INVITES).slice(0, N); let i = 0, ok = 0, slip = 0, locked = false;
-  st.set(`${bg('chunjie-night', '#3A3456', '#262040', .1)}<rect x="70" y="170" width="220" height="340" rx="28" fill="#1E1E28" stroke="#555" stroke-width="4"/><rect x="82" y="196" width="196" height="290" rx="12" fill="#2C2C3C"/>${pill('ip', 180, 134, 230, '推掉 0 / 5')}<g id="mg"></g>`);
+  st.set(`${bg('chunjie-night', '#3A3456', '#262040', .1)}${miniUrl('phone') ? `<image href="${miniUrl('phone')}" x="76" y="160" width="208" height="400" preserveAspectRatio="xMidYMid meet"/>` : '<rect x="70" y="170" width="220" height="340" rx="28" fill="#1E1E28" stroke="#555" stroke-width="4"/><rect x="82" y="196" width="196" height="290" rx="12" fill="#2C2C3C"/>'}${pill('ip', 180, 134, 230, '推掉 0 / 5')}<g id="mg"></g>`);
   st.say('赤狗日<b>不出門、避免口角</b>，偏偏手機一直跳邀約！選個好藉口婉拒，<b>別手滑按到「好啊」</b>。', 'temple');
   const show = () => {
     if (i >= N) { st.buttons([]); st.sfx.chime(); st.floatText(`推掉 ${ok} 個邀約`, 180, 260, '#FFE08A'); return st.later(1400, c.go); }
     locked = false; const q = qs[i];
-    st.$('#mg').innerHTML = `<g transform="translate(180 290)"><rect x="-90" y="-50" width="180" height="100" rx="14" fill="#FFF"/><text y="-22" text-anchor="middle" class="fest-small" style="font-size:15px;font-weight:900" fill="#222">${q[0]}</text><text y="10" text-anchor="middle" class="fest-small" style="font-size:14px" fill="#333">${q[1]}</text><text y="36" text-anchor="middle" class="fest-small" style="font-size:12px" fill="#C8302A">未讀 · 剛剛</text></g>`;
+    st.$('#mg').innerHTML = `<g transform="translate(180 330)"><rect x="-78" y="-50" width="156" height="100" rx="14" fill="#FFF" stroke="#D8D8D8" stroke-width="2"/><text y="-22" text-anchor="middle" class="fest-small" style="font-size:15px;font-weight:900" fill="#222">${q[0]}</text><text y="10" text-anchor="middle" class="fest-small" style="font-size:14px" fill="#333">${q[1]}</text><text y="36" text-anchor="middle" class="fest-small" style="font-size:12px" fill="#C8302A">未讀 · 剛剛</text></g>`;
     const opts = shuffle([...shuffle(EXC).slice(0, 2).map((t) => [t, true]), ['好啊！出門', false]]);
     st.buttons(opts.map(([t, good]) => ({ label: t, on: () => reply(t, good) }))); st.progress(i, N);
   };
