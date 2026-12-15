@@ -87,7 +87,7 @@ export const spin = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'
 /** 左右快滑 */
 export const shk = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); shake(st, o, { need: c.need ?? 8, x: 180, y: c.y ?? 380, svg: c.svg, label: c.label }, () => next(c.ok)); };
 /** 擺動的目標，對準點一下 */
-export const wob = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); wobbleTap(st, o, { svg: c.svg, rounds: c.rounds ?? 2, speed: c.speed ?? 1, amp: c.amp ?? 90, label: c.label, top: c.top, bottom: c.bottom }, (r) => next(r.best > .85 ? c.ok : r.best > .5 ? (c.mid || c.ok) : c.fail)); };
+export const wob = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); wobbleTap(st, o, { svg: `<g transform="translate(0 ${c.y ?? 400})">${c.svg}</g>`, rounds: c.rounds ?? 2, speed: c.speed ?? 1, amp: c.amp ?? 90, label: c.label, top: c.top, bottom: c.bottom }, (r) => next(r.best > .85 ? c.ok : r.best > .5 ? (c.mid || c.ok) : c.fail)); };
 /** 沿線描 */
 export const line = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); trace(st, o, { pts: c.pts, brushSvg: c.brush || emo('🖌️', 34), tol: c.tol ?? 26, color: c.color, width: c.width }, () => next(c.ok)); };
 /** 照順序點 */

@@ -280,7 +280,7 @@ export function wobbleTap(st, o, cfg, done) {
   const L = layer(st); const rounds = cfg.rounds ?? 1; let r = 0; const scores = []; let t0 = performance.now(), fin = false, stopped = false;
   L.insertAdjacentHTML('beforeend', `<g id="wbo">${cfg.svg}</g><line x1="180" y1="${cfg.top ?? 250}" x2="180" y2="${cfg.bottom ?? 520}" stroke="${STAR}" stroke-width="2.5" stroke-dasharray="6 5" opacity=".8"/>${lines(cfg.label || '對準中間時，點一下畫面', 180, 612)}`);
   const obj = L.querySelector('#wbo'); let sp = (cfg.speed ?? 1) * rand(.9, 1.15), px = 180;
-  const loop = (t) => { if (!st.alive || fin) return; if (!stopped) { px = 180 + Math.sin((t - t0) / 1000 * 3 * sp) * (cfg.amp ?? 90); place(obj, px - 180, 0, 1); } requestAnimationFrame(loop); };
+  const loop = (t) => { if (!st.alive || fin) return; if (!stopped) { px = 180 + Math.sin((t - t0) / 1000 * 3 * sp) * (cfg.amp ?? 90); place(obj, px, 0, 1); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   const off = st.touch({ up() { if (stopped) return; stopped = true; const sc = clamp(1 - Math.abs(px - 180) / 70, 0, 1); scores.push(sc); st.sfx.pop(); cfg.onTap?.(sc, px); st.floatText(sc > .85 ? '正中紅心！' : sc > .5 ? '差一點點' : '偏了', 180, 220, sc > .5 ? STAR : '#FFD0B0'); r++; if (r >= rounds) { fin = true; off(); st.later(700, () => { L.remove(); done({ scores, best: Math.max(...scores), avg: scores.reduce((a, b) => a + b, 0) / scores.length }); }); } else st.later(700, () => { stopped = false; t0 = performance.now(); sp = (cfg.speed ?? 1) * rand(.9, 1.3); }); } });
   return L;
@@ -316,11 +316,11 @@ export function claw(st, o, cfg, done) {
 /* ===================== 擋風：手指放在旁邊，不蓋住燈 ===================== */
 export function guard(st, o, cfg, done) {
   const L = layer(st); const { x, y } = cfg; let gusts = 0, blow = false, held = 0, need = cfg.hold ?? 2.2, fin = false, p = null, last = 0, hurt = 0;
-  L.insertAdjacentHTML('beforeend', `<g id="gw" opacity="0"><path d="M0 ${y - 10} h120 m-10 -12 l12 12 -12 12" transform="translate(${x + 170} 0) scale(-1 1)" stroke="#CFE6FF" stroke-width="6" fill="none" stroke-linecap="round"/></g><rect id="gz" x="${x + 34}" y="${y - 70}" width="80" height="140" rx="16" fill="#FFE29A" opacity=".16" stroke="#FFE29A" stroke-dasharray="6 5" stroke-width="2"/>${lines(cfg.label || '風來了，手放在燈旁邊的框裡擋風', 180, 612)}<g id="gf" transform="translate(${x} ${y})">${cfg.svg}</g>`);
+  L.insertAdjacentHTML('beforeend', `<g id="gw" opacity="0"><path d="M0 ${y - 10} h120 m-10 -12 l12 12 -12 12" transform="translate(${x + 170} 0) scale(-1 1)" stroke="#CFE6FF" stroke-width="6" fill="none" stroke-linecap="round"/></g><rect id="gz" x="${x + 34}" y="${y - 70}" width="80" height="140" rx="16" fill="#FFE29A" opacity=".35" stroke="#FFE29A" stroke-dasharray="6 5" stroke-width="3"/><text x="${x + 74}" y="${y + 6}" text-anchor="middle" font-size="22" font-weight="900" fill="#FFF3C0" stroke="#5A3A10" stroke-width="4" paint-order="stroke">按住</text>${lines(cfg.label || '風來了，手放在燈旁邊的框裡擋風', 180, 612)}<g id="gf" transform="translate(${x} ${y})">${cfg.svg}</g>`);
   const gw = L.querySelector('#gw'), gf = L.querySelector('#gf'), gz = L.querySelector('#gz');
   const inZ = () => p && p.x > x + 34 && p.x < x + 114 && p.y > y - 70 && p.y < y + 70;
   const off = st.touch({ down(q) { p = q; }, move(q) { p = q; }, up() { p = null; } });
-  const nextGust = () => { if (fin) return; st.later(1000 + rand(0, 800), () => { blow = true; held = 0; gw.setAttribute('opacity', 1); gz.setAttribute('opacity', .45); st.sfx.pop(); st.later(cfg.dur ?? 2600, () => { if (fin) return; blow = false; gw.setAttribute('opacity', 0); gz.setAttribute('opacity', .16); gusts++; if (gusts >= (cfg.gusts ?? 3)) { fin = true; off(); st.later(400, () => { L.remove(); done({ hurt }); }); } else nextGust(); }); }); };
+  const nextGust = () => { if (fin) return; st.later(1000 + rand(0, 800), () => { blow = true; held = 0; gw.setAttribute('opacity', 1); gz.setAttribute('opacity', .8); st.sfx.pop(); st.later(cfg.dur ?? 2600, () => { if (fin) return; blow = false; gw.setAttribute('opacity', 0); gz.setAttribute('opacity', .35); gusts++; if (gusts >= (cfg.gusts ?? 3)) { fin = true; off(); st.later(400, () => { L.remove(); done({ hurt }); }); } else nextGust(); }); }); };
   nextGust();
   const loop = (t) => { if (!st.alive || fin) return; const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (blow) { if (inZ()) held += dt; else { hurt += dt; place(gf, x + rand(-3, 3), y, 1 - Math.min(.35, hurt * .08)); } } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   return L;
