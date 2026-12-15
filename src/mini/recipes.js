@@ -12,6 +12,7 @@ export function order(st, o, cfg, done) {
   if (import.meta.env.DEV) window.__orderCfg = cfg;
   let misses = 0; const open = cfg.asks.map((a, i) => ({ ...a, i, ok: new Set(a.ok), done: false }));
   for (const t of cfg.targets) E(`<g transform="translate(${t.x} ${t.y})">${t.svg || ''}</g>`);
+  if (cfg.hint) E(lines(cfg.hint, 180, cfg.hintY ?? 520));
   const bub = open.map((a) => { E(`<g id="ask${a.i}">${bubble(a.bx, a.by, a.text, { w: a.w || 170, tail: a.tail ?? 0 })}</g>`); return L.querySelector(`#ask${a.i}`); });
   const n = cfg.pool.length, gap = Math.min(80, 330 / n), x0 = 180 - gap * (n - 1) / 2, ty = cfg.trayY ?? 570;
   E(`<rect x="${x0 - gap / 2 - 6}" y="${ty - 40}" width="${gap * n + 12}" height="80" rx="16" fill="#5A3318" opacity=".55"/>`);

@@ -25,6 +25,9 @@ const tomb = (txt = '陳府歷代祖先') => (hasArt('qm-tomb')
   ? `<image href="${artUrl('qm-tomb')}" x="-170" y="-278" width="340" height="283"/>${[...txt].map((c, i) => `<text x="0" y="${-136 + i * 12}" text-anchor="middle" font-size="13" font-weight="900" fill="#FFE9A8" stroke="#5A3A10" stroke-width=".5">${c}</text>`).join('')}`
   : tombOld(txt));
 const INCOLD = '<ellipse cx="0" cy="2" rx="22" ry="6" fill="#5A4A3A"/><rect x="-4" y="-30" width="8" height="30" fill="#A0742A"/>' + [-7, 0, 7].map((x) => `<path d="M${x} -30v-24" stroke="#C83A2A" stroke-width="2.5"/><circle cx="${x}" cy="-55" r="2.5" fill="#FFB84A"/>`).join('');
+const FOODS = [['orange', -66, 26, 24], ['apple', -42, 26, 28], ['cake', -12, 30, 29], ['turtle', 24, 34, 26], ['tangyuan', 62, 36, 26]];
+const OFFOLD = '<rect x="-96" y="0" width="192" height="26" rx="5" fill="#8A5A30" stroke="#5A3A1A" stroke-width="2"/><circle cx="-62" cy="-6" r="11" fill="#F59A1E"/><circle cx="-44" cy="-6" r="11" fill="#E85A3A"/><rect x="-24" y="-18" width="32" height="20" rx="4" fill="#F7E9CC" stroke="#D2B88A"/><ellipse cx="38" cy="-4" rx="22" ry="9" fill="#E0443E"/><path d="M62 0l6-14 6 14z" fill="#FFF"/>';
+const INGOLD = '<path d="M-16 0Q-12-14 0-14T16 0L12 8H-12Z" fill="#F2C84A" stroke="#A8782A" stroke-width="2"/>';
 const PCOL = ['#F2D24A', '#E85A3A', '#F4F0E8', '#5A8AD8', '#6BB84A'];
 const PNAME = { '#F2D24A': ['yellow', 53, 56], '#E85A3A': ['red', 53, 49], '#F4F0E8': ['white', 53, 54], '#5A8AD8': ['blue', 53, 48], '#6BB84A': ['green', 53, 43] };
 const paper = (c) => (PNAME[c] && hasArt('qm-paper-' + PNAME[c][0]) ? `<image href="${artUrl('qm-paper-' + PNAME[c][0])}" x="-26.5" y="${-PNAME[c][2] / 2}" width="53" height="${PNAME[c][2]}"/>` : paperOld(c));
@@ -225,17 +228,18 @@ function ask(st, o, next) {
   st.progress(0, 4);
   st.set(`${hill()}
     <g transform="translate(${ALT[0]} ${ALT[1]}) scale(.9)">${tomb()}</g>
-    <g id="offer" transform="translate(${ALT[0]} ${ALT[1] + 22})"><rect x="-96" y="0" width="192" height="26" rx="5" fill="#8A5A30" stroke="#5A3A1A" stroke-width="2"/><circle cx="-62" cy="-6" r="11" fill="#F59A1E"/><circle cx="-44" cy="-6" r="11" fill="#E85A3A"/><rect x="-24" y="-18" width="32" height="20" rx="4" fill="#F7E9CC" stroke="#D2B88A"/><ellipse cx="38" cy="-4" rx="22" ry="9" fill="#E0443E"/><path d="M62 0l6-14 6 14z" fill="#FFF"/></g>
-    <g id="ing"></g><g id="spk"></g>
+    <g id="offer" transform="translate(${ALT[0]} ${ALT[1] + 22})">${hasArt('qm-table') ? `<image href="${artUrl('qm-table')}" x="-95" y="-26" width="190" height="93"/>${FOODS.map(([k, x, w, h]) => `<image href="${artUrl('qm-food-' + k)}" x="${x - w / 2}" y="${-4 - h}" width="${w}" height="${h}"/>`).join('')}` : OFFOLD}</g>
+    <g id="ing"></g><g id="spk"></g><g id="fold" transform="translate(290 214)" pointer-events="none"></g>
     ${sign('問了 0 次')}${tip('聖筊＝祖先吃飽了')}`);
   const cnt = st.$('#cnt');
-  const drawIng = () => { st.$('#ing').innerHTML = Array.from({ length: ingots }, (_, i) => `<g transform="translate(${46 + (i % 8) * 38} ${600 - Math.floor(i / 8) * 20})"><path d="M-16 0Q-12-14 0-14T16 0L12 8H-12Z" fill="#F2C84A" stroke="#A8782A" stroke-width="2"/><path d="M-8-6Q0-10 8-6" stroke="#FFF2B0" stroke-width="2" fill="none"/></g>`).join(''); };
+  const showFold = (n) => { const k = n <= 0 ? 'flat' : n >= 3 ? 'done' : 'half'; st.$('#fold').innerHTML = hasArt('qm-yb-' + k) ? `<image href="${artUrl('qm-yb-' + k)}" x="-34" y="-24" width="68" height="48"/>` : ''; };
+  const drawIng = () => { st.$('#ing').innerHTML = Array.from({ length: ingots }, (_, i) => `<g transform="translate(${46 + (i % 8) * 38} ${600 - Math.floor(i / 8) * 20})">${hasArt('qm-yb-done') ? `<image href="${artUrl('qm-yb-done')}" x="-17" y="-20" width="34" height="20"/>` : INGOLD}</g>`).join(''); };
   function story() {
-    if (over) return; const [who, txt] = say0[tries % say0.length], need3 = 3; let n = 0;
+    if (over) return; const [who, txt] = say0[tries % say0.length], need3 = 3; let n = 0; showFold(0);
     st.$('#spk').innerHTML = `<g transform="translate(70 214)"><circle r="30" fill="#FFF4E0" stroke="#7BB35A" stroke-width="3"/><clipPath id="qs"><circle r="28"/></clipPath><image href="${faceOf(o, who)}" x="-28" y="-28" width="56" height="56" clip-path="url(#qs)" preserveAspectRatio="xMidYMid slice"/></g>`;
     st.say(`${tries === 0 ? '擲筊前先<b>摺幾個元寶</b>給祖先。' : '笑筊，祖先還沒吃飽，再等一等。'}一邊摺元寶，一邊聽${nameOf(o, who)}說：「${txt}」`, 'temple');
     st.buttons([{ label: `摺元寶 0 / ${need3}`, primary: true, on: () => {
-      n++; ingots++; st.sfx.pop(); drawIng(); st.burst('star', 180, 600, 4, { color: '#F2C84A' });
+      n++; ingots++; st.sfx.pop(); drawIng(); showFold(n); st.burst('star', 180, 600, 4, { color: '#F2C84A' });
       const b = st.svg.parentElement.querySelector('.fest-btn'); if (b) b.textContent = `摺元寶 ${n} / ${need3}`;
       if (n >= need3) { st.later(350, toss); }
     } }]);
