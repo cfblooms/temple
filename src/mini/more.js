@@ -1,7 +1,7 @@
 // 「普通」玩法加碼（基本動作、各殿、攤位）：每項 B／C 兩種小玩法，隨機抽一個、不跟上次一樣。
 // 原本的玩法就是固定的 A（不動），玩完再接這個加碼：有選擇、有失誤、結果會回應在畫面和神明的話裡。
 import { rand, pick, shuffle } from './kit.js';
-import { hallBg, quiz, rush, hold, spin, shk, wob, line, seq, put, sort, shield, grab, serve, item } from './factory.js';
+import { emo, hallBg, quiz, rush, hold, spin, shk, wob, line, seq, put, sort, shield, grab, serve, item } from './factory.js';
 
 const T = (...a) => a; // 讓清單好讀
 
@@ -16,7 +16,7 @@ export const incense = item('incense', hallBg('mazu'),
     { q: '香灰掉了一小截，\n形狀像什麼？', ok: 'any', opts: [T('🌙', '月亮', '像月亮：今天晚上睡得特別安穩。'), T('🌱', '小芽', '像小芽：最近種下的事，快要冒頭了。'), T('🪙', '元寶', '像元寶：今天出門，留意身邊的小機會。')] }]));
 
 export const joss = item('joss', hallBg('mazu'),
-  hold({ say0: '火太旺要<b>按住等火候</b>，在綠色放手，金紙才燒得漂亮。', pp: true, speed: .7, svg: '<text text-anchor="middle" y="12" font-size="72">🔥</text>', ok: '火候剛剛好，金紙化成一縷金煙。', fail: '火有點大，紙燒得太快，不過心意都到了。', label: '按住，火在綠色放手' }),
+  hold({ say0: '火太旺要<b>按住等火候</b>，在綠色放手，金紙才燒得漂亮。', pp: true, speed: .7, svg: emo('🔥', 84), ok: '火候剛剛好，金紙化成一縷金煙。', fail: '火有點大，紙燒得太快，不過心意都到了。', label: '按住，火在綠色放手' }),
   line({ say0: '金紙要先<b>折成元寶形</b>：順著虛線，從左邊描到右邊再往上。', pts: [[90, 460], [150, 400], [180, 450], [210, 400], [270, 460]], brush: '<text text-anchor="middle" y="12" font-size="34">📜</text>', ok: '元寶折好了，丟進爐裡，灰燼揚起一句吉話：「財來運轉。」' }));
 
 export const amulet = item('amulet', hallBg('mazu'),
@@ -53,7 +53,7 @@ export const tudiwater = item('tudiwater', hallBg('tudi'),
   rush({ say0: '福德樹結了福氣果，<b>點熟了的紅果子</b>摘下來。', good: ['🍎', '🍑'], bad: '🍏', ok: '福氣果摘好了，土地公說回家分一半給鄰居。', fail: '果子還沒熟的多，明天再來。', label: '點紅果子，別點青的', n: 9, need: 5 }));
 
 export const wheel = item('wheel', hallBg('san'),
-  shk({ say0: '風火輪轉起來！<b>左右快滑</b>（或搖手機），越快越好。', need: 10, svg: '<text text-anchor="middle" y="14" font-size="84">🔥</text>', ok: '風火輪轉到冒火花，三太子跳了一小段舞！' }),
+  shk({ say0: '風火輪轉起來！<b>左右快滑</b>（或搖手機），越快越好。', need: 10, svg: emo('🔥', 84), ok: '風火輪轉到冒火花，三太子跳了一小段舞！' }),
   spin({ say0: '三太子要你陪他<b>畫大圈繞圈</b>，繞滿五圈就換你當風火輪。', turns: 5, hint: 90, grow: .1, svg: '<text text-anchor="middle" y="14" font-size="80">🛞</text>', ok: '五圈轉完，三太子開心地在你頭上轉了一圈。' }));
 
 export const lamp = item('lamp', hallBg('gy'),

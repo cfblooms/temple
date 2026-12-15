@@ -1,7 +1,7 @@
 // 節慶的 16 個玩法。A 固定、B/C 隨機（沒有 A 的是原本節慶遊戲裡已經直接改好 A，這裡只剩 B/C 當加碼）。
 import { backdrop } from '../fest/games-1.js';
 import { art, hasArt } from '../fest/core.js';
-import { clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR } from './kit.js';
+import { miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR } from './kit.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, guard, chain } from './recipes.js';
 
 const say2 = (st, t, who = 'god') => st.say?.(t, who);
@@ -17,7 +17,7 @@ export const touxiang = {
   id: 'touxiang', scene: bg('chunjie', { wall: ['#F2C9A0', '#D8986A'], table: 430, tableColor: ['#B8302A', '#8A2420'] }),
   B(st, o, next) { // 子時鐘聲
     say2(st, '<b>等第一聲鐘響</b>那一瞬間才插！太早會被廟公擋下來。', 'god'); let t0 = 0, fin = false, early = 0;
-    st.add(`<g id="bell" transform="translate(180 300)"><path d="M-40 20 q0 -60 40 -60 q40 0 40 60z" fill="#E8B84A" stroke="#7A5418" stroke-width="4"/><circle cy="30" r="9" fill="#7A5418"/></g>${tip('聽到「噹」（鐘擺動）才點一下畫面')}`);
+    st.add(`<g id="bell" transform="translate(180 300)">${mi('bell', 130, 150, `<path d="M-40 20 q0 -60 40 -60 q40 0 40 60z" fill="#E8B84A" stroke="#7A5418" stroke-width="4"/><circle cy="30" r="9" fill="#7A5418"/>`)}</g>${tip('聽到「噹」（鐘擺動）才點一下畫面')}`);
     const go = () => { if (fin) return; t0 = 0; st.later(rand(1400, 3200), () => { t0 = performance.now(); st.sfx.bowl?.(); st.$('#bell').setAttribute('transform', 'translate(180 300) rotate(12)'); st.floatText('噹——', 180, 220, STAR); st.later(900, () => { if (!fin && t0) { st.$('#bell').setAttribute('transform', 'translate(180 300)'); st.floatText('慢了一拍', 180, 250, '#FFD0B0'); go(); } }); }); };
     go();
     const off = st.touch({ down() { if (fin) return; if (!t0) { early++; st.floatText('太早了，廟公把你拉住', 180, 250, '#FFD0B0'); st.sfx.pop(); return; } fin = true; off(); st.burst('star', 180, 300, 20); st.later(500, () => next(`鐘一響就插上香了${early ? `（太早被擋 ${early} 次）` : ''}，廟公：「好時辰！」`)); } });
@@ -32,11 +32,21 @@ export const touxiang = {
 
 /* ====== 初四・冰箱（原遊戲已加指定與隔板，這裡是加碼） ====== */
 const DISHES = [['魚', '#E8B05A', 'R'], ['佛跳牆', '#C89AD8', 'R'], ['炒青菜', '#8AB86A', 'L'], ['白切雞', '#E07A5A', 'R'], ['炸年糕', '#E8D05A', 'L'], ['滷肉', '#A8683A', 'R']];
+// 剩菜隨機組：新鮮的（留）和吃剩的（丟）混著抽 4 道，至少各一，不跟上次一樣
+const FRIDGE_POOL = [
+  ['新蒸的魚', 'R', '才放一天，還很新鮮', 'left-fish'], ['剛煮的湯', 'R', '還是熱的、沒酸', 'left-soup'], ['新炒青菜', 'R', '剛炒好的', 'left-veg'], ['滷肉', 'R', '冰一下加熱還能吃', 'left-pork'],
+  ['只剩魚骨', 'L', '已經被吃光了', 'leftold-fish'], ['剩一點湯渣', 'L', '放了好幾天', 'leftold-soup'], ['剩幾根菜', 'L', '菜都軟爛了', 'leftold-veg'], ['剩醬汁的滷肉盤', 'L', '肉被吃完了', 'leftold-pork'],
+  ['長毛的年糕', 'L', '長出綠色的毛', 'left-cake'], ['吃剩的年糕', 'L', '只剩碎渣', 'leftold-cake'],
+];
+function fridgeCards() {
+  for (let i = 0; i < 20; i++) { const a = sample(FRIDGE_POOL, 4, 'fridge'); if (a.some((x) => x[1] === 'R') && a.some((x) => x[1] === 'L')) return a; }
+  return FRIDGE_POOL.slice(0, 4);
+}
 export const fridge = {
   id: 'fridge', scene: bg('chunjie-home', { wall: ['#F8E1C4', '#EFC9A2'], table: 520 }),
   B(st, o, next) { // 丟還是留
     say2(st, '媽媽和阿嬤意見不一：<b>吃得完的留（右）、放太久的丟（左）</b>。', 'god');
-    const cards = sample([['昨天的魚', 'R', '才放一天'], ['發酸的湯', 'L', '聞起來酸掉了'], ['新炒青菜', 'R', '剛炒好的'], ['長毛的年糕', 'L', '長出綠色的毛'], ['滷肉', 'R', '冰一下加熱還能吃']], 4).map(([t, d, h]) => ({ label: t, dir: d, svg: `<circle r="46" fill="#FFF3D6" stroke="#8A5A2B" stroke-width="3"/>`, hint: h }));
+    const cards = fridgeCards().map(([t, d, h, k]) => ({ label: t, dir: d, svg: `<circle r="46" fill="#FFF3D6" stroke="#8A5A2B" stroke-width="3"/><g transform="translate(0 2)">${mi(k, 84, 66, '')}</g>`, hint: h }));
     sorter(st, o, { cards, left: '丟', right: '留' }, (r) => next(r.miss ? `判斷錯了 ${r.miss} 次，媽媽碎念：「放久的別留。」` : '全部判斷對，媽媽和阿嬤都點頭。'));
   },
   C(st, o, next) { say2(st, '每個盒子要配<b>對的蓋子</b>，翻開找一樣顏色的。', 'god'); matchPairs(st, o, { pairs: ['#E8B05A', '#E07A5A', '#8AB86A'].map((c) => `<rect x="-30" y="-20" width="60" height="40" rx="8" fill="${c}" stroke="#4A2A10" stroke-width="3"/>`), label: '翻兩張一樣顏色的盒蓋' }, () => next('盒子都配上蓋子了，剩菜保存得好好的。')); },
@@ -70,9 +80,9 @@ export const xiangan = {
   id: 'xiangan', scene: bg('mazu', { wall: ['#F6D8B0', '#E8B880'], table: 480 }),
   A(st, o, next) {
     const th = pick(THEMES), nb = shuffle(Object.keys(NAMEOF));
-    st.add([[70, 330], [290, 330]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><rect x="-50" y="0" width="100" height="40" rx="6" fill="#B5703A" stroke="#6B3A18" stroke-width="3"/><g transform="translate(0 -14)">${ai(`offer/${nb[i] === 'tea' ? 'tea' : nb[i]}`, 50, 50, blob('#C9822C', ''))}</g>${lines(i ? '右鄰' : '左鄰', 0, 62, { cls: 'fest-tip' })}</g>`).join(''));
+    st.add([[70, 330], [290, 330]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><g transform="translate(0 6)">${mi('stand-wood', 130, 110, '<rect x="-50" y="0" width="100" height="40" rx="6" fill="#B5703A" stroke="#6B3A18" stroke-width="3"/>')}</g><g transform="translate(0 -14)">${ai(`offer/${nb[i] === 'tea' ? 'tea' : nb[i]}`, 50, 50, blob('#C9822C', ''))}</g>${lines(i ? '右鄰' : '左鄰', 0, 62, { cls: 'fest-tip' })}</g>`).join(''));
     say2(st, `廟公提示：<b>${th.t}</b>。把對的東西擺到中間的香案，神轎經過時擺得越對，媽祖停駕的機會越高。`, 'temple');
-    order(st, o, { targets: [{ id: 0, x: 180, y: 420, r: 90, svg: `<rect x="-70" y="0" width="140" height="50" rx="8" fill="#C8462E" stroke="#6B3A18" stroke-width="3"/>` }], asks: [{ t: 0, text: th.t, ok: [th.k], bx: 180, by: 150, w: 190, thanks: '擺對了！' }], pool: Object.keys(NAMEOF).map((k) => ({ k, name: NAMEOF[k], svg: ai(`offer/${k}`, 62, 62, blob('#C9822C', '')), w: 62 })), trayY: 570, wrong: (it) => `廟公搖頭：「${th.t}，不是${NAMEOF[it.k]}。」` }, () => { book(o, 'xiangan', th.k); next(`你的香案擺得最對，神轎經過時，媽祖點頭停了一下。`); });
+    order(st, o, { targets: [{ id: 0, x: 180, y: 420, r: 90, svg: `<g transform="translate(0 28)">${mi('altar-red', 190, 150, '<rect x="-70" y="-28" width="140" height="50" rx="8" fill="#C8462E" stroke="#6B3A18" stroke-width="3"/>')}</g>` }], asks: [{ t: 0, text: th.t, ok: [th.k], bx: 180, by: 150, w: 190, thanks: '擺對了！' }], pool: Object.keys(NAMEOF).map((k) => ({ k, name: NAMEOF[k], svg: ai(`offer/${k}`, 62, 62, blob('#C9822C', '')), w: 62 })), trayY: 570, wrong: (it) => `廟公搖頭：「${th.t}，不是${NAMEOF[it.k]}。」` }, () => { book(o, 'xiangan', th.k); next(`你的香案擺得最對，神轎經過時，媽祖點頭停了一下。`); });
   },
   B(st, o, next) { say2(st, '神轎走到你家門口那一刻，<b>點香、放鞭炮</b>！', 'god'); wobbleTap(st, o, { svg: `<g transform="translate(0 400)">${art('mz-sedan', 150, 120, blob('#C8462E', '轎'))}</g>`, amp: 120, speed: 1, top: 320, bottom: 500, label: '神轎走到中間（你家門口）時點一下' }, (r) => next(r.best > .7 ? '剛好在門口點香，鞭炮一響，媽祖笑了。' : '慢了半拍，不過心意到了。')); },
   C(st, o, next) { say2(st, '鄰居的小孩來偷拿水果，<b>輕點他的手</b>。', 'god'); tapRush(st, o, { n: 6, need: 5, life: 1300, gap: 800, area: [60, 300, 300, 440], svg: () => `<g>${faceH(o, 'kid', 22)}<path d="M18 18 l26 12" stroke="#E8B88A" stroke-width="8" stroke-linecap="round"/></g>`, label: '點小孩的手' }, (r) => next(r.hit >= 5 ? '水果都守住了，小孩吐吐舌頭。' : '被偷走一顆，媽祖笑說：「小孩子嘛。」')); },
@@ -102,7 +112,7 @@ export const wushui = {
   A(st, o, next) {
     let phase = 'wait', sx = 40, t0 = performance.now(), pulls = 0, water = 1, lastT = 0, last = '', fin = false; const NEED = 10;
     st.add(`<path d="M40 300 Q180 80 320 300" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="4 8" opacity=".6"/><line x1="180" y1="70" x2="180" y2="110" stroke="#E0443E" stroke-width="4"/><text x="180" y="62" text-anchor="middle" class="fest-tip" fill="#E0443E">正午</text><circle id="sun" r="20" fill="#FFD84A" stroke="#E8A020" stroke-width="4"/>
-      <g transform="translate(180 470)"><ellipse rx="70" ry="18" fill="#6A6A6A"/><path d="M-60 0 v-50 h120 v50" fill="#8A8A8A" stroke="#4A4A4A" stroke-width="4"/></g><g id="rope"><line id="rp" x1="180" y1="330" x2="180" y2="420" stroke="#8A6A3A" stroke-width="4"/><g id="bk" transform="translate(180 440)">${art('dw-bucket', 54, 54, '<rect x="-20" y="-20" width="40" height="40" fill="#8A5A2B" stroke="#4A2A10" stroke-width="3"/>')}</g></g>${sign('wc', '等正午…', 150)}${tip('太陽走到「正午」紅線時，點一下放下水桶')}`);
+      <g transform="translate(180 455)">${mi('well', 190, 210, '<ellipse rx="70" ry="18" fill="#6A6A6A"/><path d="M-60 0 v-50 h120 v50" fill="#8A8A8A" stroke="#4A4A4A" stroke-width="4"/>')}</g><g id="rope"><line id="rp" x1="180" y1="330" x2="180" y2="420" stroke="#8A6A3A" stroke-width="4"/><g id="bk" transform="translate(180 440)">${art('dw-bucket', 54, 54, '<rect x="-20" y="-20" width="40" height="40" fill="#8A5A2B" stroke="#4A2A10" stroke-width="3"/>')}</g></g>${sign('wc', '等正午…', 150)}${tip('太陽走到「正午」紅線時，點一下放下水桶')}`);
     say2(st, '午時水要在<b>正午那一刻</b>才打。看著太陽走到頭頂的紅線，<b>點一下</b>放下水桶；再<b>左右兩邊輪流點</b>把水桶拉上來，拉太快水會灑。', 'temple');
     const sun = st.$('#sun'); const lp = (t) => { if (!st.alive || fin) return; if (phase === 'wait') { const k = ((t - t0) / 6500) % 1; const x = 40 + 280 * k, y = 300 - Math.sin(k * Math.PI) * 220 + 0; sx = x; place(sun, x, y); } requestAnimationFrame(lp); }; requestAnimationFrame(lp);
     const off = st.touch({ down(p) { if (fin) return;
@@ -139,6 +149,7 @@ export const jiama = {
 };
 
 /* ====== 送神・大掃除：移開家具找霉運蟲 ====== */
+const FURK = { 椅子: 'furn-chair', 桌布: 'furn-cloth', 箱子: 'furn-box', 盆栽: 'furn-plant' };
 export const bugs = {
   id: 'bugs', scene: bg('songshen', { wall: ['#EFD8B8', '#D9B48A'], table: 420 }),
   A(st, o, next) {
@@ -148,7 +159,7 @@ export const bugs = {
     st.add(`${sign('bc', `0 / ${FUR.length}`, 120)}<rect x="300" y="330" width="52" height="190" rx="4" fill="#6B3A18" opacity=".6"/><text x="326" y="320" text-anchor="middle" class="fest-tip">門口</text>${tip('拖開家具，再用掃把掃蟲到門口')}`);
     FUR.forEach(([nm, c, w, h], i) => {
       const x = XS[i], bug = st.add(`<g transform="translate(${x} ${YS - 10})" opacity="0">${art(`ss-bug-${pick(['a', 'b', 'c'])}`, 50, 50, '<circle r="20" fill="#777"/>')}</g>`); bugsL.push({ el: bug, x, y: YS - 10, shown: false, gone: false });
-      draggable(st, { id: `f${i}`, x, y: YS, svg: `<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="8" fill="${c}" stroke="#4A2A10" stroke-width="3"/><text y="${-h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="800" fill="#4A2A10">${nm}</text>`, hit: 40 }, { onDrop(it, px, py, el) { if (D([px, py], [x, YS]) > 30) { place(el, px, py, 1); bugsL[i].shown = true; bug.setAttribute('opacity', '1'); st.sfx.pop(); st.floatText('有蟲！', x, YS - 70, '#FFD0B0'); return true; } return false; } });
+      draggable(st, { id: `f${i}`, x, y: YS, svg: miniUrl(FURK[nm]) ? `<image href="${miniUrl(FURK[nm])}" x="${-w * .75}" y="${-h * 1.5}" width="${w * 1.5}" height="${h * 1.5}" preserveAspectRatio="xMidYMax meet"/>` : `<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="8" fill="${c}" stroke="#4A2A10" stroke-width="3"/><text y="${-h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="800" fill="#4A2A10">${nm}</text>`, hit: 40 }, { onDrop(it, px, py, el) { if (D([px, py], [x, YS]) > 30) { place(el, px, py, 1); bugsL[i].shown = true; bug.setAttribute('opacity', '1'); st.sfx.pop(); st.floatText('有蟲！', x, YS - 70, '#FFD0B0'); return true; } return false; } });
     });
     const brm = draggable(st, { id: 'brm', x: 300, y: 560, svg: art('ss-duster', 60, 90, '<rect x="-4" y="-60" width="8" height="90" fill="#8A5A2B"/><path d="M-26 30 h52 l-6 28 h-40z" fill="#D8B070" stroke="#6B3A18" stroke-width="3"/>'), hit: 56 }, {
       onMove(_, x, y) { place(brm, x, y, 1.05); for (const b of bugsL) if (b.shown && !b.gone && D([x, y + 24], [b.x, b.y]) < 38) { b.gone = true; swept++; st.sfx.pop(); setText(st, 'bc', `${swept} / ${FUR.length}`); st.burst('smoke', b.x, b.y, 6); st.tween(500, (k) => place(b.el, b.x + (326 - b.x) * k, b.y + 30 * k, 1 - k * .5), () => b.el.remove()); if (swept >= FUR.length && !fin) { fin = true; st.later(700, () => next('房間掃得乾乾淨淨，霉運蟲全被趕出門。')); } } }, onDrop() { return true; } });

@@ -7,6 +7,7 @@
 // 每個地方都是 360 × 645 的一整張 SVG（跟攤位一樣），圖都是程式畫的，之後有 Gemini 圖再換。
 import { reduce, tween, pick, daily, yesterdayKey } from './stall.js';
 import { runMini, maybeMini } from './mini/index.js';
+import { miniUrl } from './mini/kit.js';
 import { wallet } from './wallet.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -267,6 +268,7 @@ const RJ_STOPS = [
   { km: 300, name: '彰化（回程）', line: '快到家了，路上的人都說「媽祖辛苦了」。' },
   { km: 340, name: '回鑾大甲', line: '回鑾！走完一整趟遶境，好厲害。' },
 ];
+const RJ_MAP = [66, 186, 216, 346]; // 看板上的台灣地圖（mini/map-taiwan）位置 x,y,w,h
 const RJ_LAP = 340, STEP_KM = .0007; // 一步大約 70 公分
 const RJ_PATH = [[156, 294], [144, 314], [152, 328], [142, 342], [134, 356], [126, 392], [160, 360], [170, 320], [156, 294]]; // 看板上的路線：照看板底圖台灣的位置擺（大甲在台中海線、新港在嘉義；回程走東邊一條平行線，最後回到大甲）
 export function initBoard(api) {
@@ -277,6 +279,7 @@ export function initBoard(api) {
     <rect x="18" y="60" width="324" height="520" rx="14" fill="#8A2A22"/><rect x="30" y="72" width="300" height="496" rx="8" fill="#FFF6E2"/>`)}
     ${A('rj-bg') ? '' : '<text x="180" y="108" text-anchor="middle" class="place-sign">三月瘋媽祖・隨香看板</text>'}
     <g transform="${A('rj-bg') ? 'translate(42 50) scale(.82)' : ''}">
+    ${miniUrl('map-taiwan') ? `<image href="${miniUrl('map-taiwan')}" x="${RJ_MAP[0]}" y="${RJ_MAP[1]}" width="${RJ_MAP[2]}" height="${RJ_MAP[3]}" preserveAspectRatio="xMidYMid meet"/>` : ''}
     <path d="M${RJ_PATH.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="#E8C690" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
     <path id="rjDone" fill="none" stroke="#E0443E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
     ${RJ_STOPS.slice(0, -1).map((s, i) => `<g transform="translate(${RJ_PATH[i][0]} ${RJ_PATH[i][1]})"><circle r="6" fill="#FFF6E2" stroke="#C8302A" stroke-width="2.4" class="rj-stop" id="rjS${i}"/><text x="${i > 5 ? 12 : -12}" y="4" text-anchor="${i > 5 ? 'start' : 'end'}" class="place-small">${s.name}</text></g>`).join('')}
