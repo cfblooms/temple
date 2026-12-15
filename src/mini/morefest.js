@@ -1,12 +1,14 @@
 // 「普通」節慶關卡的加碼：每關玩完再接一個 B／C 小玩法（隨機抽、不跟上次一樣）。
 // 原本的關卡就是固定的 A（不動），加碼讓每次玩不一樣：有選擇、有失誤、結果回應在神明的話裡。
 import { backdrop } from '../fest/games-1.js';
+import { art } from '../fest/core.js';
 import { shells } from './recipes.js';
-import { pick, shuffle } from './kit.js';
+import { pick, shuffle, BG_FILL as FILL } from './kit.js';
 import { quiz, rush, hold, spin, shk, wob, line, seq, put, sort, grab, serve, item, emo, tell } from './factory.js';
 
 const T = (...a) => a;
-const fbg = (id, wall = ['#F8E1C4', '#EFC9A2'], table = 470) => (st) => st.set(backdrop(id, { wall, table }));
+const fbg = (id, wall = ['#F8E1C4', '#EFC9A2'], table = 470) => (st) => st.set(backdrop(id, { wall, table, over: FILL[id] || '' }));
+const QG = (st) => st.set(`<g transform="translate(180 322.5)">${art('qgu-bg', 360, 645, '<rect x="-180" y="-322.5" width="360" height="645" fill="#0E0E2A"/>')}</g>`);
 const CJ = fbg('chunjie-home', ['#F8E1C4', '#EFC9A2'], 520);
 const CJN = fbg('chunjie', ['#F2C9A0', '#D8986A'], 520);
 const NIGHT = fbg('chunjie-night', ['#14143A', '#3A2A5A'], 560);
@@ -116,15 +118,15 @@ export const zyboat = item('zyboat', fbg('zhongyuan', ['#D8D4CC', '#B8B0A4'], 40
   put({ say0: '裝法船要<b>左右平衡</b>：把紙紮財寶拖到船的兩側，太重一邊會傾斜。', items: [T('💰', [90, 540], [130, 400]), T('🏠', [180, 570], [180, 380]), T('🚗', [270, 540], [230, 400])], label: '把財寶拖到船上的虛線圈', ok: '船身穩穩的，一點也不傾斜。' }),
   hold({ say0: '燒法船：<b>按住推船進爐</b>，在綠色放手，火越旺祖先收得越多。', pp: true, speed: .55, svg: emo('🔥', 84), ok: '火燒得旺旺的，法船化成一道金光。', fail: '火有點弱，慢慢燒也一樣送得到。', label: '按住推船，綠色放手' }));
 
-export const qgladder = item('qgladder', fbg('qianggu', ['#0E0E2A', '#3A1A30'], 645),
+export const qgladder = item('qgladder', QG,
   rush({ say0: '人梯下面的人在抖！<b>點正在抖的人</b>穩住他，不要點站得穩的。', good: ['🫨', '😰'], bad: '🧍', ok: '下面的人都被你穩住，人梯越疊越高。', fail: '有幾個人沒穩住，人梯晃了一下。', label: '點發抖的人，別點站穩的', n: 9, need: 6 }),
   wob({ say0: '人梯左右晃，<b>搖到正中時點一下</b>疊上去。', svg: emo('🧑‍🤝‍🧑', 64), rounds: 3, speed: 1.1, ok: '人梯疊得整整齊齊，往上爬了一大截。', mid: '疊得有點歪，大家一起扶住。', fail: '人梯垮了一半，大家笑成一團。', label: '人梯對準中間時點一下' }));
 
-export const qgsprinkle = item('qgsprinkle', fbg('qianggu', ['#0E0E2A', '#3A1A30'], 645),
+export const qgsprinkle = item('qgsprinkle', QG,
   grab({ say0: '供品從高處掉下來。<b>接糖果給小孩</b>，不要接石頭。', good: ['🍬', '🍪', '🍊'], bad: '🪨', badMsg: '石頭不能接', ok: '小孩接到糖果，笑得眼睛瞇成一條線。', fail: '漏接了幾顆，小孩自己跑去撿。', basket: '🧺', need: 5 }),
   serve({ key: 'qg', say0: '兩個小孩想要不同的東西，<b>把對的供品拖給他</b>。', targets: [['🧒', 90, 300], ['👧', 270, 300]], pool: [T('🍬', 'candy'), T('🍊', 'orange'), T('🍪', 'cookie')], asks: [T(0, '我要糖果', 'candy'), T(1, '我要橘子', 'orange'), T(0, '要餅乾', 'cookie'), T(1, '糖果給我', 'candy')], ok: '兩個小孩都拿到想要的，開心地說謝謝。', wrong: '小孩搖搖頭：不是我要的' }));
 
-export const qgtug = item('qgtug', fbg('qianggu', ['#0E0E2A', '#3A1A30'], 645),
+export const qgtug = item('qgtug', QG,
   seq({ say0: '拔河要<b>跟著口號節奏</b>：一、二、三、四，照順序點，亂點反而沒力。', items: [['💪', '一'], ['💪', '二'], ['💪', '三'], ['💪', '四']], label: '照一二三四的口號點', hint: '跟著口號的順序', ok: '大家的力氣用在同一個點，旗子被一口氣拉過來！' }),
   shk({ say0: '對手突然加速！<b>左右快滑</b>撐住，別被拉走。', need: 10, svg: emo('🚩', 80), ok: '你咬牙撐住，對手一鬆，旗子被你拉了過來。' }));
 

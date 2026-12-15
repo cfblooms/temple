@@ -1,11 +1,11 @@
 // 節慶的 16 個玩法。A 固定、B/C 隨機（沒有 A 的是原本節慶遊戲裡已經直接改好 A，這裡只剩 B/C 當加碼）。
 import { backdrop } from '../fest/games-1.js';
 import { art, hasArt } from '../fest/core.js';
-import { miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR } from './kit.js';
+import { BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR } from './kit.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, guard, chain } from './recipes.js';
 
 const say2 = (st, t, who = 'god') => st.say?.(t, who);
-const bg = (id, o = {}) => (st) => st.set(backdrop(id, o));
+const bg = (id, o = {}) => (st) => st.set(backdrop(id, { over: BG_FILL[id] || '', ...o }));
 const faceH = (o, id, r = 30) => head(faceOf(o, id), r);
 const FA = (key, w, h, fb) => art(key, w, h, fb);
 const kneelOf = (o) => o.me?.kneel || o.me?.face;
@@ -175,7 +175,7 @@ export const kowtow = {
   A(st, o, next) {
     const SEQ = []; for (let r = 0; r < 3; r++) SEQ.push('k', 'b', 'b', 'b', 'u'); // 跪、叩、起
     const NAME = { k: '跪（往下滑）', b: '叩（點一下）', u: '起（往上滑）' }; let i = 0, wrong = 0, win = false, want = null, fake = false, resolved = true, t0 = 0, dead = false;
-    st.add(`<g id="elder" transform="translate(180 230)">${faceH(o, 'agong', 40)}</g><g id="me" transform="translate(180 560)">${meImg(o, 120, 130)}</g><g id="cue">${bubble(180, 120, '', { w: 190 })}</g>${tip('阿公示範什麼，你就做什麼；聽到鼓聲但阿公沒動就不要動')}`);
+    st.add(`<g id="elder" transform="translate(78 592)">${(() => { const k = o.chars?.byId?.('agong')?.kneel; return k ? `<image href="${k}" x="-60" y="-140" width="120" height="140" preserveAspectRatio="xMidYMax meet"/>` : faceH(o, 'agong', 40); })()}</g><g id="me" transform="translate(180 560)">${meImg(o, 120, 130)}</g><g id="cue">${bubble(180, 120, '', { w: 190 })}</g>${tip('阿公示範什麼，你就做什麼；聽到鼓聲但阿公沒動就不要動')}`);
     st.progress?.(0, SEQ.length);
     say2(st, '跟著阿公做三跪九叩：<b>往下滑＝跪、點一下＝叩頭、往上滑＝起身</b>。鼓聲忽快忽慢，還有<b>假拍</b>（阿公沒動就不要動）。', 'temple');
     const cue = (t) => { st.$('#cue').innerHTML = bubble(180, 120, t, { w: 200 }); }; const me = st.$('#me');

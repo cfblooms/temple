@@ -24,6 +24,7 @@ const EMO_ART = {
   '🤰': 'mini/ic-belly', '👂': 'mini/ic-ear', '🦶': 'mini/ic-foot', '🚗': 'mini/ic-car', '🚙': 'mini/ic-car', '🚑': 'mini/ic-ambulance', '🪲': 'mini/ic-ladybug',
   '🌱': 'mini/ic-sprout', '🌿': 'mini/ic-sprout', '⛰️': 'mini/ic-mountain', '🌊': 'mini/ic-wave', '🎐': 'mini/ic-windchime', '🎏': 'mini/ic-koi-flag',
   '🐖': 'mini/ic-pig', '🐷': 'mini/ic-pig', '🐯': 'mini/ic-tiger', '🦘': 'mini/ic-kangaroo', '🐦': 'mini/ic-bird', '🦢': 'mini/ic-swan', '👑': 'mini/ic-crown',
+  '👵': 'chars/ama-head', '👴': 'chars/agong-head', '👨': 'chars/dad-head', '👩': 'chars/mama-head', '🧒': 'chars/kid-head', '👧': 'chars/student-head', '🧑': 'chars/shorthair-head',
   '☀️': 'mini/ic-sun', '🌙': 'mini/ic-moon', '🌧️': 'mini/ic-rain', '☁️': 'mini/ic-overcast', '🌫️': 'mini/ic-mist', '💨': 'mini/ic-wind',
 };
 export const emo = (ch, s = 34) => {
