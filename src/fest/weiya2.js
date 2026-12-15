@@ -177,17 +177,17 @@ function spinTable(st, o, next) {
 /* ---------- C：敬酒說好話，三個人各選對的一句 ---------- */
 function toast(st, o, next) {
   const ALL = [
-    ['老闆', '😎', '明年業績一定長紅！', ['祝老闆生意興隆', '老闆你好胖', '快點發紅包']],
-    ['阿嬤', '👵', '阿嬤身體健康啦！', ['阿嬤長命百歲', '阿嬤借我錢', '阿嬤別唸我']],
-    ['主管', '🧑‍💼', '主管有帶人的福氣。', ['謝謝主管照顧', '主管早點下班', '主管明天放假']],
-    ['同事', '🤝', '今年一起撐過來！', ['明年一起拚', '你欠我午餐', '你別偷吃我的']],
-    ['小孩', '👶', '長高又聰明啦！', ['長高又聰明', '快點去睡', '功課寫完沒']],
+    ['老闆', 'boss', '明年業績一定長紅！', ['祝老闆生意興隆', '老闆你好胖', '快點發紅包']],
+    ['阿嬤', 'ama', '阿嬤身體健康啦！', ['阿嬤長命百歲', '阿嬤借我錢', '阿嬤別唸我']],
+    ['主管', 'finance', '主管有帶人的福氣。', ['謝謝主管照顧', '主管早點下班', '主管明天放假']],
+    ['同事', 'engineer', '今年一起撐過來！', ['明年一起拚', '你欠我午餐', '你別偷吃我的']],
+    ['小孩', 'kid', '長高又聰明啦！', ['長高又聰明', '快點去睡', '功課寫完沒']],
   ];
   const who = shuffle(ALL).slice(0, 3); let i = 0, ok = 0;
   st.progress(5, 7);
   const round = () => {
     const [n, e, , opts] = who[i], right = opts[0], list = shuffle(opts);
-    st.set(`${room()}<g transform="translate(180 330)"><circle r="64" fill="#FFE0B8" stroke="#8A5430" stroke-width="4"/><text y="22" text-anchor="middle" font-size="64">${e}</text><text y="94" text-anchor="middle" class="fest-sign" fill="#FFF4D8" stroke="#5A2A10" stroke-width="4" paint-order="stroke">${n}</text></g>
+    st.set(`${room()}<g transform="translate(180 330)"><clipPath id="wtc"><circle r="62"/></clipPath><circle r="64" fill="#FFE0B8" stroke="#8A5430" stroke-width="4"/>${charById(e).head && charById(e).id === e ? `<image href="${charById(e).head}" x="-62" y="-62" width="124" height="124" clip-path="url(#wtc)" preserveAspectRatio="xMidYMid slice"/>` : `<text y="22" text-anchor="middle" font-size="64">👤</text>`}<text y="94" text-anchor="middle" class="fest-sign" fill="#FFF4D8" stroke="#5A2A10" stroke-width="4" paint-order="stroke">${n}</text></g>
       <text id="tip" x="180" y="616" text-anchor="middle" class="fest-tip">${i + 1} / 3</text>`);
     st.say(`舉杯敬<b>${n}</b>，選一句<b>好話</b>。`, 'temple');
     st.buttons(list.map((t) => ({ label: t, on: () => {
