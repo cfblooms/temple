@@ -55,7 +55,7 @@ export const fridge = {
 /* ====== 初五・點鞭炮（原遊戲加啞炮與跑開，這裡是加碼） ====== */
 export const bianpao = {
   id: 'bianpao', scene: bg('chunjie-kaigong', { wall: ['#F6D2A4', '#E8AC72'], table: 520 }),
-  B(st, o, next) { say2(st, '鞭炮響到最大聲那段，<b>手按在耳朵旁邊的框裡</b>摀耳朵（手別遮住自己的臉）。', 'god'); guard(st, o, { x: 150, y: 380, svg: `<g transform="scale(1.4)">${faceH(o, o.me?.id || 'shades', 36)}</g>`, gusts: 3, dur: 1800, label: '爆竹聲來了，手放在耳朵旁的框裡' }, (r) => next(r.hurt < .5 ? '耳朵保護得好好的。' : '有點被嚇到，耳朵嗡嗡響。')); },
+  B(st, o, next) { say2(st, '鞭炮響的時候，<b>用手指按住旁邊黃色的「按住」框不放</b>，就是在摀耳朵。聲音停了才能放開。', 'god'); guard(st, o, { x: 150, y: 380, svg: `<g transform="scale(1.4)">${faceH(o, o.me?.id || 'shades', 36)}</g>`, gusts: 3, dur: 1800, label: '爆竹聲來了，手指按住黃色框不放' }, (r) => next(r.hurt < .5 ? '耳朵保護得好好的。' : '有點被嚇到，耳朵嗡嗡響。')); },
   C(st, o, next) { say2(st, '放完要<b>撿地上沒炸開的好運紅紙</b>。', 'god'); tapRush(st, o, { n: 9, need: 6, life: 2000, gap: 480, area: [40, 300, 320, 520], svg: () => `<rect x="-12" y="-8" width="24" height="16" rx="3" fill="#E0443E" stroke="#8A1A10" stroke-width="2" transform="rotate(${rand(-30, 30)})"/>`, label: '點紅紙把它撿起來' }, (r) => next(r.hit >= 6 ? `撿了 ${r.hit} 張好運紅紙，收進口袋討個吉利。` : `撿了 ${r.hit} 張紅紙。`)); },
 };
 
