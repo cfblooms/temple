@@ -329,7 +329,7 @@ function loadBoat(st, o, names, next) {
     <g id="lBoat" transform="translate(${BC[0]} ${BC[1]}) scale(${BS})"><g filter="url(#fToy)">${art('zy-boat', 160, 110, boatArt)}${sailNames(names)}</g><g id="lDeck"></g></g>
     ${TREASURES.map((t, i) => `<g id="tr-${t.id}" class="fest-hit" data-t="${t.id}" transform="translate(${SHELF[i][0]} ${SHELF[i][1] + 16})">${hit(70, 70)}${treasure(t, 52, 48)}<text y="16" text-anchor="middle" class="fest-small" fill="#FFE29A">${t.name}</text></g>`).join('')}`);
   st.progress(0, 2);
-  st.say('燒法船之前，先把<b>紙紮財寶</b>裝上船：豪宅、超跑、名牌包、金錶、最新手機、遊戲機、金條、元寶……讓祖先和好兄弟在那邊也過好日子。<b>點一下</b>就會搬上船，至少裝 4 樣。', 'temple');
+  st.say('燒法船前，先裝<b>紙紮財寶</b>：<b>點一下</b>就搬上船，至少裝 4 樣，讓祖先和好兄弟在那邊也過好日子。', 'temple');
   const go = () => { st.buttons([]); next(loaded); };
   const load = (id) => {
     if (loaded.includes(id) || loaded.length >= 8) return;

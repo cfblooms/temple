@@ -31,7 +31,7 @@ function grill(st, o, next) {
     <g id="fanHit" class="fest-hit" data-nograb transform="translate(276 462)"><circle r="62" fill="#fff" opacity=".001"/><text y="76" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#3A1A08" stroke-width="3" paint-order="stroke">搧子：點一下搧火</text></g>`);
   const fanEl = st.$('#fanHit'); let fanCool = 0;
   fanEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); fan = 1.4; st.sfx.pop?.(); st.tween(260, (k) => fanEl.setAttribute('transform', `translate(276 462) rotate(${(Math.sin(k * Math.PI * 4) * 14).toFixed(1)} 0 50)`)); for (let n = 0; n < 5; n++) st.emit('spark', rand(110, 250), 410, { vy: -60, vx: rand(-15, 15), color: '#FF8A2A', life: .8, g: -20 }); });
-  st.say('中秋烤肉！點食材放上烤架。<b>兩面都要烤熟</b>（上面兩條橫條都要過一半），點一下就<b>翻面</b>，在烤架上<b>左右搖手指搧風</b>火會變旺；烤熟會冒金光，再點它就盛起來，烤太久會焦喔。', 'temple');
+  st.say('中秋烤肉！點食材放上烤架，<b>點一下翻面</b>，<b>左右搖手指搧風</b>讓火變旺。兩面都烤熟會冒金光，這時再點它盛起來，烤太久會焦。', 'temple');
   const el = (s) => st.$('#sk' + s.i);
   const stage = (s) => { const mx = Math.max(...s.side), mn = Math.min(...s.side); return mx >= .85 ? 'burnt' : mn >= .45 ? 'done' : 'raw'; };
   sk.forEach((s) => el(s).addEventListener('click', () => {

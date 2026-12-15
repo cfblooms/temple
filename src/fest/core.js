@@ -115,7 +115,7 @@ export function makeStage(host, { sfx, say, onClose }) {
     </defs>
     <g id="fWorld"></g><g id="fFx" pointer-events="none"></g>
   </svg>
-  <button type="button" class="fest-close" aria-label="離開小遊戲">✕</button>
+  <button type="button" class="fest-close" aria-label="跳過這個小遊戲">✕ 跳過</button>
   <div class="fest-steps" aria-hidden="true"></div>
   <div class="fest-actions"></div>`;
   const svg = host.querySelector('svg'), world = svg.querySelector('#fWorld'), fxL = svg.querySelector('#fFx');
