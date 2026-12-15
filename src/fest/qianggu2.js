@@ -17,22 +17,21 @@ const cnt = (t) => `<text id="cnt" x="180" y="120" text-anchor="middle" class="f
 function ladder(st, o, next) {
   const BASE = [180, 560], H = 440, W = 440 * 370 / 1920 * (1920 / 1920); const IW = Math.round(H * 92 / 560 * 1.0);
   let lv = 0, t0 = performance.now(), busy = false;
-  const CUT = [1, .67, .39, 0]; // 各層露出來的上緣（占整張圖的比例，由上往下）
+  const LAY = [{ w: 93, h: 150, feet: 0 }, { w: 97, h: 120, feet: 96 }, { w: 90, h: 160, feet: 172 }]; // 三層各一張圖，腳踩在下一層肩膀
   st.progress(0, 6);
   st.set(`${bg()}
-    <g id="tw" transform="translate(${BASE[0]} ${BASE[1]})"><clipPath id="twc"><rect id="twr" x="-120" y="-${H}" width="240" height="${H}"/></clipPath>
-      <g clip-path="url(#twc)"><g transform="translate(0 ${-H / 2})">${art('qgu-stack', IW, H, '<rect x="-20" y="-150" width="40" height="300" fill="#C8302A"/>')}</g></g></g>
+    <g id="tw" transform="translate(${BASE[0]} ${BASE[1]})">${LAY.map((l, i) => `<g id="lay${i}" style="display:none"><g transform="translate(0 ${-(l.feet + l.h / 2)})">${art('qgu-m-' + (i + 1), l.w, l.h, `<rect x="-20" y="-${l.h / 2}" width="40" height="${l.h}" fill="#C8302A"/>`)}</g></g>`).join('')}</g>
     <ellipse cx="${BASE[0]}" cy="${BASE[1] + 4}" rx="50" ry="9" fill="#000" opacity=".4"/>
     <circle id="ok" cx="180" cy="${BASE[1] - H - 20}" r="0" fill="#9AE06A" opacity=".5"/>
     ${cnt('疊 0 / 3')}${tip('塔搖到正中間時點一下，再疊一個人')}`);
   st.say('搶孤要先<b>疊人梯</b>：一個踩一個的肩膀往上疊。塔會左右搖，<b>搖到最正中間的時候點一下</b>疊上去，疊三層才夠高！', 'temple');
-  const tw = st.$('#tw'), rect = st.$('#twr');
-  const show = () => { const top = H * (1 - (lv === 0 ? 0 : 1)); const y0 = lv === 0 ? 0 : CUT[lv]; const vis = H * (1 - y0); rect.setAttribute('y', -(lv === 0 ? 0 : vis)); rect.setAttribute('height', lv === 0 ? 0 : vis); void top; };
+  const tw = st.$('#tw');
+  const show = () => LAY.forEach((_, i) => { const g = st.$('#lay' + i); g.style.display = i < lv ? '' : 'none'; });
   show();
   const ang = (now) => Math.sin((now - t0) / (520 - lv * 40)) * (6 + lv * 5);
   const tap = () => {
     if (busy || lv >= 3) return; const a = ang(performance.now());
-    if (Math.abs(a) < 3 + (lv === 0 ? 3 : 0) + 2.5) { lv++; show(); st.sfx.chime?.(); st.burst('star', BASE[0], BASE[1] - H * (1 - CUT[lv]) , 12); st.floatText(['底下的人站穩！', '第二個爬上去！', '最上面的人站好！'][lv - 1], 180, 170, '#FFE29A'); st.$('#cnt').textContent = `疊 ${lv} / 3`; st.progress(lv, 6); if (lv >= 3) { st.buttons([]); st.later(1500, () => { st.say('人梯疊好了！大家一起往孤棧衝！', 'temple'); st.later(900, () => next('人梯疊三層，一個踩一個的肩膀，團隊合作才搶得到孤。')); }); } }
+    if (Math.abs(a) < 3 + (lv === 0 ? 3 : 0) + 2.5) { lv++; show(); st.sfx.chime?.(); st.burst('star', BASE[0], BASE[1] - LAY[lv - 1].feet - LAY[lv - 1].h * .6, 12); st.floatText(['底下的人站穩！', '第二個爬上去！', '最上面的人站好！'][lv - 1], 180, 170, '#FFE29A'); st.$('#cnt').textContent = `疊 ${lv} / 3`; st.progress(lv, 6); if (lv >= 3) { st.buttons([]); st.later(1500, () => { st.say('人梯疊好了！大家一起往孤棧衝！', 'temple'); st.later(900, () => next('人梯疊三層，一個踩一個的肩膀，團隊合作才搶得到孤。')); }); } }
     else { busy = true; st.sfx.pop(); st.floatText('晃太多啦！', 180, 170, '#FFB0A0'); st.tween(400, (k) => place(tw, BASE[0] + Math.sin(k * 30) * 6 * (1 - k), BASE[1]), () => { busy = false; }); }
   };
   st.world.addEventListener('pointerdown', tap);

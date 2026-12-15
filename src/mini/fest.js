@@ -3,6 +3,7 @@ import { backdrop } from '../fest/games-1.js';
 import { art, hasArt } from '../fest/core.js';
 import { BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR } from './kit.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, guard, chain } from './recipes.js';
+const LAMP = `<g transform="translate(0 -12)">${mi('pw-red', 26, 52, '')}</g><g transform="translate(0 22)">${mi('oil-lamp', 46, 35, '<circle r="12" fill="#FFE29A"/>')}</g>`; // 牌位前點一盞小油燈
 
 const say2 = (st, t, who = 'god') => st.say?.(t, who);
 const bg = (id, o = {}) => (st) => st.set(backdrop(id, { over: BG_FILL[id] || '', ...o }));
@@ -229,8 +230,8 @@ export const bridge = {
 
 /* ====== 搶孤・爬孤柱：選路線／喘氣（原遊戲改成左右手輪流，這裡是加碼） ====== */
 export const climb = {
-  id: 'climb', scene: bg('qianggu', { wall: ['#0E0E2A', '#3A1A30'], table: 645 }),
-  B(st, o, next) { say2(st, '孤柱有三面，<b>選油比較少的一面</b>爬。', 'god'); const oil = shuffle([1, 3, 5]); choose(st, o, { q: '三面孤柱，牛油厚薄不一樣\n（越亮越滑）選哪一面？', qy: 150, opts: oil.map((v, i) => ({ k: i, label: ['左面', '正面', '右面'][i], svg: `<rect x="-12" y="-30" width="24" height="60" fill="#8A5A2B"/><rect x="-12" y="-30" width="24" height="${10 * v}" fill="#F3E08A" opacity=".85"/>`, ok: v === 1, hint: '這面油很厚，會滑下去' })) }, () => next('選了油最少的一面，爬起來穩多了。')); },
+  id: 'climb', scene: (st) => st.set(`<g transform="translate(180 322.5)">${art('qgu-bg', 360, 645, '<rect x="-180" y="-322.5" width="360" height="645" fill="#0E0E2A"/>')}</g>`),
+  B(st, o, next) { say2(st, '孤柱有三面，<b>選油比較少的一面</b>爬。', 'god'); const L = shuffle(['pole-thin', 'pole-mid', 'pole-thick']); const face = (k) => `<image href="${miniUrl(k)}" x="-34" y="-50" width="68" height="100" preserveAspectRatio="xMidYMid slice"/>`; choose(st, o, { q: '三面孤柱，牛油厚薄不一樣\n選油最少的那一面？', qy: 150, opts: L.map((k, i) => ({ k: i, label: ['左面', '正面', '右面'][i], svg: miniUrl(k) ? face(k) : '<rect x="-12" y="-30" width="24" height="60" fill="#8A5A2B"/>', ok: k === 'pole-thin', hint: '這面油比較厚，會滑下去' })) }, () => next('選了油最少的一面，爬起來穩多了。')); },
   C(st, o, next) { say2(st, '體力快見底了，<b>按住抱緊孤柱休息</b>，到綠色放手。', 'god'); holdMeter(st, o, { zone: [.55, .85], speed: .35, svg: `<rect x="-14" y="-110" width="28" height="220" fill="#8A5A2B" stroke="#4A2A10" stroke-width="3"/>`, oy: 380, label: '按住抱緊休息，到綠色放手', onMiss: (v) => say2(st, v < .55 ? '再休息一下。' : '休息太久，被對手追上了！', 'god') }, () => next('喘過氣來，繼續往上爬。')); },
 };
 
@@ -240,7 +241,7 @@ export const paiwei = {
   A(st, o, next) {
     const name = o.tabName || '祖先'; const COLS = 5, ROWS = 3, SX = 62, SY = 110, X0 = 56, Y0 = 170; const sl = Array.from({ length: COLS * ROWS }, (_, i) => [X0 + (i % COLS) * SX, Y0 + Math.floor(i / COLS) * SY]);
     const empty = sample([...Array(COLS * ROWS).keys()], 3); const S = ['陳', '林', '黃', '張', '李', '王', '吳', '劉'];
-    st.add(sl.map(([x, y], i) => empty.includes(i) ? `<rect x="${x - 20}" y="${y - 40}" width="40" height="80" rx="4" fill="none" stroke="#FFF" stroke-width="2" stroke-dasharray="5 4" opacity=".8"/>` : `<g transform="translate(${x} ${y})"><rect x="-20" y="-40" width="40" height="80" rx="4" fill="#C8382E" stroke="#6B1A10" stroke-width="2"/><text y="8" text-anchor="middle" font-size="18" font-weight="900" fill="#FFE29A">${pick(S)}</text></g>`).join('') + `${tip('把你寫好的牌位，拖到牆上的空位')}`);
+    st.add(sl.map(([x, y], i) => empty.includes(i) ? `<rect x="${x - 20}" y="${y - 40}" width="40" height="80" rx="4" fill="none" stroke="#FFF" stroke-width="2" stroke-dasharray="5 4" opacity=".8"/>` : `<g transform="translate(${x} ${y})">${mi(pick(['pw-red', 'pw-old']), 40, 80, '<rect x="-20" y="-40" width="40" height="80" rx="4" fill="#C8382E" stroke="#6B1A10" stroke-width="2"/>')}<text y="-2" text-anchor="middle" font-size="16" font-weight="900" fill="#FFE29A" stroke="#4A1008" stroke-width="2.5" paint-order="stroke">${pick(S)}</text></g>`).join('') + `${tip('把你寫好的牌位，拖到牆上的空位')}`);
     say2(st, '牌位牆上別家的牌位每次排法不同，<b>自己找空位貼</b>。貼好還要<b>擲筊</b>問祖先有沒有來。', 'temple');
     let placed = false;
     const g = draggable(st, { id: 'tb', x: 180, y: 560, svg: `<rect x="-24" y="-48" width="48" height="96" rx="5" fill="#FFF3D6" stroke="#8A1A10" stroke-width="3"/><text y="6" text-anchor="middle" font-size="14" font-weight="900" fill="#8A1A10">${esc([...name].slice(0, 3).join(''))}</text>`, hit: 50 }, { onDrop(it, x, y, el) { const k = empty.find((e) => D([x, y], sl[e]) < 40); if (k == null || placed) return false; placed = true; place(el, sl[k][0], sl[k][1], .85); st.sfx.pop(); st.burst('star', sl[k][0], sl[k][1], 10); st.later(500, toss); return true; } });
@@ -251,5 +252,5 @@ export const paiwei = {
     }
   },
   B(st, o, next) { say2(st, '名字用<b>毛筆描</b>一遍。', 'god'); trace(st, o, { pts: [[130, 260], [230, 260], [180, 260], [180, 330], [140, 400], [230, 400], [180, 330], [180, 470]], brushSvg: `<path d="M0 0 l-8 40 h16z" fill="#2A1810"/><rect x="-5" y="40" width="10" height="60" fill="#B58A5A" stroke="#6B3A18" stroke-width="2"/>`, color: '#C8382E', guide: '#FFFFFF', width: 7, tol: 26 }, () => next('名字描好了，工工整整。')); },
-  C(st, o, next) { say2(st, '每位祖先前<b>點一盞小燈</b>。', 'god'); tapSeq(st, o, { items: [{ label: '燈一' }, { label: '燈二' }, { label: '燈三' }], pos: [[70, 440], [180, 440], [290, 440]], label: '依序點亮每盞燈' }, () => next('三盞小燈亮了，照亮了祖先回家的路。')); },
+  C(st, o, next) { say2(st, '每位祖先前<b>點一盞小燈</b>。', 'god'); tapSeq(st, o, { items: [{ label: '燈一', svg: LAMP }, { label: '燈二', svg: LAMP }, { label: '燈三', svg: LAMP }], pos: [[70, 440], [180, 440], [290, 440]], label: '依序點亮每盞燈' }, () => next('三盞小燈亮了，照亮了祖先回家的路。')); },
 };
