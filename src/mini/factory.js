@@ -6,6 +6,7 @@ import { circle, holdMeter, trace, catcher, tapRush, choose, sorter, snap, tapSe
 
 // emoji → 已經生好的圖（mini/ 或 fest/ 資料夾）。有圖就畫圖，沒有才畫 emoji。值是 key 或 (大小)=>key
 const EMO_ART = {
+  '🍬': 'mini/ic-candy', '🥜': 'mini/ic-peanut', '🍕': 'mini/ic-pizza', '🌯': 'mini/ic-popiah', '🥓': 'mini/ic-pork', '🥫': 'mini/ic-can', '🥣': 'mini/ic-bowl', '⚪': 'mini/ic-tangyuan', '🍻': 'mini/ic-beer', '🎂': 'mini/ic-bdcake', '🎤': 'mini/ic-mic', '🎲': 'mini/ic-dice', '🧣': 'mini/ic-scarf', '☂️': 'mini/ic-umbrella', '👞': 'mini/ic-shoe', '💼': 'mini/ic-briefcase', '💄': 'mini/ic-lipstick', '💐': 'mini/ic-bouquet', '🏺': 'mini/ic-urn', '🌓': 'mini/ic-jiao', '🪢': 'mini/ic-knot', '🛞': 'mini/ic-fwheel', '🚩': 'mini/ic-flag', '🦯': 'mini/ic-cane', '🏠': 'mini/ic-house', '🪟': 'mini/ic-window', '🚪': 'mini/ic-door', '🛌': 'mini/ic-bed', '🧹': 'mini/ic-broom', '📚': 'mini/ic-books', '🦴': 'mini/ic-bone', '👻': 'mini/ic-ghost', '⛈️': 'mini/ic-storm', '💦': 'mini/ic-drops', '🍃': 'mini/ic-leaf', '🕳️': 'mini/ic-hole', '🎮': 'mini/ic-gamepad', '📵': 'mini/ic-nophone', '🔆': 'mini/ic-nightlight', '🖤': 'mini/ic-wick', '⚫': 'mini/ic-wick', '🌾': 'mini/ic-wheat', '💥': 'mini/ic-burst',
   '🔥': (s) => (s >= 70 ? 'mini/flame-m' : 'mini/flame-s'), '🚣': 'fest/dw-boat', '🐲': 'fest/dw-boat',
   '🐍': 'fest/dw-pest-snake', '🦂': 'fest/dw-pest-scorpion', '🕷️': 'fest/dw-pest-gecko', '🐸': 'fest/dw-pest-toad', '🐛': 'fest/dw-pest-centipede',
   '🧵': 'mini/spool', '🪡': 'mini/needle', '🫨': 'mini/qg-shake', '😰': 'mini/qg-shake', '🧍': 'mini/qg-steady', '🪨': 'mini/qg-stone',
@@ -24,6 +25,7 @@ const EMO_ART = {
   '🤰': 'mini/ic-belly', '👂': 'mini/ic-ear', '🦶': 'mini/ic-foot', '🚗': 'mini/ic-car', '🚙': 'mini/ic-car', '🚑': 'mini/ic-ambulance', '🪲': 'mini/ic-ladybug',
   '🌱': 'mini/ic-sprout', '🌿': 'mini/ic-sprout', '⛰️': 'mini/ic-mountain', '🌊': 'mini/ic-wave', '🎐': 'mini/ic-windchime', '🎏': 'mini/ic-koi-flag',
   '🐖': 'mini/ic-pig', '🐷': 'mini/ic-pig', '🐯': 'mini/ic-tiger', '🦘': 'mini/ic-kangaroo', '🐦': 'mini/ic-bird', '🦢': 'mini/ic-swan', '👑': 'mini/ic-crown',
+  '👵': 'chars/ama-head', '👴': 'chars/agong-head', '👨': 'chars/dad-head', '👩': 'chars/mama-head', '🧒': 'chars/kid-head', '👧': 'chars/student-head', '🧑': 'chars/shorthair-head',
   '☀️': 'mini/ic-sun', '🌙': 'mini/ic-moon', '🌧️': 'mini/ic-rain', '☁️': 'mini/ic-overcast', '🌫️': 'mini/ic-mist', '💨': 'mini/ic-wind',
 };
 export const emo = (ch, s = 34) => {

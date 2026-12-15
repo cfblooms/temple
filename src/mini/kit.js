@@ -1,11 +1,11 @@
 // 無聊玩法改法：共用積木。每個玩法都是 (st, o, next) => void，st 是節慶舞台（fest/core.js makeStage），
 // next(text) 表示玩完。殿裡的玩法由 mini/index.js 開一個舞台來跑，節慶的玩法直接用節慶舞台。
 // 新圖放 src/assets/mini/<key>.webp（一張一樣、透明背景），有圖自動換掉程式畫的替身。
-import { clamp, rand, pick, place } from '../fest/core.js';
+import { clamp, rand, pick, place, art } from '../fest/core.js';
 export { clamp, rand, pick, place };
 
 const MINI = import.meta.glob('../assets/mini/*.webp', { eager: true, import: 'default' });
-const OTHER = import.meta.glob(['../assets/{offer,yue,tudi,wen,ji,san,zs,ts,mu,gods,tg,gg,jg,fest}/*.webp'], { eager: true, import: 'default' });
+const OTHER = import.meta.glob(['../assets/{offer,yue,tudi,wen,ji,san,zs,ts,mu,gods,tg,gg,jg,fest,pl}/*.webp', '../assets/chars/*-head.webp'], { eager: true, import: 'default' });
 export const miniUrl = (k) => MINI[`../assets/mini/${k}.webp`];
 // 其他資料夾的圖：assetUrl('offer/tea')
 export const assetUrl = (p) => OTHER[`../assets/${p}.webp`] || MINI[`../assets/${p}.webp`];
@@ -57,6 +57,12 @@ export function bubble(x, y, text, { w = 200, tail = 0, id = '' } = {}) {
   const cap = Math.max(4, Math.floor((w - 18) / 14.5)); const ls = String(text).split('\n').flatMap((l) => { const o = []; for (let i = 0; i < l.length; i += cap) o.push(l.slice(i, i + cap)); return o.length ? o : ['']; }), h = 14 + ls.length * 18;
   return `<g${id ? ` id="${id}"` : ''} pointer-events="none"><rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="14" fill="#FFF8E8" stroke="#8A5A2B" stroke-width="2.5"/>${tail ? `<path d="M${x + tail - 8} ${y + h - 1} l8 11 l8 -11z" fill="#FFF8E8" stroke="#8A5A2B" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x + tail - 6} ${y + h - 2.5} h12" stroke="#FFF8E8" stroke-width="4"/>` : ''}${ls.map((l, i) => `<text x="${x}" y="${y + 24 + i * 18}" text-anchor="middle" font-size="14" font-weight="700" fill="#4A2A14">${esc(l)}</text>`).join('')}</g>`;
 }
+// 背景圖裡有空白的紅菱形／紅牌（原遊戲會自己疊字或招牌），小玩法這裡補上，不然一塊空紅色很怪
+export const BG_FILL = {
+  'chunjie-home': '<text x="180" y="118" text-anchor="middle" font-size="58" font-weight="900" fill="#F2CF6A" stroke="#8A2A10" stroke-width="1.5" paint-order="stroke" pointer-events="none">春</text>',
+  'chunjie-kaigong': `<g transform="translate(99 168)" pointer-events="none">${art('cj-kaigong-sign', 118, 158, '')}</g>`,
+};
+
 /** 場景背景：有 hallKey 就用那殿的背景圖，上面再壓一塊桌面讓下面好操作 */
 const BG = import.meta.glob('../assets/*/*-bg.webp', { eager: true, import: 'default' });
 export function scene(hall, { table = 470, tint = '#2A1810', dim = .0, night = false } = {}) {
