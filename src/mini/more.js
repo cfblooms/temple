@@ -1,13 +1,13 @@
 // 「普通」玩法加碼（基本動作、各殿、攤位）：每項 B／C 兩種小玩法，隨機抽一個、不跟上次一樣。
 // 原本的玩法就是固定的 A（不動），玩完再接這個加碼：有選擇、有失誤、結果會回應在畫面和神明的話裡。
-import { rand, pick, shuffle } from './kit.js';
+import { rand, pick, shuffle, mi } from './kit.js';
 import { emo, hallBg, quiz, rush, hold, spin, shk, wob, line, seq, put, sort, shield, grab, serve, item } from './factory.js';
 
 const T = (...a) => a; // 讓清單好讀
 
 /* ================= 每天的基本動作 ================= */
 export const candle = item('candle', hallBg('mazu'),
-  shield({ say0: '風從旁邊吹來，<b>手指放在右邊的框裡</b>幫燭火擋風，別蓋住火。', svg: '<text text-anchor="middle" y="12" font-size="64">🕯️</text>', ok: '燭火穩穩亮著，今天的第一件事就順利。', fail: '火被吹得搖搖晃晃，不過還是沒熄。', label: '風來了，手放在右邊的框裡擋風' }),
+  shield({ say0: '風從旁邊吹來，<b>手指放在右邊的框裡</b>幫燭火擋風，別蓋住火。', svg: emo('🕯️', 64), ok: '燭火穩穩亮著，今天的第一件事就順利。', fail: '火被吹得搖搖晃晃，不過還是沒熄。', label: '風來了，手放在右邊的框裡擋風' }),
   rush({ say0: '燭芯燒焦了一小截，<b>點掉黑黑的焦芯</b>，不要點到火焰。', good: ['🖤', '⚫'], bad: '🔥', ok: '燭芯剪乾淨了，火苗更亮更穩。', fail: '還有幾截焦芯沒處理，火有點小。', label: '點黑黑的焦芯，別點火焰', n: 8, need: 5 }));
 
 export const incense = item('incense', hallBg('mazu'),
@@ -17,11 +17,11 @@ export const incense = item('incense', hallBg('mazu'),
 
 export const joss = item('joss', hallBg('mazu'),
   hold({ say0: '火太旺要<b>按住等火候</b>，在綠色放手，金紙才燒得漂亮。', pp: true, speed: .7, svg: emo('🔥', 84), ok: '火候剛剛好，金紙化成一縷金煙。', fail: '火有點大，紙燒得太快，不過心意都到了。', label: '按住，火在綠色放手' }),
-  line({ say0: '金紙要先<b>折成元寶形</b>：順著虛線，從左邊描到右邊再往上。', pts: [[90, 460], [150, 400], [180, 450], [210, 400], [270, 460]], brush: '<text text-anchor="middle" y="12" font-size="34">📜</text>', ok: '元寶折好了，丟進爐裡，灰燼揚起一句吉話：「財來運轉。」' }));
+  line({ say0: '金紙要先<b>折成元寶形</b>：順著虛線，從左邊描到右邊再往上。', pts: [[90, 460], [150, 400], [180, 450], [210, 400], [270, 460]], brush: emo('📜', 34), ok: '元寶折好了，丟進爐裡，灰燼揚起一句吉話：「財來運轉。」' }));
 
 export const amulet = item('amulet', hallBg('mazu'),
-  spin({ say0: '平安符要<b>繞香爐三圈</b>。手指在香爐外圍畫圈，不要碰到爐子。', turns: 3, hint: 80, svg: '<text text-anchor="middle" y="14" font-size="76">🏺</text>', ok: '繞滿三圈，平安符沾上了淡淡的香氣。' }),
-  wob({ say0: '蓋廟印要手穩：印章左右晃，<b>對準中間點一下</b>。', svg: '<text text-anchor="middle" y="12" font-size="64">🔖</text>', rounds: 2, speed: .9, ok: '印蓋得正正的，平安符生效了。', mid: '印蓋得有點偏，但神明說「有蓋就好」。', fail: '印糊掉了，不過心意最重要。', label: '印章對準中間時，點一下' }));
+  spin({ say0: '平安符要<b>繞香爐三圈</b>。手指在香爐外圍畫圈，不要碰到爐子。', turns: 3, hint: 80, svg: emo('🏺', 76), ok: '繞滿三圈，平安符沾上了淡淡的香氣。' }),
+  wob({ say0: '蓋廟印要手穩：印章左右晃，<b>對準中間點一下</b>。', svg: emo('🔖', 64), rounds: 2, speed: .9, ok: '印蓋得正正的，平安符生效了。', mid: '印蓋得有點偏，但神明說「有蓋就好」。', fail: '印糊掉了，不過心意最重要。', label: '印章對準中間時，點一下' }));
 
 export const card = item('card', hallBg('mazu'),
   quiz([{ q: '把祈福卡掛到祈福牆。\n你要掛在哪一排？', ok: 'any', opts: [T('☀️', '最上排', '掛在最上排，最靠近神明，風一吹就晃起來。'), T('🌿', '中間排', '掛在中間排，隔壁有一張別人的卡寫著「+1 祝福」。'), T('🌙', '最下排', '掛在最下排，隔壁的卡寫著「一起加油」，你笑了。')] }]),
@@ -34,7 +34,7 @@ export const route = item('route', hallBg('mazu'),
   rush({ say0: '順風耳在聽風：<b>點一下飄過的風聲</b>，辨認今天有沒有好消息。', good: ['🍃', '🎐'], bad: '⛈️', ok: '順風耳聽見遠方傳來好消息，笑著點頭。', fail: '風聲太雜，順風耳說明天再聽。', label: '點風聲，別點雷雨雲', n: 9, need: 6 }));
 
 export const ingot = item('ingot', hallBg('cai'),
-  hold({ say0: '元寶快發光了，<b>按住累積光，到綠色放手</b>。搓太久會滑掉。', pp: true, speed: .6, svg: '<text text-anchor="middle" y="14" font-size="80">🪙</text>', zw: .16, ok: '元寶發出金光，財氣暴漲！', fail: '元寶滑了一下，不過還是有一點光。', label: '按住，亮到綠色放手' }),
+  hold({ say0: '元寶快發光了，<b>按住累積光，到綠色放手</b>。搓太久會滑掉。', pp: true, speed: .6, svg: emo('🪙', 80), zw: .16, ok: '元寶發出金光，財氣暴漲！', fail: '元寶滑了一下，不過還是有一點光。', label: '按住，亮到綠色放手' }),
   quiz([{ q: '三個元寶，只有一個是今天的\n「大金豬」（亮亮的那個）', ok: 'any', opts: [T('🐖', '金豬', '你抱到大金豬！財神爺笑了：今天財氣加倍的感覺。'), T('🪙', '金元寶', '你摸到金元寶，沉甸甸的，財氣穩穩的。'), T('💰', '錢袋', '你拿到錢袋，裡面的小錢叮噹響。')] }]));
 
 export const loan = item('loan', hallBg('cai'),
@@ -44,7 +44,7 @@ export const loan = item('loan', hallBg('cai'),
 export const match = item('match', hallBg('yue'),
   quiz([{ q: '香客說：我愛吃辣，\n怕一個人吃飯。配哪一位？', ok: 0, opts: [T('🌶️', '愛吃辣的小林'), T('🍵', '愛喝茶的阿美'), T('🎮', '愛打電動的小明')], miss: '興趣對不上，紅線打結了', say: '兩個人都愛吃辣，紅線輕輕繫上了，約好下週一起吃火鍋。' },
     { q: '香客說：我怕吵，\n喜歡安靜看書。配哪一位？', ok: 1, opts: [T('🎤', '愛唱歌的小雅'), T('📖', '愛看書的阿傑'), T('🏃', '愛跑步的小宇')], miss: '個性差太多，紅線打結了', say: '兩個人都愛安靜，紅線繫上了，約在圖書館見面。' }]),
-  spin({ say0: '紅線繫錯了，打了個結。<b>手指繞圈把結解開</b>。', turns: 3, hint: 60, svg: '<text text-anchor="middle" y="14" font-size="70">🪢</text>', ok: '結解開了，紅線重新繫在對的人身上。' }));
+  spin({ say0: '紅線繫錯了，打了個結。<b>手指繞圈把結解開</b>。', turns: 3, hint: 60, svg: emo('🪢', 70), ok: '結解開了，紅線重新繫在對的人身上。' }));
 
 export const tudiwater = item('tudiwater', hallBg('tudi'),
   quiz([{ q: '今天的天氣是 ☀️ 大晴天。\n福德樹要怎麼澆？', ok: 0, opts: [T('💦', '多澆一點'), T('🚫', '不用澆'), T('🌫️', '噴一點霧')], miss: '大太陽的日子，樹會渴', say: '大太陽的日子多澆一些，福德樹的葉子綠油油的。' },
@@ -54,9 +54,9 @@ export const tudiwater = item('tudiwater', hallBg('tudi'),
 
 export const wheel = item('wheel', hallBg('san'),
   shk({ say0: '風火輪轉起來！<b>左右快滑</b>（或搖手機），越快越好。', need: 10, svg: emo('🔥', 84), ok: '風火輪轉到冒火花，三太子跳了一小段舞！' }),
-  spin({ say0: '三太子要你陪他<b>畫大圈繞圈</b>，繞滿五圈就換你當風火輪。', turns: 5, hint: 90, grow: .1, svg: '<text text-anchor="middle" y="14" font-size="80">🛞</text>', ok: '五圈轉完，三太子開心地在你頭上轉了一圈。' }));
+  spin({ say0: '三太子要你陪他<b>畫大圈繞圈</b>，繞滿五圈就換你當風火輪。', turns: 5, hint: 90, grow: .1, svg: emo('🛞', 80), ok: '五圈轉完，三太子開心地在你頭上轉了一圈。' }));
 
-export const lamp = item('lamp', hallBg('gy'),
+export const lamp = item('lamp', (st) => { hallBg('gy')(st); st.add(`<g pointer-events="none" transform="translate(180 410)">${mi('pool', 230, 117)}</g>`); },
   put({ say0: '把蓮花燈<b>推進水池</b>，拖到池中的虛線圈。', items: [T('🪷', [180, 560], [180, 380], 50)], label: '把燈拖進水池', ok: '蓮花燈漂到池中，和別人的燈排在一起。' }),
   quiz([{ q: '蓮花燈漂到池中，\n旁邊有三盞燈，要排在哪一盞旁邊？', ok: 'any', opts: [T('🪷', '粉紅燈', '你的燈靠在粉紅燈旁，像有人陪著你。'), T('🏮', '金色燈', '你的燈靠在金色燈旁，一起亮得更暖。'), T('🌙', '白色燈', '你的燈靠在白色燈旁，水面特別平靜。')] }]));
 
@@ -67,7 +67,7 @@ export const zsgrow = item('zsgrow', hallBg('zs'),
 
 export const ancabinet = item('ancabinet', hallBg('ts'),
   quiz([{ q: '光明燈櫃有四個位子，\n選一個放你的燈', ok: 'any', opts: [T('💰', '財位', '你選了財位，廟公說：「今年財運靠自己經營。」'), T('🕊️', '平安位', '你選了平安位，燈火穩穩的。'), T('📚', '學業位', '你選了學業位，今年讀書特別有勁。'), T('❤️', '緣分位', '你選了緣分位，燈火暖暖的。')] }]),
-  wob({ say0: '好位置要<b>擲筊請示</b>：筊杯左右晃，對準中間點一下。', svg: '<text text-anchor="middle" y="12" font-size="64">🌓</text>', rounds: 2, speed: 1.1, ok: '聖筊！好位置是你的了。', mid: '笑筊：位置換個角度再看看，也不錯。', fail: '陰筊：先放旁邊的位子，過幾天再換。', label: '筊杯對準中間時點一下' }));
+  wob({ say0: '好位置要<b>擲筊請示</b>：筊杯左右晃，對準中間點一下。', svg: emo('🌓', 64), rounds: 2, speed: 1.1, ok: '聖筊！好位置是你的了。', mid: '笑筊：位置換個角度再看看，也不錯。', fail: '陰筊：先放旁邊的位子，過幾天再換。', label: '筊杯對準中間時點一下' }));
 
 export const belly = item('belly', hallBg('ml'),
   quiz([{ q: '彌勒佛怕癢的地方在哪裡？\n猜一個（會換位置）', ok: 1, opts: [T('👂', '耳朵'), T('🤰', '肚臍旁'), T('🦶', '腳底')], miss: '彌勒搖搖頭：不是這裡', say: '找到了！彌勒笑得肚子抖個不停，笑聲條一下滿格。' },
@@ -76,8 +76,8 @@ export const belly = item('belly', hallBg('ml'),
   rush({ say0: '<b>點彌勒冒出來的笑臉</b>，點到八個，他就笑到停不下來。', good: ['😄', '😆'], bad: '😐', ok: '彌勒笑得合不攏嘴，說：「笑一笑，十年少。」', fail: '彌勒還沒笑夠，明天再逗他。', label: '點笑臉，別點面無表情', n: 10, need: 7 }));
 
 export const jingtian = item('jingtian', hallBg('tg'),
-  wob({ say0: '香要<b>對準天公爐上方的光</b>：香左右晃，對準中間點一下。', svg: '<text text-anchor="middle" y="12" font-size="64">🥢</text>', rounds: 2, speed: 1, ok: '香對準了光，煙直直上天。', mid: '煙歪了一點，不過天公看到了。', fail: '煙散開了，下次再試一次。', label: '香對準中間時點一下' }),
-  hold({ say0: '<b>按住舉香</b>，在綠色放手：舉太高煙會散，太低到不了天。', pp: true, speed: .6, svg: '<text text-anchor="middle" y="14" font-size="72">🥢</text>', ok: '煙直直上天，雲開了一條縫。', fail: '煙散成一圈，天公還是收到了。', label: '按住舉香，綠色放手' }));
+  wob({ say0: '香要<b>對準天公爐上方的光</b>：香左右晃，對準中間點一下。', svg: emo('🥢', 64), rounds: 2, speed: 1, ok: '香對準了光，煙直直上天。', mid: '煙歪了一點，不過天公看到了。', fail: '煙散開了，下次再試一次。', label: '香對準中間時點一下' }),
+  hold({ say0: '<b>按住舉香</b>，在綠色放手：舉太高煙會散，太低到不了天。', pp: true, speed: .6, svg: emo('🥢', 72), ok: '煙直直上天，雲開了一條縫。', fail: '煙散成一圈，天公還是收到了。', label: '按住舉香，綠色放手' }));
 
 export const shuwen = item('shuwen', hallBg('tg'),
   seq({ say0: '疏文寫好了，要<b>蓋三個印</b>：先天、再地、最後人。', items: [['☁️', '天'], ['⛰️', '地'], ['🧑', '人']], label: '照天、地、人的順序點', hint: '順序是天、地、人', ok: '三個印蓋好，疏文金光閃閃。' }),
@@ -106,8 +106,8 @@ export const sutraline = item('sutraline', hallBg('', 470),
   seq({ say0: '這句經文有三個關鍵字，<b>照順序圈出來</b>。', items: [['1️⃣', '心'], ['2️⃣', '無'], ['3️⃣', '罣']], label: '照順序點心、無、罣', ok: '關鍵字都圈到了，這句的意思變清楚了。' }));
 
 export const muyubeat = item('muyubeat', hallBg('', 470),
-  wob({ say0: '木魚的節奏要穩：木魚左右晃，<b>對準中間敲一下</b>。', svg: '<text text-anchor="middle" y="12" font-size="64">🪘</text>', rounds: 3, speed: .9, ok: '三下都敲得準，木魚發出亮亮的光。', mid: '節奏有點亂，不過慢慢找回來了。', fail: '節奏亂了，深呼吸再敲一次吧。', label: '木魚對準中間時敲一下' }),
-  shk({ say0: '跟著誦經聲，<b>左右快滑</b>敲木魚，越準越亮。', need: 12, svg: '<text text-anchor="middle" y="14" font-size="76">🪘</text>', ok: '一口氣敲了十二下，心靜下來了。' }));
+  wob({ say0: '木魚的節奏要穩：木魚左右晃，<b>對準中間敲一下</b>。', svg: emo('🪘', 64), rounds: 3, speed: .9, ok: '三下都敲得準，木魚發出亮亮的光。', mid: '節奏有點亂，不過慢慢找回來了。', fail: '節奏亂了，深呼吸再敲一次吧。', label: '木魚對準中間時敲一下' }),
+  shk({ say0: '跟著誦經聲，<b>左右快滑</b>敲木魚，越準越亮。', need: 12, svg: emo('🪘', 76), ok: '一口氣敲了十二下，心靜下來了。' }));
 
 export const pondguest = item('pondguest', hallBg('', 470),
   serve({ key: 'fs', say0: '池子來了今天的客人，<b>餵對食物</b>牠才會留下來。', targets: [['🦢', 90, 300], ['🐢', 270, 300]], pool: [T('🥬', 'veg'), T('🐟', 'fish'), T('🍞', 'bread')], asks: [T(0, '白鷺鷥要吃魚', 'fish'), T(1, '烏龜要吃青菜', 'veg'), T(0, '鷺鷥要小魚', 'fish')], ok: '客人吃飽了，今天決定留在池子裡。', wrong: '牠搖搖頭，不是這個' }),
@@ -119,7 +119,7 @@ export const studymate = item('studymate', hallBg('', 470),
 
 export const lightsout = item('lightsout', hallBg('', 470),
   quiz([{ q: '熄燈時窗外傳來聲音，\n你想聽哪一個？', ok: 'any', opts: [T('🌧️', '雨聲', '雨聲沙沙，像有人輕輕拍你的背。'), T('🐈', '貓叫', '遠遠的貓叫，是廟口的橘貓在巡夜。'), T('🏮', '打烊', '廟口收攤的聲音：「明天見喔。」')] }]),
-  hold({ say0: '跟著呼吸：<b>按住吸氣</b>，在綠色放手吐氣。', pp: true, speed: .5, svg: '<text text-anchor="middle" y="14" font-size="72">🕯️</text>', ok: '呼吸慢下來，最後一盞燈也跟著暗了。', fail: '呼吸有點急，再慢一點就好。', label: '按住，綠色放手吐氣' }));
+  hold({ say0: '跟著呼吸：<b>按住吸氣</b>，在綠色放手吐氣。', pp: true, speed: .5, svg: emo('🕯️', 72), ok: '呼吸慢下來，最後一盞燈也跟著暗了。', fail: '呼吸有點急，再慢一點就好。', label: '按住，綠色放手吐氣' }));
 
 export const raojingstop = item('raojingstop', hallBg('', 470),
   quiz([{ q: '走到一座小廟前，\n你想蓋哪個印？', ok: 'any', opts: [T('⛩️', '開基廟', '蓋上開基廟的印，廟前的老人說：「走遠一點才算遶境。」'), T('🌊', '海邊小廟', '蓋上海邊小廟的印，鹹鹹的風吹過。'), T('🌳', '大榕樹廟', '蓋上大榕樹廟的印，樹下有人下棋。')] }]),

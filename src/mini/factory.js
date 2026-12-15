@@ -14,6 +14,16 @@ const EMO_ART = {
   '📜': 'fest/cx-couplet', '🛏': 'fest/cj-quilt', '🛏️': 'fest/cj-quilt', '🧾': 'fest/cj-bill-100', '🗑️': 'fest/cj-bin-general', '🧙': 'fest/cj-poorghost',
   '🙏': 'mini/ic-pray', '💰': 'mini/ic-ingot', '🧧': 'mini/ic-hongbao', '👝': 'mini/ic-pouch', '📖': 'mini/ic-book', '🪷': 'mini/ic-lotus', '🌸': 'mini/ic-lotus',
   '🧿': 'mini/ic-amulet', '🍑': 'mini/ic-peach', '🐱': 'mini/ic-cat', '🐕': 'mini/ic-dog', '🐶': 'mini/ic-dog', '🕊️': 'mini/ic-dove', '🐢': 'mini/ic-turtle', '🐟': 'mini/ic-koi',
+    '🍊': 'mini/ic-orange', '🍎': 'mini/ic-apple', '🍏': 'mini/ic-apple-green', '🍌': 'mini/ic-banana', '🍋': 'mini/ic-lemon', '🍰': 'mini/ic-cake', '🧁': 'mini/ic-cake',
+  '🍪': 'mini/ic-cookie', '🍞': 'mini/ic-toast', '🥟': 'mini/ic-dumpling', '🌶️': 'mini/ic-chili', '🍚': 'mini/ic-rice', '🍢': 'mini/ic-skewer',
+  '🥩': 'mini/ic-meat', '🍖': 'mini/ic-meat', '🍗': 'mini/ic-drumstick', '🍲': 'mini/ic-hotpot', '🥬': 'mini/ic-bokchoy', '🥕': 'mini/ic-carrot', '🍄': 'mini/ic-mushroom',
+  '🍵': 'mini/ic-teacup', '🥤': 'mini/ic-soda', '☕': 'mini/ic-coffee', '📰': 'mini/ic-newspaper', '🥢': 'mini/ic-chopsticks', '🕯️': 'mini/ic-candle', '🕯': 'mini/ic-candle',
+  '🪙': 'mini/ic-coin', '🧺': 'mini/ic-basket', '🎒': 'mini/ic-backpack', '👜': 'mini/ic-handbag', '🛍️': 'mini/ic-shopbag', '🧩': 'mini/ic-puzzle',
+  '🔔': 'mini/ic-bell', '📿': 'mini/ic-beads', '🪘': 'mini/ic-muyu', '🥁': 'mini/ic-drum', '🎺': 'mini/ic-trumpet', '🧸': 'mini/ic-teddy',
+  '📺': 'mini/ic-tv', '💡': 'mini/ic-bulb', '🔖': 'mini/ic-bookmark', '✉️': 'mini/ic-envelope', '🪜': 'mini/ic-ladder', '🧶': 'mini/ic-yarn',
+  '🤰': 'mini/ic-belly', '👂': 'mini/ic-ear', '🦶': 'mini/ic-foot', '🚗': 'mini/ic-car', '🚙': 'mini/ic-car', '🚑': 'mini/ic-ambulance', '🪲': 'mini/ic-ladybug',
+  '🌱': 'mini/ic-sprout', '🌿': 'mini/ic-sprout', '⛰️': 'mini/ic-mountain', '🌊': 'mini/ic-wave', '🎐': 'mini/ic-windchime', '🎏': 'mini/ic-koi-flag',
+  '🐖': 'mini/ic-pig', '🐷': 'mini/ic-pig', '🐯': 'mini/ic-tiger', '🦘': 'mini/ic-kangaroo', '🐦': 'mini/ic-bird', '🦢': 'mini/ic-swan', '👑': 'mini/ic-crown',
   '☀️': 'mini/ic-sun', '🌙': 'mini/ic-moon', '🌧️': 'mini/ic-rain', '☁️': 'mini/ic-overcast', '🌫️': 'mini/ic-mist', '💨': 'mini/ic-wind',
 };
 export const emo = (ch, s = 34) => {
