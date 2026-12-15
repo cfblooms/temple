@@ -266,7 +266,7 @@ export function tapSeq(st, o, cfg, done) {
 /* ===================== 搖一搖：手指左右快滑（或搖手機） ===================== */
 export function shake(st, o, cfg, done) {
   const L = layer(st); const need = cfg.need ?? 8; let cnt = 0, lastX = null, dir = 0, travel = 0, fin = false;
-  L.insertAdjacentHTML('beforeend', `<g id="shobj" transform="translate(${cfg.x ?? 180} ${cfg.y ?? 380})">${cfg.svg || ''}</g>${sign('shc', `0 / ${need}`, 150)}${lines(cfg.label || '手指左右快快滑，或搖一搖手機', 180, 612)}`);
+  L.insertAdjacentHTML('beforeend', `<g id="shobj" transform="translate(${cfg.x ?? 180} ${cfg.y ?? 380})">${cfg.svg || ''}</g>${sign('shc', `0 / ${need}`, 150)}${lines(cfg.label || '手指左右快快滑，或搖一搖手機', 180, 566)}`);
   const obj = L.querySelector('#shobj'), end = () => { if (fin) return; fin = true; off(); removeEventListener('devicemotion', dm); st.sfx.chime?.(); st.later(350, () => { L.remove(); done({ cnt }); }); };
   const hit = () => { cnt++; setText(st, 'shc', `${cnt} / ${need}`); st.sfx.pop(); obj.setAttribute('transform', `translate(${(cfg.x ?? 180) + (cnt % 2 ? 8 : -8)} ${cfg.y ?? 380}) rotate(${cnt % 2 ? 6 : -6})`); cfg.onShake?.(cnt / need, obj); if (cnt >= need) end(); };
   const off = st.touch({ down(p) { lastX = p.x; dir = 0; travel = 0; }, move(p) { if (lastX == null) return; const dx = p.x - lastX; const d = Math.sign(dx); if (d && d !== dir) { if (Math.abs(travel) > 26 && dir) hit(); dir = d; travel = 0; } travel += dx; lastX = p.x; }, up() { lastX = null; } });
