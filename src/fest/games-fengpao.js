@@ -119,8 +119,6 @@ const fengpao = {
       <text id="tip" x="180" y="584" text-anchor="middle" class="fest-tip">把護具拖到自己身上</text>`);
     const av = st.$('#av'), rk = st.$('#rockets'), torch = st.$('#torch');
     GEAR.forEach((g) => place(st.$('#gear-' + g.id), ...g.at));
-    // 攤位桌上混著不是護具的東西：拖鞋、海灘褲
-    [['slipper', '拖鞋', [250, 458]], ['shorts', '海灘褲', [300, 506]]].forEach(([k, nm, at]) => mDrag(st, { id: k, x: at[0], y: at[1], svg: `${mMi(k, 52, 44, mBlob('#E8B05A', nm[0]))}<text y="34" text-anchor="middle" class="fest-small" fill="#FFE29A">${nm}</text>`, hit: 36 }, { onDrop: (it, x, y) => { if (Math.hypot(x - 180, y - 480) < 110) { st.floatText(`${nm}不是護具！`, 180, 380, '#FFB0A0'); st.sfx.pop(); } return false; } }));
     st.progress(0, 3);
     st.zoom(180, FEET - 90, 260, 600);
     st.say('元宵夜，台南鹽水放蜂炮！炮會直接往人群飛，一定要包緊緊。先把<b>安全帽、毛巾、手套</b>拖到自己身上穿好。', 'temple');
