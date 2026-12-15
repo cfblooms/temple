@@ -154,7 +154,7 @@ function orders(st, o, next) {
   let round = 1, plate = [], timeLeft = 55, over = false, score = 0, wrong = 0; const blocked = {};
   st.progress(0, 4);
   st.set(`<rect width="360" height="645" fill="#CFE6C0"/><rect y="330" width="360" height="315" fill="#C9A06A"/>
-    <ellipse cx="${PLATE[0]}" cy="${PLATE[1] + 6}" rx="122" ry="56" fill="#F4F0E8" stroke="#5A7AB8" stroke-width="2.5"/><ellipse cx="${PLATE[0]}" cy="${PLATE[1] + 6}" rx="100" ry="44" fill="#F7E9CC" stroke="#E2CDA4"/><g id="lay"></g>
+    ${hasArt('qm-plate') ? `<image href="${artUrl('qm-plate')}" x="${PLATE[0] - 134}" y="${PLATE[1] + 6 - 82}" width="268" height="164"/>` : `<ellipse cx="${PLATE[0]}" cy="${PLATE[1] + 6}" rx="122" ry="56" fill="#F4F0E8" stroke="#5A7AB8" stroke-width="2.5"/><ellipse cx="${PLATE[0]}" cy="${PLATE[1] + 6}" rx="100" ry="44" fill="#F7E9CC" stroke="#E2CDA4"/>`}<g id="lay"></g>
     ${od.map((m, i) => `<g id="m${i}" class="fest-hit" data-nograb transform="translate(${SEAT[i][0]} ${SEAT[i][1]})"><circle r="30" fill="#FFF4E0" stroke="#7BB35A" stroke-width="3"/><clipPath id="qf${i}"><circle r="28"/></clipPath><image href="${faceOf(o, m.id)}" x="-28" y="-28" width="56" height="56" clip-path="url(#qf${i})" preserveAspectRatio="xMidYMid slice"/><text y="46" text-anchor="middle" class="fest-small" fill="#3A5A2A" stroke="#fff" stroke-width="3" paint-order="stroke">${nameOf(o, m.id)}</text><g id="mk${i}"></g></g><g id="bb${i}" pointer-events="none"></g>`).join('')}
     ${ING.map((f, i) => `<g id="ig${f.id}" class="fest-hit" data-nograb transform="translate(${TRAYP[i][0]} ${TRAYP[i][1]})">${icon(f)}<text y="30" text-anchor="middle" class="fest-small" fill="#5A3A20" stroke="#fff" stroke-width="3" paint-order="stroke">${f.name}</text></g>`).join('')}
     <g id="kidwrap"></g>
@@ -172,7 +172,8 @@ function orders(st, o, next) {
         : `<g transform="translate(${sx} ${sy + 84})"><rect x="-44" y="-14" width="88" height="30" rx="12" fill="#FFFDF4" stroke="#E0A040" stroke-width="2"/><text y="7" text-anchor="middle" class="fest-small" fill="#7A3A1A">老樣子！</text></g>`;
     });
   }
-  const drawPlate = () => { st.$('#lay').innerHTML = plate.map((id, k) => `<path d="M${PLATE[0] - 66} ${PLATE[1] - 22 + k * 11} q33-9 66 0 t66 0" stroke="${byIng(id).c}" stroke-width="7" stroke-linecap="round" fill="none"/>`).join(''); };
+  const FH = { cabbage: .412, sprout: .405, egg: .381, tofu: .368, peanut: .359, cilantro: .395 };
+  const drawPlate = () => { st.$('#lay').innerHTML = plate.map((id, k) => (hasArt('qm-fill-' + id) ? `<image href="${artUrl('qm-fill-' + id)}" x="${PLATE[0] - 70}" y="${PLATE[1] - 28 + k * 9}" width="140" height="${(140 * FH[id]).toFixed(1)}"/>` : `<path d="M${PLATE[0] - 66} ${PLATE[1] - 22 + k * 11} q33-9 66 0 t66 0" stroke="${byIng(id).c}" stroke-width="7" stroke-linecap="round" fill="none"/>`)).join(''); };
   ING.forEach((f) => st.$('#ig' + f.id).addEventListener('click', () => {
     if (over || blocked[f.id] || plate.includes(f.id) || plate.length >= 5) return; plate.push(f.id); st.sfx.pop(); st.burst('spark', PLATE[0], PLATE[1], 4, { color: f.c }); drawPlate();
   }));

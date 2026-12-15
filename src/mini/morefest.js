@@ -3,7 +3,7 @@
 import { backdrop } from '../fest/games-1.js';
 import { art } from '../fest/core.js';
 import { shells } from './recipes.js';
-import { pick, shuffle, BG_FILL as FILL } from './kit.js';
+import { pick, shuffle, mi, BG_FILL as FILL } from './kit.js';
 import { quiz, rush, hold, spin, shk, wob, line, seq, put, sort, grab, serve, item, emo, tell } from './factory.js';
 
 const T = (...a) => a;
@@ -98,8 +98,8 @@ export const mzcrawl = item('mzcrawl', fbg('mazu', ['#F6D8B0', '#E8B880'], 480),
 
 /* ================= 端午、七夕、中元、搶孤 ================= */
 export const dwboat = item('dwboat', fbg('duanwu', ['#CFE8F0', '#F4E2B8'], 440),
-  shk({ say0: '划龍舟要<b>左右交替划</b>：手指在螢幕左右快速交替滑，或搖手機。', need: 12, svg: emo('🚣', 84), ok: '左右交替划得整整齊齊，龍舟衝過終點線！' }),
-  hold({ say0: '轉彎了！<b>按住單邊用力划</b>，在綠色放手，船頭才轉得過去。', pp: true, speed: .6, svg: emo('🐲', 80), ok: '船頭轉過彎，鼓聲咚咚咚，大家歡呼。', fail: '轉彎太大，差點撞到岸邊。', label: '按住，綠色放手轉彎' }));
+  shk({ say0: '划龍舟要<b>左右交替划</b>：手指在螢幕左右快速交替滑，或搖手機。', need: 12, svg: mi('dw-boat-side', 230, 57, emo('🚣', 84)), ok: '左右交替划得整整齊齊，龍舟衝過終點線！' }),
+  hold({ say0: '轉彎了！<b>按住單邊用力划</b>，在綠色放手，船頭才轉得過去。', pp: true, speed: .6, svg: mi('dw-boat-side', 230, 57, emo('🐲', 80)), ok: '船頭轉過彎，鼓聲咚咚咚，大家歡呼。', fail: '轉彎太大，差點撞到岸邊。', label: '按住，綠色放手轉彎' }));
 
 export const dwwudu = item('dwwudu', fbg('duanwu', ['#CFE8F0', '#F4E2B8'], 440),
   rush({ say0: '五毒探頭：<b>點毒蟲</b>驅走牠們，不要點到艾草。', good: ['🐍', '🦂', '🕷️', '🐸', '🐛'], bad: '🌿', ok: '五毒都被驅走了，雄黃酒的味道淡淡的。', fail: '還有幾隻溜走，明天再驅一次。', label: '點毒蟲，別點艾草', n: 10, need: 7, gap: 600 }),

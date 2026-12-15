@@ -21,6 +21,7 @@ const hit = (w, h) => `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${
 function loop(st, fn) { let last = performance.now(); const f = (t) => { if (!st.alive) return; const dt = Math.min(.05, (t - last) / 1000); last = t; if (fn(dt, t) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
 /* ================= 端午：正午立蛋、掛香包 ================= */
+const nailSvg = (x, y) => (hasArt('dw-nail') ? `<image href="${artUrl('dw-nail')}" x="${x - 9}" y="${y - 12}" width="18" height="24"/>` : `<circle cx="${x}" cy="${y}" r="5" fill="#F3C64A"/>`);
 const egg = `<ellipse rx="25" ry="34" fill="#FFF8EE" stroke="#E8D6BE" stroke-width="2"/><ellipse cx="-8" cy="-14" rx="7" ry="10" fill="#FFF" opacity=".8"/>`;
 const sachet = `${hit(60, 90)}<path d="M0 -44 L0 -26" stroke="#E0443E" stroke-width="2"/><path d="M-22 -26 L22 -26 L26 12 Q0 34 -26 12Z" fill="#E0443E" stroke="#B02A22" stroke-width="2"/><circle cy="-6" r="9" fill="#F3C64A"/><path d="M-4 30v14M0 32v16M4 30v14" stroke="#F3C64A" stroke-width="2.4"/>`;
 
@@ -35,7 +36,7 @@ const duanwu = {
       <circle cx="70" cy="90" r="34" fill="#FFE07A"/><circle cx="70" cy="90" r="50" fill="#FFE07A" opacity=".25"/>
       <rect x="230" y="70" width="110" height="240" fill="#8A5A3A"/><rect x="242" y="82" width="86" height="216" fill="#C8302A"/>
       <path d="M244 90 l18 -40 M250 92 l26 -48 M256 92 l8 -52" stroke="#5E9A4A" stroke-width="5" stroke-linecap="round"/><path d="M318 92 l-14 -46 M312 92 l-24 -40" stroke="#7BB35A" stroke-width="5" stroke-linecap="round"/>
-      <circle cx="${HOOK[0]}" cy="${HOOK[1] - 46}" r="5" fill="#F3C64A"/>`, over: `<circle cx="${HOOK[0]}" cy="${HOOK[1] - 46}" r="5" fill="#F3C64A"/>` })}
+      ${nailSvg(HOOK[0], HOOK[1] - 46)}`, over: `${nailSvg(HOOK[0], HOOK[1] - 46)}` })}
       <ellipse cx="${BASE[0]}" cy="${BASE[1] + 2}" rx="40" ry="6" fill="#000" opacity=".12"/>
       <g id="egg"><g transform="translate(0 -34)">${art('dw-egg', 54, 72, egg)}</g></g>
       <g id="meter" transform="translate(104 300)"><text y="-10" text-anchor="middle" class="fest-small" fill="#5A3A20" stroke="#FFF8E6" stroke-width="3" paint-order="stroke">站穩的時間</text><rect x="-70" y="-6" width="140" height="12" rx="6" fill="#FFF" opacity=".8" stroke="#C8A878"/><rect id="meterFill" x="-70" y="-6" width="0" height="12" rx="6" fill="#3E9E86"/></g>

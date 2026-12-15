@@ -85,7 +85,7 @@ export const xiangan = {
     order(st, o, { targets: [{ id: 0, x: 180, y: 420, r: 90, svg: `<g transform="translate(0 28)">${mi('altar-red', 190, 150, '<rect x="-70" y="-28" width="140" height="50" rx="8" fill="#C8462E" stroke="#6B3A18" stroke-width="3"/>')}</g>` }], asks: [{ t: 0, text: th.t, ok: [th.k], bx: 180, by: 150, w: 190, thanks: '擺對了！' }], pool: Object.keys(NAMEOF).map((k) => ({ k, name: NAMEOF[k], svg: ai(`offer/${k}`, 62, 62, blob('#C9822C', '')), w: 62 })), trayY: 570, hint: '把神明想要的供品，拖到紅桌上', wrong: (it) => `廟公搖頭：「${th.t}，不是${NAMEOF[it.k]}。」` }, () => { book(o, 'xiangan', th.k); next(`你的香案擺得最對，神轎經過時，媽祖點頭停了一下。`); });
   },
   B(st, o, next) { say2(st, '神轎走到你家門口那一刻，<b>點香、放鞭炮</b>！', 'god'); wobbleTap(st, o, { svg: `<g transform="translate(0 400)">${art('mz-sedan', 150, 120, blob('#C8462E', '轎'))}</g>`, amp: 120, speed: 1, top: 320, bottom: 500, label: '神轎走到中間（你家門口）時點一下' }, (r) => next(r.best > .7 ? '剛好在門口點香，鞭炮一響，媽祖笑了。' : '慢了半拍，不過心意到了。')); },
-  C(st, o, next) { say2(st, '鄰居的小孩來偷拿水果，<b>輕點他的手</b>。', 'god'); tapRush(st, o, { n: 6, need: 5, life: 1300, gap: 800, area: [60, 300, 300, 440], svg: () => `<g>${faceH(o, 'kid', 22)}<path d="M18 18 l26 12" stroke="#E8B88A" stroke-width="8" stroke-linecap="round"/></g>`, label: '點小孩的手' }, (r) => next(r.hit >= 5 ? '水果都守住了，小孩吐吐舌頭。' : '被偷走一顆，媽祖笑說：「小孩子嘛。」')); },
+  C(st, o, next) { say2(st, '鄰居的小孩來偷拿水果，<b>輕點他的手</b>。', 'god'); tapRush(st, o, { n: 6, need: 5, life: 1300, gap: 800, area: [60, 300, 300, 440], svg: () => `<g>${mi('kid-hand-' + (1 + Math.floor(Math.random() * 3)), 46, 48, '<path d="M18 18 l26 12" stroke="#E8B88A" stroke-width="8" stroke-linecap="round"/>').replace('x="-23" y="-24"', 'x="12" y="2"')}${faceH(o, 'kid', 22)}</g>`, label: '點小孩的手' }, (r) => next(r.hit >= 5 ? '水果都守住了，小孩吐吐舌頭。' : '被偷走一顆，媽祖笑說：「小孩子嘛。」')); },
 };
 
 /* ====== 普渡・好兄弟點單 ====== */
@@ -199,13 +199,13 @@ export const zuoshiliu = {
   id: 'zuoshiliu', scene: bg('qixi', { wall: ['#14143A', '#3A2A5A'], table: 645 }),
   A(st, o, next) {
     let passes = 0, x = 40, dir = 1, pressed = false, bump = 0, lowT = 0, last = 0, fin = false, sp = rand(2.2, 3.2); const Y = 520;
-    st.add(`<g transform="translate(180 360)">${art('qx-ting', 300, 267, '<rect x="-120" y="-100" width="240" height="200" fill="#D8483A"/>')}</g><g id="pav" transform="translate(0 0)"></g>
-      <g id="me" transform="translate(40 ${Y})">${meImg(o, 80, 100)}</g>${sign('zc', '鑽 0 / 3 次', 130)}${tip('亭子抬高時按住鑽過去，太早撞到頭；放開就停下')}`);
+    st.add(`<g id="ting" transform="translate(180 360)"><g>${art('qx-ting', 300, 267, '<rect x="-120" y="-100" width="240" height="200" fill="#D8483A"/>')}</g></g><g id="pav" transform="translate(0 0)"></g>
+      <g id="me" transform="translate(40 ${Y})">${meImg(o, 80, 100)}</g>${sign('zc', '鑽 0 / 3 次', 130)}<g id="ztip">${tip('亭子抬高（綠色）時按住畫面鑽過去，放開就停下', 168)}</g>`);
     say2(st, '七娘媽亭由兩位大人抬著，會<b>忽高忽低</b>。亭子抬高時<b>按住鑽過去</b>，放開就停；太早會撞到頭。三次鑽完，爸媽給紅包。', 'temple');
     const me = st.$('#me'), pav = st.$('#pav'); st.add(`<g id="bar"><rect id="hbar" x="60" y="440" width="240" height="8" rx="4" fill="#FFE29A" opacity=".8"/></g>`);
-    const lp = (t) => { if (!st.alive || fin) return; const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; const h = Math.sin(t / 1000 * sp), clear = h < -.1; st.$('#hbar').setAttribute('y', 400 + h * 40); st.$('#hbar').setAttribute('fill', clear ? '#6BCB77' : '#E0443E');
+    const lp = (t) => { if (!st.alive || fin) return; const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; const h = Math.sin(t / 1000 * sp), clear = h < -.1; st.$('#hbar').setAttribute('y', 400 + h * 40); st.$('#ting').setAttribute('transform', `translate(180 ${360 + h * 40})`); st.$('#hbar').setAttribute('fill', clear ? '#6BCB77' : '#E0443E');
       if (pressed) { x += dir * 120 * dt; place(me, x, Y); const inT = x > 130 && x < 230; lowT = pressed && inT && !clear ? lowT + dt : 0; if (lowT > .3) { lowT = 0; bump++; st.floatText('撞到頭！', x, Y - 100, '#FFD0B0'); st.sfx.pop(); x = dir > 0 ? 40 : 320; place(me, x, Y); pressed = false; }
-        if ((dir > 0 && x >= 320) || (dir < 0 && x <= 40)) { passes++; pressed = false; dir = -dir; setText(st, 'zc', `鑽 ${passes} / 3 次`); st.burst('star', x, Y - 60, 10); st.sfx.chime?.(); if (passes >= 3) { fin = true; const hb = [600, 1000, 1600, 3000][Math.floor(Math.random() * 4)]; st.later(600, () => next(`三次都鑽過了！爸媽給你一個 ${hb} 元的大紅包，十六歲成年了。${bump ? `（撞到頭 ${bump} 次）` : ''}`)); return; } } }
+        if ((dir > 0 && x >= 320) || (dir < 0 && x <= 40)) { passes++; pressed = false; dir = -dir; setText(st, 'zc', `鑽 ${passes} / 3 次`); st.burst('star', x, Y - 60, 10); st.sfx.chime?.(); if (passes >= 3) { fin = true; st.buttons([]); for (const q of ['#ting', '#me', '#hbar', '#ztip']) st.$(q)?.remove(); const hb = [600, 1000, 1600, 3000][Math.floor(Math.random() * 4)]; st.later(600, () => next(`三次都鑽過了！爸媽給你一個 ${hb} 元的大紅包，十六歲成年了。${bump ? `（撞到頭 ${bump} 次）` : ''}`)); return; } } }
       requestAnimationFrame(lp); }; requestAnimationFrame(lp);
     st.touch({ down() { pressed = true; }, up() { pressed = false; } });
     st.buttons([{ label: '鑽（按住）', on: () => { /* 按鈕用觸控，這裡只給提示 */ st.floatText('在畫面上按住', 180, 300, STAR); } }]);
