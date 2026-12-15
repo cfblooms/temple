@@ -1,5 +1,5 @@
 // 第二批節慶小遊戲：天公生、元宵、清明
-import { art, hasArt, sitArt, clamp, rand, pick, place } from './core.js';
+import { art, hasArt, artUrl, sitArt, clamp, rand, pick, place } from './core.js';
 import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
@@ -238,6 +238,13 @@ const runbing = {
       <g id="roll" style="display:none" class="fest-hit"><ellipse cy="20" rx="72" ry="6" fill="#3A2410" opacity=".18"/><rect x="-72" y="-17" width="144" height="34" rx="17" fill="url(#rbRoll)" stroke="#D2B88A" stroke-width="1.6"/><path d="M-60 -9 Q0 -14 60 -9" stroke="#FFFDF4" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"/><path d="M-30 -16 Q-26 0 -30 16 M10 -16 Q14 0 10 16" stroke="#E2CDA4" stroke-width="1.2" fill="none"/><g id="rollEnds"></g></g>
       ${RUNBING.map((f, i) => `<g id="rb-${f.id}" class="fest-hit" data-nograb filter="url(#fToy)">${rbIcon(f)}<text y="30" text-anchor="middle" class="fest-small" fill="#5A3A20">${f.name}</text></g>`).join('')}`);
     RUNBING.forEach((f, i) => place(st.$('#rb-' + f.id), ...REST[i]));
+    const RB_ART = hasArt('qm-plate') && hasArt('qm-roll');
+    if (RB_ART) {
+      const w0 = st.$('#wrap'); let e0 = w0.previousElementSibling; while (e0 && e0.tagName === 'ellipse') { e0.style.display = 'none'; e0 = e0.previousElementSibling; }
+      st.$('#skin').style.display = 'none'; w0.querySelectorAll(':scope > ellipse').forEach((x) => { x.style.display = 'none'; });
+      w0.insertAdjacentHTML('beforebegin', `<g id="plateimg" pointer-events="none"><image href="${artUrl('qm-plate')}" x="${PLATE[0] - 134}" y="${PLATE[1] + 4 - 82}" width="268" height="164"/></g>`);
+      const r0 = st.$('#roll'); r0.innerHTML = `<image href="${artUrl('qm-roll')}" x="-115" y="-80" width="230" height="161"/><circle r="70" fill="#fff" opacity=".001"/><g id="rollEnds"></g>`;
+    }
     st.progress(0, fam.length);
     const byId = (id) => RUNBING.find((x) => x.id === id);
     function showOrder() {
@@ -274,7 +281,7 @@ const runbing = {
       laid.push(f); st.$('#rb-' + f.id).style.display = 'none';
       const n = laid.length, y = PLATE[1] - 24 + (n - 1) * 8;
       // 料鋪成一長條：一根一根細絲（彎彎的），中間厚兩頭薄，像真的堆在餅皮上
-      st.$('#fill').insertAdjacentHTML('beforeend', `<g>${Array.from({ length: 34 }, (_, k) => { const t = k / 33, x = PLATE[0] - 74 + t * 148 + rand(-4, 4), yy = y + rand(-6, 6) * (1 - Math.abs(t - .5)), L = rand(9, 16), a = rand(-40, 40) * Math.PI / 180, dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2; return `<path d="M${(x - dx).toFixed(1)} ${(yy - dy).toFixed(1)} q${(dx + rand(-3, 3)).toFixed(1)} ${(dy + rand(-3, 3)).toFixed(1)} ${(dx * 2).toFixed(1)} ${(dy * 2).toFixed(1)}" stroke="${f.c}" stroke-width="${rand(2.4, 4).toFixed(1)}" stroke-linecap="round" fill="none"/>`; }).join('')}<path d="M${PLATE[0] - 70} ${y + 3} Q${PLATE[0]} ${y + 9} ${PLATE[0] + 70} ${y + 3}" stroke="rgb(0 0 0 / .08)" stroke-width="5" fill="none"/></g>`);
+      if (hasArt('qm-fill-' + f.id)) { st.$('#fill').insertAdjacentHTML('beforeend', `<image href="${artUrl('qm-fill-' + f.id)}" x="${PLATE[0] - 75 + rand(-8, 8)}" y="${y - 30}" width="150" height="${(150 * ({ cabbage: .412, sprout: .405, egg: .381, tofu: .368, peanut: .359, cilantro: .395 }[f.id] || .39)).toFixed(1)}"/>`); } else st.$('#fill').insertAdjacentHTML('beforeend', `<g>${Array.from({ length: 34 }, (_, k) => { const t = k / 33, x = PLATE[0] - 74 + t * 148 + rand(-4, 4), yy = y + rand(-6, 6) * (1 - Math.abs(t - .5)), L = rand(9, 16), a = rand(-40, 40) * Math.PI / 180, dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2; return `<path d="M${(x - dx).toFixed(1)} ${(yy - dy).toFixed(1)} q${(dx + rand(-3, 3)).toFixed(1)} ${(dy + rand(-3, 3)).toFixed(1)} ${(dx * 2).toFixed(1)} ${(dy * 2).toFixed(1)}" stroke="${f.c}" stroke-width="${rand(2.4, 4).toFixed(1)}" stroke-linecap="round" fill="none"/>`; }).join('')}<path d="M${PLATE[0] - 70} ${y + 3} Q${PLATE[0]} ${y + 9} ${PLATE[0] + 70} ${y + 3}" stroke="rgb(0 0 0 / .08)" stroke-width="5" fill="none"/></g>`);
       st.sfx.pop(); st.emit('spark', PLATE[0] + rand(-40, 40), y, { color: f.c, speed: 30, life: .5 });
     };
     RUNBING.forEach((f, i) => {
@@ -328,13 +335,14 @@ const runbing = {
       for (const k of ['#fill', '#flapL', '#flapR']) { st.$(k).setAttribute('transform', `translate(0 ${(-roll * 15).toFixed(1)}) scale(1 ${(1 - roll * .7).toFixed(3)})`); st.$(k).setAttribute('transform-origin', `${PLATE[0]} ${PLATE[1]}`); }
       rl.style.display = ''; place(rl, PLATE[0], bottom, 1);
       rl.setAttribute('opacity', Math.min(1, roll * 3).toFixed(2));
+      if (RB_ART) { place(rl, PLATE[0], PLATE[1] + 4, 1); rl.setAttribute('opacity', roll.toFixed(2)); st.$('#plateimg').setAttribute('opacity', (1 - roll).toFixed(2)); }
     }
     function autoRoll() { if (phase !== 'roll0' && phase !== 'roll') return; phase = 'roll'; const run = () => { if (phase !== 'roll') return; roll = Math.min(1, roll + .05); drawRoll(); if (roll >= 1) rolled(); else st.later(30, run); }; run(); }
     // 捲好了：端給家人（按住捲好的潤餅拖到他的頭像，或按按鈕）
     function rolled() {
       if (phase !== 'roll') return; phase = 'serve'; st.buttons([]); st.reset();
-      wrap.style.display = 'none'; place(rl, PLATE[0], PLATE[1], 1.15);
-      st.$('#rollEnds').innerHTML = laid.slice(0, 4).map((f, k) => `<circle cx="${-70 + (k % 2) * 3}" cy="${-6 + k * 4}" r="3" fill="${f.c}"/><circle cx="${70 - (k % 2) * 3}" cy="${-6 + k * 4}" r="3" fill="${f.c}"/>`).join('');
+      wrap.style.display = 'none'; if (RB_ART) st.$('#plateimg').style.display = 'none'; place(rl, PLATE[0], PLATE[1], 1.15); rl.setAttribute('opacity', '1');
+      if (!RB_ART) st.$('#rollEnds').innerHTML = laid.slice(0, 4).map((f, k) => `<circle cx="${-70 + (k % 2) * 3}" cy="${-6 + k * 4}" r="3" fill="${f.c}"/><circle cx="${70 - (k % 2) * 3}" cy="${-6 + k * 4}" r="3" fill="${f.c}"/>`).join('');
       st.sfx.chime(); st.burst('star', PLATE[0], PLATE[1], 10);
       const target = SEATS[cur]; let p = [...PLATE], gone = false;
       st.say(`捲好了！<b>按住潤餅</b>，端給${o.chars?.byId?.(fam[cur].id)?.name || '家人'}。`, 'temple');
