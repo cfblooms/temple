@@ -484,7 +484,7 @@ const zhongqiu = {
     let worn = false;
     function wear(h) {
       if (worn) return; worn = true;
-      place(h, HEAD[0], HEAD[1], .74, -6);
+      place(h, HEAD[0], HEAD[1] - 2, 1.3, -6);
       st.$('#tiger').innerHTML = img(tigerHappyUrl, 140, 168);
       st.sfx.purr?.(); st.burst('heart', ...HEAD, 12); st.progress(2, 3);
       st.say('虎爺戴上柚子帽，開心得呼嚕呼嚕！最後一起<b>拜月亮</b>。', 'cat');
