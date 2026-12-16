@@ -156,15 +156,27 @@ export const bugs = {
   id: 'bugs', scene: bg('songshen', { wall: ['#EFD8B8', '#D9B48A'], table: 420 }),
   A(st, o, next) {
     const FUR = shuffle([['椅子', '#A8683A', 60, 70], ['桌布', '#E8D8B0', 90, 50], ['箱子', '#8A6A3A', 70, 60], ['盆栽', '#6BAA55', 56, 76]]).slice(0, 3 + Math.floor(Math.random() * 2));
-    const XS = [70, 180, 290, 130], YS = 400; const bugsL = []; let swept = 0, fin = false;
-    say2(st, '霉運蟲躲在家具後面！先<b>把家具拖開</b>找到牠，再拿<b>掃把</b>把牠掃出門。蟲越躲越深。', 'temple');
+    const XS = [60, 140, 220, 290], YS = 400; const bugsL = []; let swept = 0, fin = false;
+    say2(st, '霉運蟲躲在家具後面！先<b>把家具拖開</b>找到牠，再拿<b>掃把</b>把牠掃出門（直接點蟲也可以）。', 'temple');
     st.add(`${sign('bc', `0 / ${FUR.length}`, 120)}<rect x="300" y="330" width="52" height="190" rx="4" fill="#6B3A18" opacity=".6"/><text x="326" y="320" text-anchor="middle" class="fest-tip">門口</text>${tip('拖開家具，再用掃把掃蟲到門口')}`);
+    const sweepOne = (b) => {
+      if (b.gone || !b.shown) return; b.gone = true; swept++; st.sfx.pop(); setText(st, 'bc', `${swept} / ${FUR.length}`); st.burst('smoke', b.x, b.y, 6); b.el.style.pointerEvents = 'none';
+      st.tween(500, (k) => place(b.el, b.x + (326 - b.x) * k, b.y + 30 * k, 1 - k * .5), () => b.el.remove());
+      if (swept >= FUR.length && !fin) { fin = true; st.buttons([]); st.later(700, () => next('房間掃得乾乾淨淨，霉運蟲全被趕出門。')); }
+    };
+    // 先放家具，再放蟲：蟲一定畫在家具上面，家具被拖到哪裡都不會把已經找到的蟲蓋住
     FUR.forEach(([nm, c, w, h], i) => {
-      const x = XS[i], bug = st.add(`<g transform="translate(${x} ${YS - 10})" opacity="0">${art(`ss-bug-${pick(['a', 'b', 'c'])}`, 50, 50, '<circle r="20" fill="#777"/>')}</g>`); bugsL.push({ el: bug, x, y: YS - 10, shown: false, gone: false });
-      draggable(st, { id: `f${i}`, x, y: YS, svg: miniUrl(FURK[nm]) ? `<image href="${miniUrl(FURK[nm])}" x="${-w * .75}" y="${-h * 1.5}" width="${w * 1.5}" height="${h * 1.5}" preserveAspectRatio="xMidYMax meet"/>` : `<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="8" fill="${c}" stroke="#4A2A10" stroke-width="3"/><text y="${-h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="800" fill="#4A2A10">${nm}</text>`, hit: 40 }, { onDrop(it, px, py, el) { if (D([px, py], [x, YS]) > 30) { place(el, px, py, 1); bugsL[i].shown = true; bug.setAttribute('opacity', '1'); st.sfx.pop(); st.floatText('有蟲！', x, YS - 70, '#FFD0B0'); return true; } return false; } });
+      const x = XS[i];
+      draggable(st, { id: `f${i}`, x, y: YS, svg: miniUrl(FURK[nm]) ? `<image href="${miniUrl(FURK[nm])}" x="${-w * .75}" y="${-h * 1.5}" width="${w * 1.5}" height="${h * 1.5}" preserveAspectRatio="xMidYMax meet"/>` : `<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="8" fill="${c}" stroke="#4A2A10" stroke-width="3"/><text y="${-h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="800" fill="#4A2A10">${nm}</text>`, hit: 34 }, { onDrop(it, px, py, el) { const b = bugsL[i]; if (D([px, py], [x, YS]) > 30) { place(el, px, py, 1); if (!b.shown) { b.shown = true; b.el.setAttribute('opacity', '1'); b.el.style.pointerEvents = 'auto'; st.sfx.pop(); st.floatText('有蟲！', x, YS - 70, '#FFD0B0'); } return true; } return false; } });
+    });
+    FUR.forEach((_, i) => {
+      const x = XS[i];
+      const bug = st.add(`<g class="fest-hit" data-nograb transform="translate(${x} ${YS - 10})" opacity="0" style="pointer-events:none"><circle r="30" fill="#fff" opacity=".001"/>${art(`ss-bug-${pick(['a', 'b', 'c'])}`, 50, 50, '<circle r="20" fill="#777"/>')}</g>`);
+      const b = { el: bug, x, y: YS - 10, shown: false, gone: false }; bugsL.push(b);
+      bug.addEventListener('pointerdown', (e) => { e.stopPropagation(); sweepOne(b); });
     });
     const brm = draggable(st, { id: 'brm', x: 300, y: 560, svg: art('ss-duster', 60, 90, '<rect x="-4" y="-60" width="8" height="90" fill="#8A5A2B"/><path d="M-26 30 h52 l-6 28 h-40z" fill="#D8B070" stroke="#6B3A18" stroke-width="3"/>'), hit: 56 }, {
-      onMove(_, x, y) { place(brm, x, y, 1.05); for (const b of bugsL) if (b.shown && !b.gone && D([x, y + 24], [b.x, b.y]) < 38) { b.gone = true; swept++; st.sfx.pop(); setText(st, 'bc', `${swept} / ${FUR.length}`); st.burst('smoke', b.x, b.y, 6); st.tween(500, (k) => place(b.el, b.x + (326 - b.x) * k, b.y + 30 * k, 1 - k * .5), () => b.el.remove()); if (swept >= FUR.length && !fin) { fin = true; st.later(700, () => next('房間掃得乾乾淨淨，霉運蟲全被趕出門。')); } } }, onDrop() { return true; } });
+      onMove(_, x, y) { place(brm, x, y, 1.05); for (const b of bugsL) if (b.shown && !b.gone && D([x, y + 24], [b.x, b.y]) < 52) sweepOne(b); }, onDrop() { return true; } });
     st.buttons([{ label: '全部掃出去', on: () => { if (fin) return; fin = true; next('房間掃得乾乾淨淨，霉運蟲全被趕出門。'); } }]);
   },
   B(st, o, next) { say2(st, '每隻蟲代表一個壞習慣，<b>找出來掃掉</b>。', 'god'); const hb = shuffle(['拖延', '熬夜', '亂花錢', '愛生氣', '滑手機']).slice(0, 4); let got = 0; st.add(`${sign('bc2', `0 / ${hb.length}`, 130)}`); hb.forEach((t, i) => { const el = st.add(`<g class="fest-hit" data-nograb transform="translate(${70 + (i % 2) * 220} ${260 + Math.floor(i / 2) * 130})"><circle r="40" fill="#FFF3D6" stroke="#8A5A2B" stroke-width="3"/>${art('ss-bug-a', 44, 44, '<circle r="16" fill="#777"/>')}<text y="62" text-anchor="middle" class="fest-tip">${t}</text></g>`); el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (el.dataset.d) return; el.dataset.d = 1; got++; el.setAttribute('opacity', '.3'); st.burst('smoke', 70 + (i % 2) * 220, 260 + Math.floor(i / 2) * 130, 6); st.sfx.pop(); setText(st, 'bc2', `${got} / ${hb.length}`); if (got >= hb.length) st.later(500, () => next(`${hb.join('、')}，這些壞習慣都掃掉了。`)); }); }); },

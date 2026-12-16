@@ -1186,7 +1186,8 @@ input, textarea, select { font-size: max(16px, 1em) !important; }
   .bar button { padding: 2px 0 2px; font-size: 11px; border-radius: 10px; }
   .bar button svg { width: 19px; height: 19px; }
 }
-@media (max-width: 379px) { .lunar .lp { display: none; } }
+/* 窄螢幕（iPhone 放大顯示 320 寬）：農曆日期被擠成「十一…」，改成兩行「十一月／初八」，節慶字改由節慶膠囊顯示 */
+@media (max-width: 379px) { .lunar .lp { display: none; } .lunar { white-space: normal; flex: 0 0 auto; min-width: 36px; font-size: 12px; line-height: 1.2; } .lunar .ld { display: block; } .lunar b { display: none; } }
 @media (max-width: 339px) { .top-right { gap: 3px; } .fu { padding-inline: 2px 6px; } .icon-btn.map-btn { padding: 0 6px 0 5px; gap: 2px; } }
 /* 試玩模式的小牌子：變成貼在左上角人偶頭像下緣的小標籤，不要蓋住下面的按鈕字 */
 .test-chip { top: calc(max(6px, env(safe-area-inset-top, 0px)) + 24px); bottom: auto; left: max(2px, env(safe-area-inset-left, 0px)); padding: 0 4px; border-width: 1.5px; font-size: 9.5px; line-height: 1.35; z-index: 46; }
