@@ -187,17 +187,17 @@ export function catcher(st, o, cfg, done) {
 // cfg: n, life(ms), gap(ms), area[x0,y0,x1,y1], svg(i)->string, decoy(i)->bool, decoySvg, label
 export function tapRush(st, o, cfg, done) {
   const L = layer(st); const E = (h) => L.insertAdjacentHTML('beforeend', h);
-  let hit = 0, bad = 0, i = 0, alive = 0; const [x0, y0, x1, y1] = cfg.area || [50, 200, 310, 480];
+  let hit = 0, bad = 0, missed = 0, i = 0, alive = 0; const [x0, y0, x1, y1] = cfg.area || [50, 200, 310, 480];
   E(`${lines(cfg.label || '冒出來就點牠', 180, 612)}${sign('rcnt', `0 / ${cfg.need ?? cfg.n}`, 150)}`);
   const spawn = () => {
-    if (!st.alive) return; if (i >= cfg.n) { if (!alive) st.later(400, () => { L.remove(); done({ hit, bad, n: cfg.n }); }); return; }
+    if (!st.alive) return; if (i >= cfg.n) { if (!alive) st.later(400, () => { L.remove(); done({ hit, bad, missed, n: cfg.n }); }); return; }
     const k = i++, dec = cfg.decoy?.(k) || false; alive++;
     const el = st.add(`<g class="fest-hit" data-nograb transform="translate(0 0)"><circle r="40" fill="#fff" opacity=".001"/>${dec ? cfg.decoySvg : cfg.svg(k)}</g>`); L.appendChild(el);
     const px = rand(x0, x1), py = rand(y0, y1); place(el, px, py, 0.1); let gone = false;
-    const end = (good) => { if (gone) return; gone = true; alive--; if (good === true) { dec ? bad++ : hit++; setText(st, 'rcnt', `${hit} / ${cfg.need ?? cfg.n}`); st.burst(dec ? 'smoke' : 'star', px, py, 8); st.sfx.pop(); if (dec) st.floatText(cfg.decoyMsg || '不是這個！', px, py - 30, '#FFD0B0'); } el.remove(); if (alive === 0 && i >= cfg.n) st.later(350, () => { L.remove(); done({ hit, bad, n: cfg.n }); }); };
+    const end = (good) => { if (gone) return; gone = true; alive--; if (good === true) { if (dec) { bad++; hit = Math.max(0, hit - 1); } else hit++; setText(st, 'rcnt', `${hit} / ${cfg.need ?? cfg.n}`); st.burst(dec ? 'smoke' : 'star', px, py, 8); st.sfx.pop(); if (dec) st.floatText(cfg.decoyMsg || '不是這個！', px, py - 30, '#FFD0B0'); } el.remove(); if (alive === 0 && i >= cfg.n) st.later(350, () => { L.remove(); done({ hit, bad, missed, n: cfg.n }); }); };
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); end(true); });
     st.tween(160, (_, e) => place(el, px, py, .1 + .9 * e));
-    st.later(cfg.life ?? 1400, () => { if (!gone) { gone = true; alive--; el.remove(); if (i >= cfg.n && alive === 0) st.later(300, () => { L.remove(); done({ hit, bad, n: cfg.n }); }); } });
+    st.later(cfg.life ?? 1400, () => { if (!gone) { gone = true; alive--; if (!dec) missed++; el.remove(); if (i >= cfg.n && alive === 0) st.later(300, () => { L.remove(); done({ hit, bad, missed, n: cfg.n }); }); } });
     st.later(cfg.gap ?? 700, spawn);
   };
   spawn(); return L;

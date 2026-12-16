@@ -1,6 +1,7 @@
 // 節慶的 16 個玩法。A 固定、B/C 隨機（沒有 A 的是原本節慶遊戲裡已經直接改好 A，這裡只剩 B/C 當加碼）。
 import { backdrop } from '../fest/games-1.js';
 import { art, hasArt } from '../fest/core.js';
+import { emo } from './factory.js';
 import { BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR, sayShort } from './kit.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, guard, chain } from './recipes.js';
 const LAMP = `<g transform="translate(0 -12)">${mi('pw-red', 26, 52, '')}</g><g transform="translate(0 22)">${mi('oil-lamp', 46, 35, '<circle r="12" fill="#FFE29A"/>')}</g>`; // 牌位前點一盞小油燈
@@ -63,7 +64,7 @@ export const bianpao = {
 /* ====== 天公生・擺頂桌（原遊戲家人輪流遞東西，這裡是加碼） ====== */
 export const dingzhuo = {
   id: 'dingzhuo', scene: bg('tiangong', { wall: ['#3A2A50', '#6A3A40'], table: 470, tableColor: ['#8A3020', '#5A2014'] }),
-  B(st, o, next) { say2(st, '天公點名檢查：<b>五果六齋少了哪一樣</b>？補上。', 'god'); const all = [['橘子', '#F08A24'], ['蘋果', '#E0443E'], ['香蕉', '#F3C64A'], ['鳳梨', '#E8B84A'], ['香菇', '#8A5A34']]; const miss = pick(all); choose(st, o, { q: `供桌上有：${all.filter((x) => x !== miss).map((x) => x[0]).join('、')}\n少了哪一樣？`, qy: 150, opts: shuffle(all).slice(0, 3).concat(miss).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3).map((x) => ({ k: x[0], label: x[0], svg: `<circle r="22" fill="${x[1]}" stroke="#4A2A10" stroke-width="3"/>`, ok: x === miss, hint: '這個已經有了' })) }, () => next('補齊了，天公滿意地點名：「五果六齋，一樣不少。」')); },
+  B(st, o, next) { say2(st, '天公點名檢查：<b>五果六齋少了哪一樣</b>？補上。', 'god'); const all = [['橘子', '🍊'], ['蘋果', '🍎'], ['香蕉', '🍌'], ['鳳梨', '🍍'], ['香菇', '🍄']]; const miss = pick(all); const others = shuffle(all.filter((x) => x !== miss)).slice(0, 2); choose(st, o, { q: `供桌上有：${all.filter((x) => x !== miss).map((x) => x[0]).join('、')}\n少了哪一樣？`, qy: 150, opts: shuffle([miss, ...others]).map((x) => ({ k: x[0], label: x[0], svg: emo(x[1], 40), ok: x === miss, hint: '這個已經有了' })) }, () => next('補齊了，天公滿意地點名：「五果六齋，一樣不少。」')); },
   C(st, o, next) { say2(st, '甘蔗要用<b>紅線在中間繞圈綁緊</b>。', 'god'); circle(st, o, { cx: 180, cy: 360, turns: 2, hint: 60, svg: art('tg-cane', 70, 230, '<rect x="-8" y="-110" width="16" height="220" rx="5" fill="#7A3A5A"/>'), grow: .02 }, () => next('紅線繞好了，甘蔗穩穩立在桌腳。')); },
 };
 
@@ -196,6 +197,12 @@ export const kowtow = {
 };
 
 /* ====== 七夕・做十六歲：配合大人抬亭 ====== */
+// 衣服剪影：長袍（長、立領）、襯衫（領子＋釦子）、洋裝（腰身＋裙擺）
+const CLOTH = (k, c) => ({
+  長袍: `<path d="M-9 -26 L9 -26 L12 -20 L24 -12 L20 4 L14 0 L16 28 L-16 28 L-14 0 L-20 4 L-24 -12 L-12 -20z" fill="${c}" stroke="#4A2A10" stroke-width="3" stroke-linejoin="round"/><path d="M0 -26 V28" stroke="#4A2A10" stroke-width="2" opacity=".5"/><circle cx="0" cy="-8" r="2.4" fill="#F3C64A"/><circle cx="0" cy="4" r="2.4" fill="#F3C64A"/>`,
+  襯衫: `<path d="M-8 -24 L-3 -18 L0 -22 L3 -18 L8 -24 L22 -14 L18 -2 L12 -6 L12 22 L-12 22 L-12 -6 L-18 -2 L-22 -14z" fill="${c}" stroke="#4A2A10" stroke-width="3" stroke-linejoin="round"/><path d="M0 -20 V22" stroke="#4A2A10" stroke-width="1.6" opacity=".5"/><circle cx="0" cy="-8" r="1.8" fill="#4A2A10"/><circle cx="0" cy="2" r="1.8" fill="#4A2A10"/><circle cx="0" cy="12" r="1.8" fill="#4A2A10"/>`,
+  洋裝: `<path d="M-7 -26 L-3 -20 H3 L7 -26 L12 -22 L10 -8 L22 28 H-22 L-10 -8 L-12 -22z" fill="${c}" stroke="#4A2A10" stroke-width="3" stroke-linejoin="round"/><path d="M-10 -8 H10" stroke="#C8382E" stroke-width="3"/><circle cx="0" cy="-8" r="3" fill="#C8382E"/>`,
+})[k];
 export const zuoshiliu = {
   id: 'zuoshiliu', scene: bg('qixi', { wall: ['#14143A', '#3A2A5A'], table: 645 }),
   A(st, o, next) {
@@ -211,7 +218,7 @@ export const zuoshiliu = {
     st.touch({ down() { pressed = true; }, up() { pressed = false; } });
     st.buttons([{ label: '鑽（按住）', on: () => { /* 按鈕用觸控，這裡只給提示 */ st.floatText('用手指在畫面上按住不放', 180, 210, '#FFF4D0'); } }]);
   },
-  B(st, o, next) { say2(st, '成年禮要先<b>選一件衣服</b>換上。', 'god'); choose(st, o, { q: '十六歲成年禮，穿哪一件？', qy: 150, opts: [['長袍', '#C8382E'], ['襯衫', '#F4EDE0'], ['洋裝', '#F7A2B4']].map((x) => ({ k: x[0], label: x[0], svg: `<rect x="-20" y="-24" width="40" height="48" rx="8" fill="${x[1]}" stroke="#4A2A10" stroke-width="3"/>`, ok: true, say: `穿上${x[0]}，像個大人了。` })) }, () => next('換上新衣服，神采奕奕。')); },
+  B(st, o, next) { say2(st, '成年禮要先<b>選一件衣服</b>換上。', 'god'); choose(st, o, { q: '十六歲成年禮，穿哪一件？', qy: 150, opts: [['長袍', '#C8382E'], ['襯衫', '#F4EDE0'], ['洋裝', '#F7A2B4']].map((x) => ({ k: x[0], label: x[0], svg: CLOTH(x[0], x[1]), ok: true, say: `穿上${x[0]}，像個大人了。` })) }, () => next('換上新衣服，神采奕奕。')); },
   C(st, o, next) { say2(st, '對爸媽說一句話，他們會有不同的反應。', 'god'); choose(st, o, { q: '要跟爸媽說什麼？', qy: 150, opts: [['謝謝你們養我', '媽媽眼眶紅了：「長大了呢。」'], ['我會好好努力', '爸爸點點頭：「我們相信你。」'], ['紅包可以多給一點嗎', '爸媽大笑：「這孩子！」']].map((x) => ({ k: x[0], label: x[0].slice(0, 6), ok: true, say: x[1] })) }, () => next('爸媽聽了你的話，都笑得很開心。')); },
 };
 

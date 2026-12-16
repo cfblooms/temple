@@ -2,6 +2,7 @@
 // 殿裡的玩法：runMini('mochi', { text }, 玩完要做的事)；節慶的玩法由各節慶檔直接用節慶的舞台呼叫 playItem。
 import { makeStage } from '../fest/core.js';
 import { pickBC, countPlay } from './kit.js';
+import { wallet } from '../wallet.js';
 import { pickNew } from './factory.js';
 import * as H from './halls.js';
 import * as F from './fest.js';
@@ -12,6 +13,23 @@ export const ITEMS = { ...H, ...F, ...M, ...MF };
 for (const k of Object.keys(ITEMS)) if (typeof ITEMS[k] !== 'object' || !(ITEMS[k].A || ITEMS[k].B)) delete ITEMS[k];
 
 let ctx = null, stage = null, hidden = [];
+
+/** 玩完給福氣幣：每個加碼 +2，一天最多 12 枚；連續 7 天都玩過加碼，再給 20 枚和一句稱號 */
+function reward(st, id) {
+  if (!ctx) return;
+  try {
+    const s = ctx.state, today = new Date().toDateString(), r = (s.minirw ||= { d: '', n: 0, days: [] });
+    if (r.d !== today) { r.d = today; r.n = 0; }
+    if (r.n >= 12) return;
+    r.n += 2; wallet.earn(2, 'mini'); st.floatText?.('福氣 +2', 180, 250, '#FFE29A');
+    if (!r.days.includes(today)) {
+      r.days.push(today); r.days = r.days.slice(-7);
+      const d = (i) => new Date(Date.now() - i * 864e5).toDateString();
+      if (r.days.length >= 7 && [0, 1, 2, 3, 4, 5, 6].every((i) => r.days.includes(d(i)))) { wallet.earn(20, 'mini-week'); r.days = []; ctx.say?.('連續 7 天都有玩加碼，廟公送你「勤勞香客」稱號和 20 福氣！', 'god'); }
+    }
+    ctx.save?.();
+  } catch { /* 沒有錢包也不影響玩 */ }
+}
 export function initMini(c) {
   ctx = c;
   const wrap = c.$('#sceneWrap');
@@ -31,7 +49,7 @@ export function playItem(id, st, o, next, only) {
   let stash = null;
   if (saved) { stash = document.createElementNS('http://www.w3.org/2000/svg', 'g'); stash.setAttribute('display', 'none'); stash.setAttribute('pointer-events', 'none'); st.svg.appendChild(stash); saved.forEach((n) => stash.appendChild(n)); st.reset?.(0); }
   let ended = false;
-  const end = (t) => { if (ended) return; ended = true; st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
+  const end = (t) => { if (ended) return; ended = true; reward(st, id); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
   // 玩過 3 次的老玩家：說明泡泡不再出現，底下的小提示 3 秒後淡掉（CSS .veteran）
   if (!only && countPlay(id) > 3) { st.veteran = true; st.svg.classList.add('veteran'); }
@@ -74,7 +92,8 @@ export function maybeMini(id, o, cb, p = .5) {
   if (!ctx || localStorage.getItem('mini-off') === '1') { cb?.(); return; }
   if (cb && (id === 'card' || id === 'amulet')) { cb(); return; } // 自己按的按鈕不攔
   if (Math.random() >= p) { cb?.(); return; }
-  if (o?.once) { const t = new Date().toDateString(), m = (ctx.state.minid ||= {}); if (m[id] === t) { cb?.(); return; } m[id] = t; ctx.save?.(); }
+  const t = new Date().toDateString(), m = (ctx.state.minid ||= {}); // 同一個加碼一天只出一次
+  if (m[id] === t) { cb?.(); return; } m[id] = t; ctx.save?.();
   if (cb) { runMini(id, { doneLabel: '好了', ...o }, cb); return; } // 本來就要等它的（獻供、添油…）照舊
   const day = new Date().toDateString(), q = (ctx.state.minipop ||= { d: '', n: 0 });
   if (q.d !== day) { q.d = day; q.n = 0; }
@@ -89,8 +108,19 @@ export function maybeMini(id, o, cb, p = .5) {
     if (tries > 24) { clearInterval(popTimer); wrap.removeEventListener('pointerdown', touch, true); q.n--; return; } // 2 分鐘還在忙：今天不彈了
     if (busy || Date.now() - last < 5000) return;
     clearInterval(popTimer); wrap.removeEventListener('pointerdown', touch, true);
-    runMini(id, { doneLabel: '好了', ...o }, null);
+    invite(id, o);
   }, 5000);
+}
+
+/** 廟公的小邀請：不蓋住畫面，想玩就點，不點 12 秒後自己收起來（這個加碼今天就不再出現）。 */
+function invite(id, o) {
+  const wrap = ctx.$('#sceneWrap'); document.querySelector('.mini-invite')?.remove();
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'mini-invite';
+  b.innerHTML = '<span>廟公：要不要試試小加碼？</span><em>玩完有福氣幣</em>';
+  const gone = () => { clearTimeout(tm); b.classList.add('out'); setTimeout(() => b.remove(), 300); };
+  const tm = setTimeout(gone, 12000);
+  b.addEventListener('click', () => { gone(); runMini(id, { doneLabel: '好了', ...o }, null); });
+  wrap.appendChild(b);
 }
 
 /** 一個遊戲有好幾個加碼時，每次只玩其中一個（輪流，不跟上次一樣） */

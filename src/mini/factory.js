@@ -2,6 +2,7 @@
 // 每次玩從清單裡隨機抽一題／一組參數（不重複上一次），玩完把「結果文字」交給 next。
 // 圖一律先用 emoji／色塊當替身（kit 的 emo / blob），之後有圖放 src/assets/mini/<key>.webp 再換。
 import { rand, pick, sample, shuffle, book, bubble, lines, esc, scene, STAR, assetUrl, img, sayShort } from './kit.js';
+import { wallet } from '../wallet.js';
 import { circle, holdMeter, trace, catcher, tapRush, choose, sorter, snap, tapSeq, shake, wobbleTap, guard, order } from './recipes.js';
 
 // emoji → 已經生好的圖（mini/ 或 fest/ 資料夾）。有圖就畫圖，沒有才畫 emoji。值是 key 或 (大小)=>key
@@ -63,13 +64,19 @@ export const quiz = (list, key = '') => (st, o, next) => {
     q: t.q, qy: t.qy ?? 190, y: t.y ?? 540,
     opts: opts.map(({ x, i }) => ({ k: x[1], label: x[1], svg: emo(x[0], 30), res: x[2], ok: t.ok === 'any' || i === t.ok, hint: t.miss || '再想一想' })),
   }, (r) => {
+    // 選了要看得到：選到的東西放大出現在畫面上，神明再回應
+    const picked = t.opts.find((x) => x[1] === r.op.label);
+    if (picked) { const g = st.add(`<g transform="translate(180 330) scale(.2)" opacity="0">${emo(picked[0], 90)}</g>`); st.burst('star', 180, 330, 14); st.tween(380, (k, e) => { g.setAttribute('transform', `translate(180 ${330 - 10 * e}) scale(${(.2 + 1.1 * e).toFixed(2)})`); g.setAttribute('opacity', String(Math.min(1, k * 2))); }); st.later(1500, () => g.remove()); }
+    const nextS = (x) => st.later(picked ? 1200 : 0, () => next(x));
     const txt = r.op.res || (typeof t.say === 'function' ? t.say(r.op.label) : t.say);
     // 「選哪個都行」的題：每個回答是一款收集，看自己收集到幾款（不再只是看一句話）
     if (t.ok === 'any' && o?.state) {
       const id = `quiz-${key || list[0].q}`, all = new Set(list.flatMap((x) => x.opts.map((y) => y[1])));
+      const before = Object.keys(o.state.mini?.[id] || {}).length;
       book(o, id, r.op.label); const got = Object.keys(o.state.mini[id] || {}).length;
-      next(`${txt || ''}<br>（這組回答收集了 ${got} / ${all.size} 款${got >= all.size ? '，全收集！' : ''}）`);
-    } else next(txt);
+      if (got > before) { wallet.earn(got >= all.size ? 10 : 2, 'quiz-new'); st.floatText(got >= all.size ? '全收集！福氣 +10' : '新收集！福氣 +2', 180, 250, '#FFE29A'); }
+      nextS(`${txt || ''}<br>（這組回答收集了 ${got} / ${all.size} 款${got >= all.size ? '，全收集！' : ''}）`);
+    } else nextS(txt);
   });
 };
 
@@ -79,7 +86,7 @@ export const rush = (cfg) => (st, o, next) => {
   if (c.say0) say2(st, c.say0, 'god');
   tapRush(st, o, { n: c.n ?? 9, need: c.need ?? 6, life: c.life ?? 1500, gap: c.gap ?? 650, area: c.area || [50, 220, 310, 470], label: c.label,
     svg: () => emo(pick([].concat(c.good)), c.size ?? 38), decoy: () => !!c.bad && Math.random() < (c.dec ?? .28), decoySvg: emo(pick([].concat(c.bad || '✖')), c.size ?? 38), decoyMsg: c.badMsg },
-  (r) => next(`${r.hit >= (c.need ?? 6) ? c.ok : c.fail}（${r.hit} 個${r.bad ? `，點錯 ${r.bad} 個` : ''}）`));
+  (r) => next(`${r.hit >= (c.need ?? 6) ? c.ok : c.fail}（點對 ${r.hit} 個${r.missed ? `，漏掉 ${r.missed} 個` : ''}${r.bad ? `，點錯 ${r.bad} 個（點錯會扣一個）` : ''}）`));
 };
 
 /** 按住放手，綠區位置每次不同 */

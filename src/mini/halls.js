@@ -20,7 +20,7 @@ const OFFER_ITEMS = {
 };
 export const offer = {
   id: 'offer',
-  scene: (st) => set(st, '', `<rect width="360" height="645" fill="#F6DCC0"/>${table(430)}${god('mazu', 130, 180, 200)}<g transform="translate(70 270)">${head(null, 26)}<text y="6" text-anchor="middle" font-size="13" font-weight="800" fill="#4A2A14">千里眼</text></g><g transform="translate(290 270)">${head(null, 26)}<text y="6" text-anchor="middle" font-size="13" font-weight="800" fill="#4A2A14">順風耳</text></g>`),
+  scene: (st) => set(st, 'mazu', '', 410), // 正殿背景本身就有媽祖和千里眼順風耳
   A(st, o, next) {
     const keys = sample(Object.keys(OFFER_ITEMS), 4, 'offer-asks'); const need = keys.slice(0, 2 + (Math.random() < .5 ? 1 : 0));
     const taboo = sample(Object.keys(TABOO), 2); const slots = [[72, 150], [288, 150], [180, 70]];
