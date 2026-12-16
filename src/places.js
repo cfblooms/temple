@@ -60,9 +60,9 @@ export function initStudy(api) {
     <g transform="translate(70 452)"><path d="M0 18 L-50 4 L-50 -40 L0 -26Z" fill="#FFF8EA" stroke="#C9B48A"/><path d="M0 18 L50 4 L50 -40 L0 -26Z" fill="#FFFDF4" stroke="#C9B48A"/><path d="M-42 -22h34M-42 -14h34M-42 -6h30M8 -22h34M8 -14h34M8 -6h26" stroke="#8A7A60" stroke-width="1.4" opacity=".55"/></g>
     <g transform="translate(300 452)"><rect x="-10" y="-80" width="8" height="80" fill="#3B3B3B"/><path d="M-36 -78 L22 -78 L8 -106 L-22 -106Z" fill="#2E7A5A"/><ellipse cx="-6" cy="0" rx="26" ry="6" fill="#3B3B3B"/><path d="M-30 -78 L-70 0 L58 0 L18 -78Z" fill="#FFF3C0" opacity=".18"/></g>
     <rect x="226" y="74" width="104" height="66" rx="4" fill="#FFF8EA" stroke="#C8302A" stroke-width="3"/>`)}
-    <g transform="translate(226 74)"><text x="52" y="28" text-anchor="middle" class="place-sign">文昌帝君</text><text x="52" y="50" text-anchor="middle" class="place-small">伴讀自習室</text></g>
-    <text id="zxTime" x="250" y="200" text-anchor="middle" class="zx-time">25:00</text>
-    <text id="zxSub" x="250" y="226" text-anchor="middle" class="place-small">點蠟燭開始計時</text>
+    <g transform="translate(233 78)"><text x="52" y="28" text-anchor="middle" class="place-sign">文昌帝君</text><text x="52" y="50" text-anchor="middle" class="place-small">伴讀自習室</text></g>
+    <text id="zxTime" x="98" y="392" text-anchor="middle" class="zx-time" style="fill:#FFF4E0;stroke:#3A1E10;stroke-width:6px;paint-order:stroke">25:00</text>
+    <text id="zxSub" x="98" y="414" text-anchor="middle" class="place-small" style="fill:#FFF4E0;stroke:#3A1E10;stroke-width:4px;paint-order:stroke">點蠟燭開始計時</text>
     <g id="zxCandle" class="place-hit" tabindex="0" role="button" aria-label="點蠟燭開始番茄鐘" transform="translate(180 490) scale(.62) translate(-180 -490)">
       ${ART['./assets/pl/zx-candle.webp'] ? `<defs><clipPath id="zxClip"><rect id="zxClipR" x="60" y="200" width="240" height="320"/></clipPath></defs><image id="zxImg" href="${ART['./assets/pl/zx-candle.webp']}" x="98.5" y="284" width="163" height="206" clip-path="url(#zxClip)"/>
       <rect id="zxWax" x="0" y="0" width="0" height="0" fill="none"/><rect id="zxWaxHi" x="0" y="0" width="0" height="0" fill="none"/><path id="zxWick" d="" fill="none"/>` : `<ellipse cx="180" cy="440" rx="44" ry="10" fill="#B8863A"/><path d="M146 440 Q180 456 214 440 L206 426 L154 426Z" fill="#E0B050"/>
