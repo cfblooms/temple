@@ -109,3 +109,17 @@ export const sign = (id, t, y = 120) => `<text id="${id}" x="180" y="${y}" text-
 export const setText = (st, id, t) => { const e = st.$(`#${id}`); if (e) e.textContent = t; };
 /** 方向計：手指離開舞台才算 */
 export const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** 說明泡泡只留第一句（要做什麼），其餘用畫面和底下的小提示說明。老玩家（同一個玩法玩過 3 次）不再出泡泡。 */
+export function sayShort(st, text, who = 'god') {
+  if (st.veteran) return;
+  const parts = String(text || '').split(/(?<=[。！？!?])/).filter(Boolean), len = (t) => t.replace(/<[^>]+>/g, '').length;
+  let out = parts[0] || '';
+  if (len(out) < 9 && parts[1]) out += parts[1]; // 第一句太短就多留一句
+  st.say?.(out || text, who);
+}
+/** 玩過幾次（每個玩法各自算；存在這台裝置）。回傳這次是第幾次。 */
+export function countPlay(id) {
+  const key = `mini-n-${id}`; let n = 0; try { n = +(localStorage.getItem(key) || 0); localStorage.setItem(key, String(n + 1)); } catch { /* 無痕模式 */ }
+  return n + 1;
+}

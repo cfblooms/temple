@@ -1141,7 +1141,9 @@ input, textarea, select { font-size: max(16px, 1em) !important; }
   .app:has(.say:not(.gone)) .quest-toast { top: auto; bottom: 16px; }
   /* 節慶小遊戲左上的 ✕ 和進度點也一樣，泡泡收了才出來 */
   .fest-host :is(.fest-close, .fest-steps) { transition: opacity .2s; }
-  .app:has(.say:not(.gone)) .fest-host :is(.fest-close, .fest-steps) { opacity: 0; pointer-events: none; }
+  .app:has(.say:not(.gone)) .fest-host .fest-steps { opacity: 0; pointer-events: none; }
+  /* ✕ 跳過 一直看得到：小遊戲進行中，說明泡泡往右讓出左上角（泡泡高度不變，字會多換一行） */
+  .app:has(#sceneWrap.festing) .say { left: calc(50% + 50px); width: min(calc(100% - 120px), 400px); }
   .say.pop { animation: sayIn .25s ease-out; }
   .say.gone { opacity: 0; transform: translate(-50%, -8px); pointer-events: none; }
   /* 進度條變細，按鈕列矮一點，畫面再大一點 */
@@ -1383,3 +1385,16 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 
 /* 小遊戲左上角的 ✕：加上「跳過」兩個字，才知道按了是不玩、不是取消 */
 .fest-close { width: auto; min-width: 34px; padding: 0 12px; border-radius: 17px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+
+/* 小遊戲：「幫我 X」方便鍵卡一陣子才出現；計數膠囊 */
+.fest-btn.help-in { animation: helpIn .35s ease-out; }
+@keyframes helpIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.fest-btn[hidden] { display: none; }
+@keyframes tipFade { to { opacity: 0; } }
+.fest-host svg.veteran .fest-tip { animation: tipFade .5s 3.5s forwards; }
+
+/* 廟公的小邀請（不蓋住畫面，點了才玩） */
+.mini-invite { position: absolute; z-index: 40; left: 50%; bottom: 74px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 16px; border: 2px solid var(--gold-line, #C79A2E); border-radius: 18px; background: rgb(255 248 236 / .97); color: #4A2A14; font-size: 13.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(60 15 10 / .3); animation: inviteIn .3s ease-out; transition: opacity .3s; }
+.mini-invite em { font-style: normal; font-size: 11.5px; font-weight: 600; color: #8A5A2B; }
+.mini-invite.out { opacity: 0; pointer-events: none; }
+@keyframes inviteIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }

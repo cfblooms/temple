@@ -104,17 +104,38 @@ export function circle(st, o, cfg, done) {
 }
 
 /* ===================== 按住放手：條在跑，放在綠區 ===================== */
-// cfg: zone[a,b], speed, pingpong, x,y,w, svg, label
+// cfg: zone[a,b]（只當作「大概多寬」，每一輪位置都會重抽）, speed, pingpong, x,y,w, svg, label, rounds(要成功幾次，預設 2), maxTry(最多失誤幾次)
+// 條的速度忽快忽慢；成功一次，綠區就變窄一點；全部成功才算 ok。失誤太多就結束，結果是 ok:false。
 export function holdMeter(st, o, cfg, done) {
   const L = layer(st); const E = (h) => L.insertAdjacentHTML('beforeend', h);
-  const w = cfg.w || 240, x = cfg.x ?? 60, y = cfg.y ?? 520, [za, zb] = cfg.zone || [.6, .8];
-  E(`${cfg.svg ? `<g transform="translate(${cfg.ox ?? 180} ${cfg.oy ?? 400})" id="hmobj">${cfg.svg}</g>` : ''}<rect x="${x}" y="${y}" width="${w}" height="16" rx="8" fill="#3A1A08" opacity=".7"/><rect x="${x + za * w}" y="${y}" width="${(zb - za) * w}" height="16" rx="6" fill="#6BCB77"/><rect id="hmf" x="${x}" y="${y}" width="0" height="16" rx="8" fill="#FFE29A" opacity=".9"/>${lines(cfg.label || '按住，到綠色放手', 180, y + 40)}`);
-  const f = L.querySelector('#hmf'); let v = 0, down = false, dir = 1, last = 0, tries = 0, fin = false;
+  const w = cfg.w || 240, x = cfg.x ?? 60, y = cfg.y ?? 520, base = cfg.zone ? cfg.zone[1] - cfg.zone[0] : .22, rounds = cfg.rounds ?? 2, maxMiss = cfg.maxTry ?? 4;
+  let za = 0, zb = 0, round = 0, miss = 0, hits = 0;
+  const newZone = () => { const zw = clamp(base * (round ? .72 : 1) * rand(.85, 1.1), .12, .34), c = rand(.3 + zw / 2, .9 - zw / 2); za = c - zw / 2; zb = c + zw / 2; };
+  newZone();
+  E(`${cfg.svg ? `<g transform="translate(${cfg.ox ?? 180} ${cfg.oy ?? 400})" id="hmobj"><g id="hmo">${cfg.svg}</g></g>` : ''}<rect x="${x}" y="${y}" width="${w}" height="16" rx="8" fill="#3A1A08" opacity=".7"/><rect id="hmz" x="${x + za * w}" y="${y}" width="${(zb - za) * w}" height="16" rx="6" fill="#6BCB77"/><rect id="hmf" x="${x}" y="${y}" width="0" height="16" rx="8" fill="#FFE29A" opacity=".9"/><g id="hmp">${Array.from({ length: rounds }, (_, i) => `<circle cx="${180 + (i - (rounds - 1) / 2) * 22}" cy="${y - 16}" r="7" fill="#3A1A08" opacity=".7" stroke="#FFE29A" stroke-width="2"/>`).join('')}</g>${lines(cfg.label || '按住，到綠色放手', 180, y + 40)}`);
+  const f = L.querySelector('#hmf'), zEl = L.querySelector('#hmz'), pips = [...L.querySelectorAll('#hmp circle')], obj = L.querySelector('#hmo');
+  let v = 0, down = false, dir = 1, last = 0, fin = false, tt = 0; const ph = rand(0, 6);
   const loop = (t) => { if (!st.alive || fin) return; const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
-    if (down) { v += dir * (cfg.speed ?? .5) * dt; if (v >= 1) { v = 1; if (cfg.pingpong) dir = -1; } if (v <= 0) { v = 0; dir = 1; } f.setAttribute('width', v * w); cfg.onTick?.(v, L); }
+    if (down) { tt += dt; const sp = (cfg.speed ?? .5) * (1 + .55 * Math.sin(tt * 2.6 + ph)) * (1 + round * .18); v += dir * sp * dt; if (v >= 1) { v = 1; if (cfg.pingpong !== false) dir = -1; else { v = 0; } } if (v <= 0) { v = 0; dir = 1; } f.setAttribute('width', v * w); cfg.onTick?.(v, L); }
     requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
-  const off = st.touch({ down() { down = true; v = 0; dir = 1; st.sfx.pop(); }, up() { if (!down) return; down = false; tries++; const ok = v >= za && v <= zb; if (ok || tries >= (cfg.maxTry ?? 3)) { fin = true; off(); L.remove(); done({ v, ok, tries }); } else { st.floatText(v < za ? '太早了' : '太晚了', 180, y - 30, '#FFD0B0'); cfg.onMiss?.(v, L); f.setAttribute('width', 0); v = 0; } } });
+  const off = st.touch({
+    down() { down = true; v = 0; dir = 1; tt = 0; st.sfx.pop(); },
+    up() {
+      if (!down) return; down = false;
+      const ok = v >= za && v <= zb;
+      if (ok) {
+        hits++; pips[round]?.setAttribute('fill', '#6BCB77'); st.sfx.chime?.(); st.floatText(hits >= rounds ? '成功！' : `${hits} / ${rounds}，再一次`, 180, y - 44, '#CFFFC9'); st.burst('star', x + v * w, y - 4, 8);
+        cfg.onHit?.(hits, L); round++;
+        if (hits >= rounds) { fin = true; off(); st.later(350, () => { L.remove(); done({ v, ok: true, tries: hits + miss, miss }); }); return; }
+        newZone(); zEl.setAttribute('x', x + za * w); zEl.setAttribute('width', (zb - za) * w); f.setAttribute('width', 0); v = 0; return;
+      }
+      miss++;
+      if (miss >= maxMiss) { fin = true; off(); st.later(350, () => { L.remove(); done({ v, ok: false, tries: hits + miss, miss }); }); st.floatText('差一點，下次再來', 180, y - 44, '#FFD0B0'); return; }
+      st.floatText(v < za ? '太早了' : '太晚了', 180, y - 44, '#FFD0B0'); cfg.onMiss?.(v, L, { za, zb, early: v < za }); f.setAttribute('width', 0); v = 0;
+      obj?.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+    },
+  });
   return L;
 }
 
@@ -166,17 +187,17 @@ export function catcher(st, o, cfg, done) {
 // cfg: n, life(ms), gap(ms), area[x0,y0,x1,y1], svg(i)->string, decoy(i)->bool, decoySvg, label
 export function tapRush(st, o, cfg, done) {
   const L = layer(st); const E = (h) => L.insertAdjacentHTML('beforeend', h);
-  let hit = 0, bad = 0, i = 0, alive = 0; const [x0, y0, x1, y1] = cfg.area || [50, 200, 310, 480];
+  let hit = 0, bad = 0, missed = 0, i = 0, alive = 0; const [x0, y0, x1, y1] = cfg.area || [50, 200, 310, 480];
   E(`${lines(cfg.label || '冒出來就點牠', 180, 612)}${sign('rcnt', `0 / ${cfg.need ?? cfg.n}`, 150)}`);
   const spawn = () => {
-    if (!st.alive) return; if (i >= cfg.n) { if (!alive) st.later(400, () => { L.remove(); done({ hit, bad, n: cfg.n }); }); return; }
+    if (!st.alive) return; if (i >= cfg.n) { if (!alive) st.later(400, () => { L.remove(); done({ hit, bad, missed, n: cfg.n }); }); return; }
     const k = i++, dec = cfg.decoy?.(k) || false; alive++;
     const el = st.add(`<g class="fest-hit" data-nograb transform="translate(0 0)"><circle r="40" fill="#fff" opacity=".001"/>${dec ? cfg.decoySvg : cfg.svg(k)}</g>`); L.appendChild(el);
     const px = rand(x0, x1), py = rand(y0, y1); place(el, px, py, 0.1); let gone = false;
-    const end = (good) => { if (gone) return; gone = true; alive--; if (good === true) { dec ? bad++ : hit++; setText(st, 'rcnt', `${hit} / ${cfg.need ?? cfg.n}`); st.burst(dec ? 'smoke' : 'star', px, py, 8); st.sfx.pop(); if (dec) st.floatText(cfg.decoyMsg || '不是這個！', px, py - 30, '#FFD0B0'); } el.remove(); if (alive === 0 && i >= cfg.n) st.later(350, () => { L.remove(); done({ hit, bad, n: cfg.n }); }); };
+    const end = (good) => { if (gone) return; gone = true; alive--; if (good === true) { if (dec) { bad++; hit = Math.max(0, hit - 1); } else hit++; setText(st, 'rcnt', `${hit} / ${cfg.need ?? cfg.n}`); st.burst(dec ? 'smoke' : 'star', px, py, 8); st.sfx.pop(); if (dec) st.floatText(cfg.decoyMsg || '不是這個！', px, py - 30, '#FFD0B0'); } el.remove(); if (alive === 0 && i >= cfg.n) st.later(350, () => { L.remove(); done({ hit, bad, missed, n: cfg.n }); }); };
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); end(true); });
     st.tween(160, (_, e) => place(el, px, py, .1 + .9 * e));
-    st.later(cfg.life ?? 1400, () => { if (!gone) { gone = true; alive--; el.remove(); if (i >= cfg.n && alive === 0) st.later(300, () => { L.remove(); done({ hit, bad, n: cfg.n }); }); } });
+    st.later(cfg.life ?? 1400, () => { if (!gone) { gone = true; alive--; if (!dec) missed++; el.remove(); if (i >= cfg.n && alive === 0) st.later(300, () => { L.remove(); done({ hit, bad, missed, n: cfg.n }); }); } });
     st.later(cfg.gap ?? 700, spawn);
   };
   spawn(); return L;
@@ -278,12 +299,23 @@ export function shake(st, o, cfg, done) {
 /* ===================== 擺動的目標，點一下停（紅點瞄準） ===================== */
 // cfg: svg, dotY, w, speed, rounds, label
 export function wobbleTap(st, o, cfg, done) {
-  const L = layer(st); const rounds = cfg.rounds ?? 1; let r = 0; const scores = []; let t0 = performance.now(), fin = false, stopped = false;
-  L.insertAdjacentHTML('beforeend', `<g id="wbo">${cfg.svg}</g><line x1="180" y1="${cfg.top ?? 250}" x2="180" y2="${cfg.bottom ?? 520}" stroke="${STAR}" stroke-width="2.5" stroke-dasharray="6 5" opacity=".8"/>${lines(cfg.label || '對準中間時，點一下畫面', 180, 612)}`);
-  const obj = L.querySelector('#wbo'); let sp = (cfg.speed ?? 1) * rand(.9, 1.15), px = 180;
-  const loop = (t) => { if (!st.alive || fin) return; if (!stopped) { px = 180 + Math.sin((t - t0) / 1000 * 3 * sp) * (cfg.amp ?? 90); place(obj, px, 0, 1); } requestAnimationFrame(loop); };
+  // 一共 3 下（cfg.rounds 可以更多）：一下比一下快、中間的命中範圍一下比一下窄，擺動的起點每次不同，手要抓節奏。
+  const L = layer(st); const rounds = Math.max(3, cfg.rounds ?? 3); let r = 0; const scores = []; let t0 = performance.now(), fin = false, stopped = false;
+  const win = (i) => Math.max(34, 74 - i * 14), amp = cfg.amp ?? 90, top = cfg.top ?? 250, bottom = cfg.bottom ?? 520;
+  L.insertAdjacentHTML('beforeend', `<rect id="wbb" x="${180 - win(0)}" y="${top}" width="${win(0) * 2}" height="${bottom - top}" rx="10" fill="#6BCB77" opacity=".22"/><g id="wbo">${cfg.svg}</g><line x1="180" y1="${top}" x2="180" y2="${bottom}" stroke="${STAR}" stroke-width="2.5" stroke-dasharray="6 5" opacity=".8"/>${sign('wbc', `1 / ${rounds}`, 150)}${lines(cfg.label || '對準中間時，點一下畫面', 180, 612)}`);
+  const obj = L.querySelector('#wbo'), band = L.querySelector('#wbb'); let px = 180, ph = rand(0, 6);
+  const spd = (i) => (cfg.speed ?? 1) * (1 + i * .28) * rand(.92, 1.1);
+  let sp = spd(0);
+  const loop = (t) => { if (!st.alive || fin) return; if (!stopped) { px = 180 + Math.sin(ph + (t - t0) / 1000 * 3 * sp) * amp; place(obj, px, 0, 1); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
-  const off = st.touch({ up() { if (stopped) return; stopped = true; const sc = clamp(1 - Math.abs(px - 180) / 70, 0, 1); scores.push(sc); st.sfx.pop(); cfg.onTap?.(sc, px); st.floatText(sc > .85 ? '正中紅心！' : sc > .5 ? '差一點點' : '偏了', 180, 220, sc > .5 ? STAR : '#FFD0B0'); r++; if (r >= rounds) { fin = true; off(); st.later(700, () => { L.remove(); done({ scores, best: Math.max(...scores), avg: scores.reduce((a, b) => a + b, 0) / scores.length }); }); } else st.later(700, () => { stopped = false; t0 = performance.now(); sp = (cfg.speed ?? 1) * rand(.9, 1.3); }); } });
+  const off = st.touch({ up() {
+    if (stopped) return; stopped = true;
+    const w = win(r), sc = clamp(1 - Math.abs(px - 180) / w, 0, 1), hit = sc > .25; scores.push(sc); st.sfx.pop(); cfg.onTap?.(sc, px);
+    st.floatText(sc > .8 ? '正中紅心！' : hit ? '差一點點' : '偏了', 180, 220, hit ? STAR : '#FFD0B0'); band.setAttribute('fill', hit ? '#6BCB77' : '#E0443E'); band.setAttribute('opacity', '.4');
+    r++;
+    if (r >= rounds) { fin = true; off(); st.later(750, () => { L.remove(); done({ scores, best: Math.max(...scores), avg: scores.reduce((a, b) => a + b, 0) / scores.length, hits: scores.filter((x) => x > .25).length }); }); }
+    else st.later(750, () => { stopped = false; t0 = performance.now(); ph = rand(0, 6); sp = spd(r); setText(st, 'wbc', `${r + 1} / ${rounds}`); band.setAttribute('x', 180 - win(r)); band.setAttribute('width', win(r) * 2); band.setAttribute('fill', '#6BCB77'); band.setAttribute('opacity', '.22'); });
+  } });
   return L;
 }
 
@@ -316,10 +348,10 @@ export function claw(st, o, cfg, done) {
 
 /* ===================== 擋風：手指放在旁邊，不蓋住燈 ===================== */
 export function guard(st, o, cfg, done) {
-  const L = layer(st); const { x, y } = cfg; let gusts = 0, blow = false, held = 0, need = cfg.hold ?? 2.2, fin = false, p = null, last = 0, hurt = 0;
-  L.insertAdjacentHTML('beforeend', `<g id="gw" opacity="0"><path d="M0 ${y - 10} h120 m-10 -12 l12 12 -12 12" transform="translate(${x + 170} 0) scale(-1 1)" stroke="#CFE6FF" stroke-width="6" fill="none" stroke-linecap="round"/></g><rect id="gz" x="${x + 34}" y="${y - 70}" width="80" height="140" rx="16" fill="#FFE29A" opacity=".35" stroke="#FFE29A" stroke-dasharray="6 5" stroke-width="3"/><text x="${x + 74}" y="${y + 6}" text-anchor="middle" font-size="22" font-weight="900" fill="#FFF3C0" stroke="#5A3A10" stroke-width="4" paint-order="stroke">按住</text>${lines(cfg.label || '風來了，手放在燈旁邊的框裡擋風', 180, 612)}<g id="gf" transform="translate(${x} ${y})">${cfg.svg}</g>`);
+  const L = layer(st); const { x, y } = cfg; const ZY = Math.min(556, Math.max(y + 110, 510)); /* 擋風區在地板上，不蓋住燈、蠟燭、人 */ let gusts = 0, blow = false, held = 0, need = cfg.hold ?? 2.2, fin = false, p = null, last = 0, hurt = 0;
+  L.insertAdjacentHTML('beforeend', `<g id="gw" opacity="0"><path d="M0 ${y - 10} h120 m-10 -12 l12 12 -12 12" transform="translate(${x + 170} 0) scale(-1 1)" stroke="#CFE6FF" stroke-width="6" fill="none" stroke-linecap="round"/></g><rect id="gz" x="40" y="${ZY - 30}" width="280" height="60" rx="30" fill="#FFE29A" opacity=".3" stroke="#FFE29A" stroke-dasharray="6 5" stroke-width="3"/><text x="180" y="${ZY + 8}" text-anchor="middle" font-size="22" font-weight="900" fill="#FFF3C0" stroke="#5A3A10" stroke-width="4" paint-order="stroke">手放這裡擋風</text>${lines(cfg.label || '風來了，手放在下面的框裡擋風', 180, 612)}<g id="gf" transform="translate(${x} ${y})">${cfg.svg}</g>`);
   const gw = L.querySelector('#gw'), gf = L.querySelector('#gf'), gz = L.querySelector('#gz');
-  const inZ = () => p && p.x > x + 34 && p.x < x + 114 && p.y > y - 70 && p.y < y + 70;
+  const inZ = () => p && p.x > 30 && p.x < 330 && p.y > ZY - 40 && p.y < ZY + 40;
   const off = st.touch({ down(q) { p = q; }, move(q) { p = q; }, up() { p = null; } });
   const nextGust = () => { if (fin) return; st.later(1000 + rand(0, 800), () => { blow = true; held = 0; gw.setAttribute('opacity', 1); gz.setAttribute('opacity', .8); st.sfx.pop(); st.later(cfg.dur ?? 2600, () => { if (fin) return; blow = false; gw.setAttribute('opacity', 0); gz.setAttribute('opacity', .35); gusts++; if (gusts >= (cfg.gusts ?? 3)) { fin = true; off(); st.later(400, () => { L.remove(); done({ hurt }); }); } else nextGust(); }); }); };
   nextGust();

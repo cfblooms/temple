@@ -56,7 +56,7 @@ function stroll(st, o, next) {
   st.progress(0, 4);
   st.set(`${bg()}<g id="ln" transform="translate(180 420)">${art('yx-handlantern', 120, 150, '<circle r="40" fill="#E0443E"/>')}<circle id="fl" cx="-8" cy="22" r="34" fill="url(#fGlow)" opacity=".9"/></g>
     <g id="wind" opacity="0"><path d="M0 0h60l-14-12M60 0l-14 12" stroke="#FFF" stroke-width="6" fill="none" stroke-linecap="round"/></g>
-    <rect id="sh" width="150" height="400" y="220" rx="30" fill="#8AD0FF" opacity="0"/><text id="wt" x="180" y="330" text-anchor="middle" opacity="0" class="fest-small" style="font-size:26px;font-weight:900;fill:#FFF3C0;stroke:#5A2A14;stroke-width:6px;paint-order:stroke"></text>
+    <rect id="sh" width="150" height="400" y="220" rx="30" fill="#8AD0FF" opacity="0"/><text id="wt" x="180" y="262" text-anchor="middle" opacity="0" class="fest-small" style="font-size:24px;font-weight:900;fill:#FFF3C0;stroke:#5A2A14;stroke-width:6px;paint-order:stroke"></text>
     <rect x="70" y="140" width="220" height="12" rx="6" fill="#3A2A1A" opacity=".7"/><rect id="fb" x="72" y="142" width="216" height="8" rx="4" fill="#FFD84A"/>${cnt('燈火')}${tip('風從哪邊來，就用手按住那半邊畫面擋風', 178)}`);
   st.say('元宵<b>提燈籠遊街</b>！風會從左邊或右邊吹來，<b>風從哪邊吹來，就用手按住那半邊畫面</b>，像用手掌護住燈籠，別讓燈籠熄了。走完這段街就算成功。', 'temple');
   const ln = st.$('#ln'), wt = st.$('#wt'), wind = st.$('#wind'), fl = st.$('#fl'), fb = st.$('#fb');
@@ -72,7 +72,7 @@ function stroll(st, o, next) {
   const loop = (now) => {
     if (!st.alive || over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; shield = Math.max(0, shield - dt);
     const g = GUSTS.find((x) => !x.done && t >= x.at - 1.2 && t < x.at + 1.2);
-    if (g) { gust = g; wind.setAttribute('opacity', '1'); wt.setAttribute('opacity', '1'); wt.textContent = g.side < 0 ? '風從左邊吹來！用手按住左邊擋' : '風從右邊吹來！用手按住右邊擋'; place(wind, g.side < 0 ? 30 : 330, 400, g.side < 0 ? 1 : -1, 0); ln.setAttribute('transform', `translate(${180 - g.side * (t >= g.at ? 22 : 8)} 420) rotate(${-g.side * 12})`); if (t >= g.at) { g.done = true; if (held === g.side) g.hit = true; if (!g.hit) { flame = Math.max(0, flame - 30); st.floatText('燈火搖晃…', 180, 300, '#FFB0A0'); st.sfx.pop(); } } }
+    if (g) { gust = g; wind.setAttribute('opacity', '1'); wt.setAttribute('opacity', '1'); wt.textContent = g.side < 0 ? '← 風來了，按住左邊' : '風來了，按住右邊 →'; place(wind, g.side < 0 ? 30 : 330, 400, g.side < 0 ? 1 : -1, 0); ln.setAttribute('transform', `translate(${180 - g.side * (t >= g.at ? 22 : 8)} 420) rotate(${-g.side * 12})`); if (t >= g.at) { g.done = true; if (held === g.side) g.hit = true; if (!g.hit) { flame = Math.max(0, flame - 30); st.floatText('燈火搖晃…', 180, 300, '#FFB0A0'); st.sfx.pop(); } } }
     else { wind.setAttribute('opacity', '0'); wt.setAttribute('opacity', '0'); gust = null; place(ln, 180 + Math.sin(t * 2) * 4, 420, 1, Math.sin(t * 2) * 2); flame = Math.min(100, flame + dt * 3); }
     fl.setAttribute('opacity', (.3 + flame / 160).toFixed(2)); fb.setAttribute('width', (flame * 2.16).toFixed(1)); fb.setAttribute('fill', flame > 50 ? '#FFD84A' : '#E0443E');
     st.progress(Math.min(3, Math.floor(t / DUR * 4)), 4);
