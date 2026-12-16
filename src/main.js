@@ -8,6 +8,7 @@ import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
 import { FORTUNES, CATEGORIES, DAILY, cn } from './fortunes.js';
+import { createQianBook } from './qianbook.js';
 import { QIAN_LISTS } from './qian-more.js'; // 籤詩加量（各殿 24 首、心安籤 36 首）
 import { initDaily } from './daily.js'; // 每日輕任務、奇遇、香火
 import { initNpc } from './npc.js'; // 殿裡的其他香客
@@ -374,6 +375,7 @@ function compactBars() {
 compactBars();
 
 const SUB = {}; // 專科殿堂模組（財神、月老、土地公、文昌、濟公），初始化後填入
+const qbook = createQianBook({ state, save, QIAN_LISTS, HALLS, SUB, openSheet, esc, cn });
 const drawnToday = () => (hall === 'main' ? !!state.fortune : SUB[hall].hasQianToday());
 function markNext() {
   const d = drawnToday();
@@ -985,7 +987,7 @@ async function shake() {
   sfx.rattle(0.7); sfx.buzz([20, 40, 20, 40, 20]);
   await sleep(REDUCED_MOTION ? 50 : 350);
   if ($('#sheet').hidden) return;
-  draft.no = 1 + Math.floor(Math.random() * (hall === 'main' ? FORTUNES.length : SUB[hall].qianCount));
+  draft.no = qbook.pick(hall, hall === 'main' ? FORTUNES.length : SUB[hall].qianCount);
   // 籤號直排印在籤枝上
   $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="${STICK_X + STICK_W / 2}" dy="${i ? 10.5 : 0}">${c}</tspan>`).join('');
   $('#outStick', body).style.display = '';
@@ -1021,6 +1023,7 @@ async function confirmStick() {
   if (key === 'sheng') session.confirming = false;
   if (key === 'sheng') {
     stats.rite(hall);
+    const qrec = qbook.record(hall, draft.no); // 籤詩冊
     // 廟公記得你上次求的籤（隔天回來會問後來怎麼樣）
     state.qianMemo = { date: dayKey(), god: HALLS[hall].god, no: draft.no, wish: draft.wish || '', level: QIAN_LISTS[hall]?.find((x) => x.no === draft.no)?.level || '' };
     sfx.chime();
@@ -1037,12 +1040,12 @@ async function confirmStick() {
       await sleep(1500); showStall('jq'); return;
     }
     say(`${need > 1 ? '連續三個聖筊' : '聖筊'}！神明確認就是第${cn(draft.no)}籤，去看籤詩吧。`, 'god');
-    if (hall !== 'main') { SUB[hall].setQian(draft.no); markNext(); burst('spark', 182, 590, 18); await sleep(900); SUB[hall].openQian(); return; }
+    if (hall !== 'main') { SUB[hall].setQian(draft.no); markNext(); burst('spark', 182, 590, 18); await sleep(900); SUB[hall].openQian(); if (qrec.isNew) setTimeout(qbook.seal, 400); return; }
     state.fortune = { no: draft.no, cat: draft.cat, wish: draft.wish, date: dayKey() };
     save(); markNext();
     burst('spark', 182, 590, 18);
     await sleep(900);
-    showFortune();
+    showFortune(); if (qrec.isNew) setTimeout(qbook.seal, 400);
   } else {
     session.drawFails++;
     if (session.drawFails >= 3) {
@@ -2070,7 +2073,7 @@ daily.chip.addEventListener('click', () => {
     $('#riteOn').addEventListener('click', () => { guide.reset(); closeSheet(); paintRite(); say('參拜流程提示打開了：點燭 → 上香 → 抽籤 → 擲筊確認，畫面上方會告訴你在第幾步。'); });
   }
 });
-initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx });
+initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall) });
 // 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）
 const GREET_HIT = '[role="button"][aria-label^="向"][aria-label$="問安"]';
 $('#sceneWrap').addEventListener('click', (e) => { if (e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
