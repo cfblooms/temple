@@ -1,11 +1,11 @@
 // 殿裡的 15 個玩法（A 固定、B/C 隨機）。每項：scene 畫底、A/B/C = (st, o, next)。
-import { clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, scene, sign, setText, draggable, D, STAR, miniUrl, assetUrl } from './kit.js';
+import { clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, scene, sign, setText, draggable, D, STAR, miniUrl, assetUrl, sayShort } from './kit.js';
 import { lunarYear, clash } from '../taisui.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, claw, guard, chain } from './recipes.js';
 
 const god = (file, w = 120, x = 180, y = 150) => `<g transform="translate(${x} ${y})"><ellipse cy="${w * .3}" rx="${w * .5}" ry="${w * .5}" fill="#FFE29A" opacity=".25"/>${ai(`gods/${file}`, w, w)}</g>`;
 const table = (y = 470) => `<rect x="20" y="${y - 16}" width="320" height="26" rx="8" fill="#B5703A" stroke="#6B3A18" stroke-width="3"/><rect x="34" y="${y + 8}" width="14" height="40" fill="#8A5326"/><rect x="312" y="${y + 8}" width="14" height="40" fill="#8A5326"/>`;
-const say2 = (st, t, who = 'god') => st.say?.(t, who);
+const say2 = (st, t, who = 'god') => sayShort(st, t, who);
 const set = (st, hall, extra = '', tb = 470) => st.set(`${scene(hall, { table: tb + 20, dim: .12 })}${extra}`);
 const tipAt = (t, y = 612) => lines(t, 180, y);
 const faceH = (o, id, r = 30) => head(faceOf(o, id), r);
@@ -72,7 +72,7 @@ export const yuecandy = {
   },
   B(st, o, next) { // 抓一把
     say2(st, '按住糖盒<b>抓糖</b>，抓得越久越多，但月老說「貪心喔」。剛剛好最好。', 'god');
-    holdMeter(st, o, { zone: [.4, .7], speed: .45, svg: mi('candy-red', 90, 90, blob('#E0443E', '糖')), ox: 180, oy: 380, label: '按住抓糖，到綠色放手', onMiss: (v) => say2(st, v < .4 ? '抓太少，月老嫌小氣。' : '貪心喔！糖都掉出來了。', 'god') }, (r) => next(r.ok ? '抓得剛剛好，月老：「甜蜜剛好，不多不少。」' : '月老無奈：「好吧，心意最重要。」'));
+    holdMeter(st, o, { zone: [.4, .7], speed: .45, svg: mi('candy-red', 90, 90, blob('#E0443E', '糖')), ox: 180, oy: 380, label: '按住抓糖，到綠色放手', onMiss: (v, _L, z) => say2(st, z.early ? '抓太少，月老嫌小氣。' : '貪心喔！糖都掉出來了。', 'god') }, (r) => next(r.ok ? '抓得剛剛好，月老：「甜蜜剛好，不多不少。」' : '月老無奈：「好吧，心意最重要。」'));
   },
   C(st, o, next) { // 拆糖紙
     const msg = pick(LOVE); say2(st, '左右<b>繞圈扭開糖紙</b>，裡面藏一句戀愛小語。', 'god');
@@ -112,7 +112,7 @@ export const mochi = {
   },
   C(st, o, next) { // 拉麻糬
     say2(st, '按住往上<b>拉長麻糬</b>，拉到剛好不斷。越長越「長長久久」。', 'god');
-    holdMeter(st, o, { zone: [.55, .85], speed: .3, ox: 180, oy: 470, svg: ai('tudi/mochi', 120, 90, blob('#F4EDE0', '糬')), label: '按住拉長，到綠色放手', onTick: (v) => st.$('#hmobj')?.setAttribute('transform', `translate(180 ${470 - v * 80}) scale(${1 - v * .25} ${1 + v * 1.6})`), onMiss: (v) => say2(st, v < .55 ? '太短了，再拉長一點。' : '啪！拉斷了。', 'god') }, (r) => next(r.ok ? '拉得又長又不斷，土地公：「長長久久，財運也長長久久。」' : '土地公：「斷了也沒關係，分兩份吃。」'));
+    holdMeter(st, o, { zone: [.55, .85], speed: .3, ox: 180, oy: 470, svg: ai('tudi/mochi', 120, 90, blob('#F4EDE0', '糬')), label: '按住拉長，到綠色放手', onTick: (v) => st.$('#hmobj')?.setAttribute('transform', `translate(180 ${470 - v * 80}) scale(${1 - v * .25} ${1 + v * 1.6})`), onMiss: (v, _L, z) => say2(st, z.early ? '太短了，再拉長一點。' : '啪！拉斷了。', 'god') }, (r) => next(r.ok ? '拉得又長又不斷，土地公：「長長久久，財運也長長久久。」' : '土地公：「斷了也沒關係，分兩份吃。」'));
   },
 };
 
@@ -141,11 +141,11 @@ export const wenbuns = {
     circle(st, o, { cx: 180, cy: 400, turns: 2.6, hint: 78, svg: mi('bun-open', 130, 110, blob('#F7E6C4', '包')), grow: .06, onProgress: (p) => { pr = p; } }, () => {
       const folds = Math.round(goal * (.8 + Math.random() * .4)); say2(st, `捏了 <b>${folds}</b> 褶，包好了。現在用毛筆點紅點，點越靠中心越「中」。`, 'temple');
       st.add(`<g transform="translate(180 400)">${mi('bun-pleated', 130, 110, blob('#FFF3D6', '中'))}</g>`);
-      wobbleTap(st, o, { svg: `<circle cy="400" r="9" fill="#E0443E" stroke="#8A1A10" stroke-width="2"/>`, top: 300, bottom: 480, speed: 1, label: '紅點在晃，對準中間時點一下畫面' }, (r) => { const rank = r.best > .85 ? '狀元' : r.best > .6 ? '榜眼' : '探花'; const c = book(o, 'wenbuns', rank); next(`${folds} 褶、${rank}！文昌帝君：「${subj}要考好，包子先包好。」`); });
+      wobbleTap(st, o, { svg: `<circle cy="400" r="9" fill="#E0443E" stroke="#8A1A10" stroke-width="2"/>`, top: 300, bottom: 480, speed: 1, label: '紅點在晃，對準中間時點一下畫面' }, (r) => { const rank = r.avg > .68 ? '狀元' : r.avg > .5 ? '榜眼' : '探花'; const c = book(o, 'wenbuns', rank); next(`${folds} 褶、${rank}！文昌帝君：「${subj}要考好，包子先包好。」`); });
     });
   },
   B(st, o, next) { say2(st, '三籠包子在蒸籠裡晃，<b>每一籠都要點中紅點</b>，越快越準。', 'god'); st.add(`<g transform="translate(180 400)">${mi('bun-pleated', 120, 100, blob('#FFF3D6', '中'))}</g>`); wobbleTap(st, o, { svg: `<circle cy="400" r="8" fill="#E0443E"/>`, rounds: 3, speed: 1.5, top: 320, bottom: 480, label: '三籠都要點，對準中間時點一下' }, (r) => next(r.avg > .7 ? '三籠都「中」，包你金榜題名。' : '有幾籠偏了，下次再來。')); },
-  C(st, o, next) { say2(st, '按住看蒸氣，<b>放手掀蓋</b>。太早包子扁、太晚破皮，剛好最漂亮。', 'god'); holdMeter(st, o, { zone: [.55, .75], speed: .3, ox: 180, oy: 430, svg: mi('bun-pleated', 130, 110, blob('#FFF3D6', '中')), label: '按住蒸，到綠色放手', onTick: (v, L) => { if (Math.random() < .3) st.emit?.('steam', 180 + rand(-30, 30), 380, { vy: -50, life: 1 }); }, onMiss: (v) => say2(st, v < .55 ? '太早了，包子還扁扁的。' : '太久，破皮了！', 'god') }, (r) => next(r.ok ? '剛剛好，白胖胖的包子，一個「包中」。' : '蒸得不完美，味道一樣好。')); },
+  C(st, o, next) { say2(st, '按住看蒸氣，<b>放手掀蓋</b>。太早包子扁、太晚破皮，剛好最漂亮。', 'god'); holdMeter(st, o, { zone: [.55, .75], speed: .3, ox: 180, oy: 430, svg: mi('bun-pleated', 130, 110, blob('#FFF3D6', '中')), label: '按住蒸，到綠色放手', onTick: (v, L) => { if (Math.random() < .3) st.emit?.('steam', 180 + rand(-30, 30), 380, { vy: -50, life: 1 }); }, onMiss: (v, _L, z) => say2(st, z.early ? '太早了，包子還扁扁的。' : '太久，破皮了！', 'god') }, (r) => next(r.ok ? '剛剛好，白胖胖的包子，一個「包中」。' : '蒸得不完美，味道一樣好。')); },
 };
 
 /* ====== 濟公・敬一杯 ====== */
@@ -208,8 +208,8 @@ export const tsoil = {
     };
     one();
   },
-  B(st, o, next) { say2(st, '燈芯太長冒黑煙，<b>按住剪刀慢慢剪</b>，剪到剛好放手。', 'god'); holdMeter(st, o, { zone: [.5, .72], speed: .3, ox: 180, oy: 400, svg: ai('ts/lamp-on', 100, 100, blob('#F3C64A', '燈')), label: '按住剪，到綠色放手', onMiss: (v) => say2(st, v < .5 ? '還有黑煙，再剪一點。' : '剪太短了！重剪。', 'god') }, () => next('燈芯剪得剛剛好，火苗穩穩的，不再冒黑煙。')); },
-  C(st, o, next) { say2(st, '殿門吹進一陣風，<b>手放在燈旁邊的框裡擋風</b>（手不遮燈）。', 'god'); guard(st, o, { x: 180, y: 400, svg: ai('ts/lamp-on', 100, 100, blob('#F3C64A', '燈')), gusts: 3 }, (r) => next(r.hurt < .6 ? '三陣風都擋住了，燈火一點都沒晃。' : '燈火晃了幾下，還好沒熄。')); },
+  B(st, o, next) { say2(st, '燈芯太長冒黑煙，<b>按住剪刀慢慢剪</b>，剪到剛好放手。', 'god'); holdMeter(st, o, { zone: [.5, .72], speed: .3, ox: 180, oy: 400, svg: ai('ts/lamp-on', 100, 100, blob('#F3C64A', '燈')), label: '按住剪，到綠色放手', onMiss: (v, _L, z) => say2(st, z.early ? '還有黑煙，再剪一點。' : '剪太短了！重剪。', 'god') }, () => next('燈芯剪得剛剛好，火苗穩穩的，不再冒黑煙。')); },
+  C(st, o, next) { say2(st, '殿門吹進一陣風，<b>手放在畫面下面的框裡擋風</b>（手不遮燈）。', 'god'); guard(st, o, { x: 180, y: 400, svg: ai('ts/lamp-on', 100, 100, blob('#F3C64A', '燈')), gusts: 3 }, (r) => next(r.hurt < .6 ? '三陣風都擋住了，燈火一點都沒晃。' : '燈火晃了幾下，還好沒熄。')); },
 };
 
 /* ====== 母娘・蟠桃 ====== */

@@ -1,6 +1,7 @@
 // 節慶小遊戲：日曆、節慶印章冊、小遊戲舞台（自己的 SVG，蓋在殿的場景上面）。
 // 每個小遊戲是一個 { id, play(stage, opt) }，在 games-*.js 裡。
 // 手勢規則：拿起來的東西浮在手指上方（手指不會擋住），做動作時鏡頭拉近那一塊。
+import { installFit } from './fit.js';
 const ART = import.meta.glob('../assets/fest/*.webp', { eager: true, import: 'default' });
 
 /* ---------- 美術：有 Gemini 圖就用圖，沒有先用手繪 SVG 代替 ---------- */
@@ -227,9 +228,14 @@ export function makeStage(host, { sfx, say, onClose }) {
     return off;
   }
   // 畫面下方的大按鈕（鍵盤和不方便做手勢的人也能玩）
+  // 「幫我 X」是方便鍵：一開始先藏起來，卡了 HELP_AFTER 秒才出現（避免還沒試就一鍵過關）
+  const HELP_AFTER = 9000; let btnRun = 0;
+  const isHelp = (b) => !b.primary && /^幫我/.test(b.label);
   function buttons(list) {
-    actions.innerHTML = list.map((b, i) => `<button type="button" class="fest-btn${b.primary ? ' primary' : ''}" data-i="${i}">${b.label}</button>`).join('');
+    const run = ++btnRun;
+    actions.innerHTML = list.map((b, i) => `<button type="button" class="fest-btn${b.primary ? ' primary' : ''}" data-i="${i}"${isHelp(b) ? ' hidden' : ''}>${b.label}</button>`).join('');
     actions.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) list[+b.dataset.i].on(); };
+    if (list.some(isHelp)) later(HELP_AFTER, () => { if (run !== btnRun) return; actions.querySelectorAll('button[hidden]').forEach((x) => { x.hidden = false; x.classList.add('help-in'); }); });
   }
   function progress(n, total) {
     steps.innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
@@ -251,6 +257,7 @@ export function makeStage(host, { sfx, say, onClose }) {
     },
   };
   host.querySelector('.fest-close').addEventListener('click', () => onClose());
+  cleanups.push(installFit(svg, world, host));
   // 手指按著畫面時把提示字淡掉（CSS .touching .fest-tip），放開再出現
   let touched = false; // 一進遊戲先看全景；手指碰過畫面之後，做動作時才拉近
   const tOn = () => { touched = true; svg.classList.add('touching'); }, tOff = () => svg.classList.remove('touching');

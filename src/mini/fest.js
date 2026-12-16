@@ -1,11 +1,11 @@
 // 節慶的 16 個玩法。A 固定、B/C 隨機（沒有 A 的是原本節慶遊戲裡已經直接改好 A，這裡只剩 B/C 當加碼）。
 import { backdrop } from '../fest/games-1.js';
 import { art, hasArt } from '../fest/core.js';
-import { BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR } from './kit.js';
+import { BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR, sayShort } from './kit.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, guard, chain } from './recipes.js';
 const LAMP = `<g transform="translate(0 -12)">${mi('pw-red', 26, 52, '')}</g><g transform="translate(0 22)">${mi('oil-lamp', 46, 35, '<circle r="12" fill="#FFE29A"/>')}</g>`; // 牌位前點一盞小油燈
 
-const say2 = (st, t, who = 'god') => st.say?.(t, who);
+const say2 = (st, t, who = 'god') => sayShort(st, t, who);
 const bg = (id, o = {}) => (st) => st.set(backdrop(id, { over: BG_FILL[id] || '', ...o }));
 const faceH = (o, id, r = 30) => head(faceOf(o, id), r);
 const FA = (key, w, h, fb) => art(key, w, h, fb);
@@ -85,7 +85,7 @@ export const xiangan = {
     say2(st, `廟公提示：<b>${th.t}</b>。把對的東西擺到中間的香案，神轎經過時擺得越對，媽祖停駕的機會越高。`, 'temple');
     order(st, o, { targets: [{ id: 0, x: 180, y: 420, r: 90, svg: `<g transform="translate(0 28)">${mi('altar-red', 190, 150, '<rect x="-70" y="-28" width="140" height="50" rx="8" fill="#C8462E" stroke="#6B3A18" stroke-width="3"/>')}</g>` }], asks: [{ t: 0, text: th.t, ok: [th.k], bx: 180, by: 150, w: 190, thanks: '擺對了！' }], pool: Object.keys(NAMEOF).map((k) => ({ k, name: NAMEOF[k], svg: ai(`offer/${k}`, 62, 62, blob('#C9822C', '')), w: 62 })), trayY: 570, hint: '把神明想要的供品，拖到紅桌上', wrong: (it) => `廟公搖頭：「${th.t}，不是${NAMEOF[it.k]}。」` }, () => { book(o, 'xiangan', th.k); next(`你的香案擺得最對，神轎經過時，媽祖點頭停了一下。`); });
   },
-  B(st, o, next) { say2(st, '神轎走到你家門口那一刻，<b>點香、放鞭炮</b>！', 'god'); wobbleTap(st, o, { svg: `<g transform="translate(0 400)">${art('mz-sedan', 150, 120, blob('#C8462E', '轎'))}</g>`, amp: 120, speed: 1, top: 320, bottom: 500, label: '神轎走到中間（你家門口）時點一下' }, (r) => next(r.best > .7 ? '剛好在門口點香，鞭炮一響，媽祖笑了。' : '慢了半拍，不過心意到了。')); },
+  B(st, o, next) { say2(st, '神轎走到你家門口那一刻，<b>點香、放鞭炮</b>！', 'god'); wobbleTap(st, o, { svg: `<g transform="translate(0 400)">${art('mz-sedan', 150, 120, blob('#C8462E', '轎'))}</g>`, amp: 120, speed: 1, top: 320, bottom: 500, label: '神轎走到中間（你家門口）時點一下' }, (r) => next(r.avg > .55 ? '剛好在門口點香，鞭炮一響，媽祖笑了。' : '慢了半拍，不過心意到了。')); },
   C(st, o, next) { say2(st, '鄰居的小孩來偷拿水果，<b>輕點他的手</b>。', 'god'); tapRush(st, o, { n: 6, need: 5, life: 1300, gap: 800, area: [60, 300, 300, 440], svg: () => `<g>${mi('kid-hand-' + (1 + Math.floor(Math.random() * 3)), 46, 48, '<path d="M18 18 l26 12" stroke="#E8B88A" stroke-width="8" stroke-linecap="round"/>').replace('x="-23" y="-24"', 'x="12" y="2"')}${faceH(o, 'kid', 22)}</g>`, label: '點小孩的手' }, (r) => next(r.hit >= 5 ? '水果都守住了，小孩吐吐舌頭。' : '被偷走一顆，媽祖笑說：「小孩子嘛。」')); },
 };
 
@@ -142,7 +142,7 @@ export const jiama = {
     order(st, o, { targets: xs.map((x, i) => ({ id: i, x, y: 330, r: 56, svg: art('ss-horse', 100, 88, '<ellipse rx="40" ry="26" fill="#C8A060"/>') })), asks, pool: [{ k: 'hay', name: '草料', svg: mi('hay', 60, 60, blob('#C8B050', '草')), w: 60 }, { k: 'water', name: '清水', svg: mi('water-bowl', 60, 50, blob('#7FB8D8', '水')), w: 60 }, { k: 'rock', name: '石頭', svg: blob('#8A8A8A', '石')(60, 50), w: 60 }, { k: 'tire', name: '輪胎', svg: blob('#3A3A3A', '胎')(60, 50), w: 60 }], trayY: 570, wrong: (it) => it.k === 'rock' ? '馬不吃石頭啦' : '這個不能給馬吃' }, () => {
       say2(st, '馬吃飽了。把<b>金爐的火搧到剛好</b>：按住搧，太大紙灰亂飛、太小燒不完。', 'temple');
       st.add(`<g id="fireG" transform="translate(180 500)"><path d="M-50 0h100l-12 34h-76z" fill="#B8892E" stroke="#7A5418" stroke-width="3"/><ellipse rx="50" ry="12" fill="#3A2A1A"/><path id="flm" d="M-20 -6 q10 -50 20 -64 q10 14 20 64z" fill="#FF9A2A" opacity=".9" transform="scale(.4)"/></g>`);
-      holdMeter(st, o, { zone: [.45, .7], speed: .4, y: 570, label: '按住搧火，到綠色放手', onTick: (v) => st.$('#flm')?.setAttribute('transform', `scale(${.4 + v * 1.4})`), onMiss: (v) => say2(st, v < .45 ? '火太小，紙還沒燒完。' : '火太大，紙灰亂飛！', 'god') }, () => { book(o, 'jiama', String(n)); st.burst('spark', 180, 470, 18, { color: '#FF8A2A' }); next(`${n} 匹馬都吃飽喝足，燒成煙騰雲上天，灶君騎著馬走了。`); });
+      holdMeter(st, o, { zone: [.45, .7], speed: .4, y: 570, label: '按住搧火，到綠色放手', onTick: (v) => st.$('#flm')?.setAttribute('transform', `scale(${.4 + v * 1.4})`), onMiss: (v, _L, z) => say2(st, z.early ? '火太小，紙還沒燒完。' : '火太大，紙灰亂飛！', 'god') }, () => { book(o, 'jiama', String(n)); st.burst('spark', 180, 470, 18, { color: '#FF8A2A' }); next(`${n} 匹馬都吃飽喝足，燒成煙騰雲上天，灶君騎著馬走了。`); });
     });
   },
   B(st, o, next) { say2(st, '紙馬要<b>馬頭朝上</b>擺好再燒。', 'god'); const hs = (c) => art('ss-jiama', 70, 100, `<rect x="-30" y="-44" width="60" height="88" fill="${c}"/>`); snap(st, o, { items: [[70, '#E8B84A'], [180, '#E07A5A'], [290, '#8AB86A']].map(([x, c], i) => ({ svg: hs(c), from: [x, 540], to: [x, 380], r: 36 })), label: '把紙馬拖到虛線框，馬頭朝上' }, () => next('三匹紙馬頭朝上，排得整整齊齊。')); },
@@ -209,7 +209,7 @@ export const zuoshiliu = {
         if ((dir > 0 && x >= 320) || (dir < 0 && x <= 40)) { passes++; pressed = false; dir = -dir; setText(st, 'zc', `鑽 ${passes} / 3 次`); st.burst('star', x, Y - 60, 10); st.sfx.chime?.(); if (passes >= 3) { fin = true; st.buttons([]); for (const q of ['#ting', '#me', '#hbar', '#ztip']) st.$(q)?.remove(); const hb = [600, 1000, 1600, 3000][Math.floor(Math.random() * 4)]; st.later(600, () => next(`三次都鑽過了！爸媽給你一個 ${hb} 元的大紅包，十六歲成年了。${bump ? `（撞到頭 ${bump} 次）` : ''}`)); return; } } }
       requestAnimationFrame(lp); }; requestAnimationFrame(lp);
     st.touch({ down() { pressed = true; }, up() { pressed = false; } });
-    st.buttons([{ label: '鑽（按住）', on: () => { /* 按鈕用觸控，這裡只給提示 */ st.floatText('在畫面上按住', 180, 300, STAR); } }]);
+    st.buttons([{ label: '鑽（按住）', on: () => { /* 按鈕用觸控，這裡只給提示 */ st.floatText('用手指在畫面上按住不放', 180, 210, '#FFF4D0'); } }]);
   },
   B(st, o, next) { say2(st, '成年禮要先<b>選一件衣服</b>換上。', 'god'); choose(st, o, { q: '十六歲成年禮，穿哪一件？', qy: 150, opts: [['長袍', '#C8382E'], ['襯衫', '#F4EDE0'], ['洋裝', '#F7A2B4']].map((x) => ({ k: x[0], label: x[0], svg: `<rect x="-20" y="-24" width="40" height="48" rx="8" fill="${x[1]}" stroke="#4A2A10" stroke-width="3"/>`, ok: true, say: `穿上${x[0]}，像個大人了。` })) }, () => next('換上新衣服，神采奕奕。')); },
   C(st, o, next) { say2(st, '對爸媽說一句話，他們會有不同的反應。', 'god'); choose(st, o, { q: '要跟爸媽說什麼？', qy: 150, opts: [['謝謝你們養我', '媽媽眼眶紅了：「長大了呢。」'], ['我會好好努力', '爸爸點點頭：「我們相信你。」'], ['紅包可以多給一點嗎', '爸媽大笑：「這孩子！」']].map((x) => ({ k: x[0], label: x[0].slice(0, 6), ok: true, say: x[1] })) }, () => next('爸媽聽了你的話，都笑得很開心。')); },
@@ -232,7 +232,7 @@ export const bridge = {
 export const climb = {
   id: 'climb', scene: (st) => st.set(`<g transform="translate(180 322.5)">${art('qgu-bg', 360, 645, '<rect x="-180" y="-322.5" width="360" height="645" fill="#0E0E2A"/>')}</g>`),
   B(st, o, next) { say2(st, '孤柱有三面，<b>選油比較少的一面</b>爬。', 'god'); const L = shuffle(['pole-thin', 'pole-mid', 'pole-thick']); const face = (k) => `<image href="${miniUrl(k)}" x="-34" y="-50" width="68" height="100" preserveAspectRatio="xMidYMid slice"/>`; choose(st, o, { q: '三面孤柱，牛油厚薄不一樣\n選油最少的那一面？', qy: 150, opts: L.map((k, i) => ({ k: i, label: ['左面', '正面', '右面'][i], svg: miniUrl(k) ? face(k) : '<rect x="-12" y="-30" width="24" height="60" fill="#8A5A2B"/>', ok: k === 'pole-thin', hint: '這面油比較厚，會滑下去' })) }, () => next('選了油最少的一面，爬起來穩多了。')); },
-  C(st, o, next) { say2(st, '體力快見底了，<b>按住抱緊孤柱休息</b>，到綠色放手。', 'god'); holdMeter(st, o, { zone: [.55, .85], speed: .35, svg: `<rect x="-14" y="-110" width="28" height="220" fill="#8A5A2B" stroke="#4A2A10" stroke-width="3"/>`, oy: 380, label: '按住抱緊休息，到綠色放手', onMiss: (v) => say2(st, v < .55 ? '再休息一下。' : '休息太久，被對手追上了！', 'god') }, () => next('喘過氣來，繼續往上爬。')); },
+  C(st, o, next) { say2(st, '體力快見底了，<b>按住抱緊孤柱休息</b>，到綠色放手。', 'god'); holdMeter(st, o, { zone: [.55, .85], speed: .35, svg: `<rect x="-14" y="-110" width="28" height="220" fill="#8A5A2B" stroke="#4A2A10" stroke-width="3"/>`, oy: 380, label: '按住抱緊休息，到綠色放手', onMiss: (v, _L, z) => say2(st, z.early ? '再休息一下。' : '休息太久，被對手追上了！', 'god') }, () => next('喘過氣來，繼續往上爬。')); },
 };
 
 /* ====== 中元・寫牌位：貼上牌位牆、擲筊問祖先到了沒 ====== */

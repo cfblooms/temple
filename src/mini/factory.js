@@ -1,7 +1,7 @@
 // 「普通」玩法的加碼：共用的小遊戲工廠。每個工廠回傳 (st, o, next) => void，
 // 每次玩從清單裡隨機抽一題／一組參數（不重複上一次），玩完把「結果文字」交給 next。
 // 圖一律先用 emoji／色塊當替身（kit 的 emo / blob），之後有圖放 src/assets/mini/<key>.webp 再換。
-import { rand, pick, sample, shuffle, book, bubble, lines, esc, scene, STAR, assetUrl, img } from './kit.js';
+import { rand, pick, sample, shuffle, book, bubble, lines, esc, scene, STAR, assetUrl, img, sayShort } from './kit.js';
 import { circle, holdMeter, trace, catcher, tapRush, choose, sorter, snap, tapSeq, shake, wobbleTap, guard, order } from './recipes.js';
 
 // emoji → 已經生好的圖（mini/ 或 fest/ 資料夾）。有圖就畫圖，沒有才畫 emoji。值是 key 或 (大小)=>key
@@ -38,7 +38,7 @@ export const emo = (ch, s = 34) => {
 };
 /** 殿裡背景：有那殿的背景圖就用，沒有就畫漸層＋桌面 */
 export const hallBg = (hall, tb = 470) => (st) => st.set(scene(hall, { table: tb + 20, dim: .12 }));
-const say2 = (st, t, who = 'god') => st.say?.(t, who);
+const say2 = (st, t, who = 'god') => sayShort(st, t, who);
 export const tell = say2;
 
 // 一個小提示字（左下）
@@ -86,7 +86,7 @@ export const rush = (cfg) => (st, o, next) => {
 export const hold = (c) => (st, o, next) => {
   const a = rand(.3, .65), z = c.zone || [a, a + (c.zw ?? .2)];
   if (c.say0) say2(st, c.say0, 'god');
-  holdMeter(st, o, { zone: z, speed: c.speed ?? .5, pingpong: c.pp, x: 60, y: c.y ?? 520, w: 240, svg: c.svg, ox: c.ox, oy: c.oy, label: c.label, maxTry: c.maxTry ?? 3 },
+  holdMeter(st, o, { zone: z, speed: c.speed ?? .5, pingpong: c.pp, x: 60, y: c.y ?? 520, w: 240, svg: c.svg, ox: c.ox, oy: c.oy, label: c.label, maxTry: c.maxTry ?? 4 },
     (r) => next(r.ok ? c.ok : c.fail));
 };
 
@@ -95,7 +95,7 @@ export const spin = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'
 /** 左右快滑 */
 export const shk = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); shake(st, o, { need: c.need ?? 8, x: 180, y: c.y ?? 380, svg: c.svg, label: c.label }, () => next(c.ok)); };
 /** 擺動的目標，對準點一下 */
-export const wob = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); wobbleTap(st, o, { svg: `<g transform="translate(0 ${c.y ?? 400})">${c.svg}</g>`, rounds: c.rounds ?? 2, speed: c.speed ?? 1, amp: c.amp ?? 90, label: c.label, top: c.top, bottom: c.bottom }, (r) => next(r.best > .85 ? c.ok : r.best > .5 ? (c.mid || c.ok) : c.fail)); };
+export const wob = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); wobbleTap(st, o, { svg: `<g transform="translate(0 ${c.y ?? 400})">${c.svg}</g>`, rounds: c.rounds ?? 2, speed: c.speed ?? 1, amp: c.amp ?? 90, label: c.label, top: c.top, bottom: c.bottom }, (r) => next(r.avg > .68 ? c.ok : r.avg > .4 ? (c.mid || c.ok) : c.fail)); };
 /** 沿線描 */
 export const line = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); trace(st, o, { pts: c.pts, brushSvg: c.brush || emo('🖌️', 34), tol: c.tol ?? 26, color: c.color, width: c.width }, () => next(c.ok)); };
 /** 照順序點 */

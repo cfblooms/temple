@@ -1,7 +1,7 @@
 // 無聊玩法改法：31 個玩法的入口。每個玩法 = A（固定、每次都玩）＋ B 或 C（隨機抽一個，不跟上次一樣）。
 // 殿裡的玩法：runMini('mochi', { text }, 玩完要做的事)；節慶的玩法由各節慶檔直接用節慶的舞台呼叫 playItem。
 import { makeStage } from '../fest/core.js';
-import { pickBC } from './kit.js';
+import { pickBC, countPlay } from './kit.js';
 import { pickNew } from './factory.js';
 import * as H from './halls.js';
 import * as F from './fest.js';
@@ -31,8 +31,10 @@ export function playItem(id, st, o, next, only) {
   let stash = null;
   if (saved) { stash = document.createElementNS('http://www.w3.org/2000/svg', 'g'); stash.setAttribute('display', 'none'); stash.setAttribute('pointer-events', 'none'); st.svg.appendChild(stash); saved.forEach((n) => stash.appendChild(n)); st.reset?.(0); }
   let ended = false;
-  const end = (t) => { if (ended) return; ended = true; st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
+  const end = (t) => { if (ended) return; ended = true; st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
+  // 玩過 3 次的老玩家：說明泡泡不再出現，底下的小提示 3 秒後淡掉（CSS .veteran）
+  if (!only && countPlay(id) > 3) { st.veteran = true; st.svg.classList.add('veteran'); }
   if (only) return def[only](st, o, end);
   const extra = (t1) => { const v = pickBC(id); st.later(250, () => def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　')))); };
   if (!def.A) return extra('');
