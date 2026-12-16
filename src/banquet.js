@@ -213,7 +213,7 @@ export function initBanquet(api) {
   /* ----- 開席：香客一位一位入座 ----- */
   async function openFeast() {
     if (phase === 'done') { showMenu(); return; }
-    if (phase !== 'idle') { say(phase === 'serve' ? '菜在右下角出菜口，按住端上桌。' : '照總舖師說的下一步。'); return; }
+    if (phase !== 'idle') { say(phase === 'serve' ? '菜在右下角出菜口，按住端上桌。' : '香客正在入座，稍等一下。'); return; }
     const r = ++run; phase = 'seating';
     menu = todayMenu(); idx = 0; paintTable([]);
     paintGuests(false);
@@ -344,7 +344,8 @@ export function initBanquet(api) {
         return;
       }
       phase = 'idle'; paintGuests(false); paintTable([]);
-      say(`廟口紅棚下的<b>流水席</b>開桌了！${bz.pack === yesterdayKey() ? '昨天打包的菜尾，總舖師煮成<b>菜尾湯</b>了。' : ''}按「<b>開席</b>」請香客入座。`);
+      say(`廟口紅棚下的<b>流水席</b>開桌了！${bz.pack === yesterdayKey() ? '昨天打包的菜尾，總舖師煮成<b>菜尾湯</b>了。' : ''}香客們自己入座，第一道菜馬上來。`);
+      { const r0 = run; setTimeout(() => { if (phase === 'idle' && r0 === run) openFeast(); }, 700); }
     },
     leave() { run++; },
   };
