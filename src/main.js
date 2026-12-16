@@ -8,8 +8,10 @@ import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
 import { FORTUNES, CATEGORIES, DAILY, cn } from './fortunes.js';
+import { QIAN_LISTS } from './qian-more.js';
+import { HIDDEN_NO, lineFor, TITLE } from './rewards.js';
 import { createQianBook } from './qianbook.js';
-import { QIAN_LISTS } from './qian-more.js'; // 籤詩加量（各殿 24 首、心安籤 36 首）
+import { createDecor } from './decor.js'; // 籤詩加量（各殿 24 首、心安籤 36 首）
 import { initDaily } from './daily.js'; // 每日輕任務、奇遇、香火
 import { initNpc } from './npc.js'; // 殿裡的其他香客
 import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js';
@@ -375,7 +377,9 @@ function compactBars() {
 compactBars();
 
 const SUB = {}; // 專科殿堂模組（財神、月老、土地公、文昌、濟公），初始化後填入
-const qbook = createQianBook({ state, save, QIAN_LISTS, HALLS, SUB, openSheet, esc, cn });
+const hiddenOpen = (h) => !!HIDDEN_NO[h] && (daily?.xh(h).lv || 0) >= 3; // 隱藏籤：該殿香火第 3 級才抽得到
+const qbook = createQianBook({ state, save, QIAN_LISTS, HALLS, SUB, openSheet, esc, cn, HIDDEN_NO, hiddenOpen, goldOf: (h) => (daily?.xh(h).lv || 0) >= 4, onFull: (h) => setTimeout(() => daily?.showToast(`<b>${HALLS[h].god}的籤集滿了</b><br>擺飾：${decor.gift('籤詩冊')}`), 1500) });
+const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base });
 const drawnToday = () => (hall === 'main' ? !!state.fortune : SUB[hall].hasQianToday());
 function markNext() {
   const d = drawnToday();
@@ -843,13 +847,30 @@ async function freeJiao() {
     else if (session.shengRun === 3) daily.qiyu('triple', () => burst('spark', 182, 590, 24));
   }
 }
+const HALLS_IDS_REWARD = () => Object.keys(HALLS);
+// 香火等級獎勵（見 rewards.js）：升到哪一級就補發到哪一級，不會漏發
+function giveLevels(h, lv) {
+  const got = (state.lvGot ||= {}), out = [], god = HALLS[h].god;
+  for (let l = 1; l <= lv; l++) {
+    const k = `${h}:${l}`; if (got[k]) continue; got[k] = 1;
+    if (l === 1) out.push(`稱號「${TITLE(god, 1)}」`);
+    else if (l === 2) out.push(`擺飾：${decor.gift(`${god}香火`)}`);
+    else if (l === 3) out.push('隱藏籤解鎖');
+    else if (l === 4) out.push('籤詩卡金邊');
+    else if (l === 5) out.push(`${god}專屬的一句話`);
+    else if (l === 6) { wallet.earn(200, `${god}香火 Lv6`); out.push('福氣幣 +200'); }
+    else if (l === 7) { wallet.earn(300, `${god}香火 Lv7`); out.push('福氣幣 +300'); }
+    else if (l === 8) out.push('全廟紀念章');
+  }
+  save(); return out;
+}
 // 上完香：委託、香火、奇遇
 function afterIncense(gain) {
   if (!daily) return;
   daily.hit('incense', hall);
   const x = daily.incense(hall);
   paintGods();
-  if (x?.up) setTimeout(() => daily.showToast(`<b>${HALLS[hall].god}的香火升到 Lv.${x.lv}</b>　已經來上香 ${x.days} 天${x.lv < 8 ? `，再 ${x.next - x.days} 天升下一級` : ''}`), 400);
+  if (x?.up) { const rw = giveLevels(hall, x.lv); setTimeout(() => daily.showToast(`<b>${HALLS[hall].god}的香火升到 Lv.${x.lv}</b>　已經來上香 ${x.days} 天${x.lv < 8 ? `，再 ${x.next - x.days} 天升下一級` : ''}${rw.length ? `<br>獎勵：${rw.join('、')}` : ''}`), 400); }
   const hr = new Date().getHours(), by = HALLS[hall].burnerDy;
   if (gain && daily.chance(0.04)) daily.qiyu('hongbao', () => { wallet.earn(66, '天降紅包', 182, 200); burst('spark', 182, 160, 20); });
   else if (gain && daily.isMoonDay() && state.qiyuMoon !== dayKey()) { state.qiyuMoon = dayKey(); save(); daily.qiyu('moonday'); }
@@ -1830,7 +1851,8 @@ function switchHall(h) {
   for (const id of ['#halo', '#deity']) document.querySelector(id)?.setAttribute('transform', bgTransform(H));
   paintBlink();
   for (const id of ['mainOnlyA', 'mainOnlyB', 'mainOnlyC']) S(id).style.display = h === 'main' ? '' : 'none';
-  S('avatarG').setAttribute('transform', `translate(0 ${dy})`);
+  S('avatarG').setAttribute('transform', `translate(0 ${dy})`); decor.paint();
+  if (daily && lineFor(h) && daily.xh(h).lv >= 5 && state.lineDay?.[h] !== dayKey()) { (state.lineDay ||= {})[h] = dayKey(); setTimeout(() => say(`<b>${HALLS[h].god}</b>輕聲對你說：「${lineFor(h)}」`, 'god'), 1200); }
   S('burnerG').setAttribute('transform', `translate(0 ${H.burnerDy})`);
   // 蠟燭：預設在供桌兩端；背景兩旁有神像擋住的殿（正殿千里眼、順風耳）往內挪到香爐兩側
   ['L', 'R'].forEach((k, i) => {
@@ -2056,6 +2078,11 @@ buildMap();
 // 每天回來的理由：每日輕任務、奇遇、香火（daily.js）；殿裡的其他香客（npc.js）
 guide = initGuide({ wrap: $('#sceneWrap'), state, save, sfx });
 daily = initDaily({ $, state, save, sfx, wallet, halls: HALLS, stalls: STALLS, qianName: (h) => (h === 'main' ? '心安籤' : SUB[h].qianName), openSheet, dayKey, esc, burst, lunar });
+{ // 舊玩家：已經到的香火等級補發獎勵
+  const back = HALLS_IDS_REWARD().flatMap((h) => giveLevels(h, daily.xh(h).lv));
+  if (back.length) setTimeout(() => daily.showToast('<b>香火等級獎勵補發了</b><br>' + back.slice(0, 3).join('、') + (back.length > 3 ? '…' : '')), 2500);
+  decor.paint();
+}
 daily.chip.addEventListener('click', () => {
   daily.open((name) => { // 任務卡的「前往」：直接帶到那個動作
     closeSheet();
@@ -2073,7 +2100,7 @@ daily.chip.addEventListener('click', () => {
     $('#riteOn').addEventListener('click', () => { guide.reset(); closeSheet(); paintRite(); say('參拜流程提示打開了：點燭 → 上香 → 抽籤 → 擲筊確認，畫面上方會告訴你在第幾步。'); });
   }
 });
-initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall) });
+initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open() });
 // 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）
 const GREET_HIT = '[role="button"][aria-label^="向"][aria-label$="問安"]';
 $('#sceneWrap').addEventListener('click', (e) => { if (e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);

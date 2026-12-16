@@ -30,6 +30,7 @@ function seedRand(str) {
 }
 
 import { qiyuBoost } from './testmode.js';
+import { TITLE, LV_TABLE } from './rewards.js';
 export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName, openSheet, dayKey, esc, burst, lunar }) {
   const wrap = $('#sceneWrap');
   // 右上角（供品籃下面）的委託小晶片
@@ -183,7 +184,8 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
       <div class="qiyu-grid">${QIYU.map((e) => { const c = state.qiyu?.[e.id]; return `<div class="qiyu ${c ? 'on' : ''}"><b>${c ? e.name : '？？？'}</b><small>${c ? `遇過 ${c} 次` : esc(e.hint)}</small></div>`; }).join('')}</div>
       <h3 class="quest-h">各殿香火</h3>
       <p class="hint">每天在一座殿上香，那座殿的香火就 +1 天。神明列頭像的金色外圈滿了就升一級。</p>
-      <div class="xh-grid">${hallIds.map((h) => { const x = xh(h); return `<div class="xh"><img src="${H(h).face}" alt=""><b>${H(h).god}</b><small>${x.lv ? `Lv.${x.lv}` : '還沒拜過'}・${x.days} 天</small></div>`; }).join('')}</div>`);
+      <div class="xh-grid">${hallIds.map((h) => { const x = xh(h); return `<div class="xh"><img src="${H(h).face}" alt=""><b>${H(h).god}</b><small>${x.lv ? `Lv.${x.lv}` : '還沒拜過'}・${x.days} 天</small>${x.lv ? `<small>${TITLE(H(h).god, x.lv)}</small>` : ''}</div>`; }).join('')}</div>
+      <h3 class="quest-h">升級獎勵</h3><ol class="xh-tbl">${LV_TABLE.map(([l, d, t]) => `<li><b>Lv.${l}</b>・${d} 天　${esc(t)}</li>`).join('')}</ol>`);
     body.addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]'); if (b) { goAct(b.dataset.act); return; }
       if (e.target.closest('#qClaim')) { claim(); open(goAct); return; }

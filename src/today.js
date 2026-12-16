@@ -1,7 +1,7 @@
 // 「今日」：把原本兩顆浮在場景上的膠囊（節慶倒數、今日小任務）合成一顆。
 // 點開是一張小面板，再從面板進到原本的節慶印章冊、每日輕任務。
 // 原本的兩顆按鈕還留在畫面裡（CSS 藏起來），這裡只是讀它們的文字、幫忙點它們，所以兩邊的邏輯都不用改。
-export function initToday({ $, wrap, openSheet, closeSheet, sfx, qianBook }) {
+export function initToday({ $, wrap, openSheet, closeSheet, sfx, qianBook, decorShop }) {
   const fest = $('#festBtn'), quest = $('#questBtn');
   const chip = document.createElement('button');
   chip.type = 'button'; chip.className = 'today-chip'; chip.id = 'todayBtn';
@@ -43,8 +43,13 @@ export function initToday({ $, wrap, openSheet, closeSheet, sfx, qianBook }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M9 3v18" stroke="#C2372B" stroke-width="1.6"/><path d="M12 8h4M12 12h4" stroke="#8A5A32" stroke-width="1.4"/></svg>
           <span><b>籤詩冊</b><small>收集各殿的籤，抽過的會亮起來</small></span><i aria-hidden="true">›</i>
         </button>
+        <button type="button" class="today-row" data-go="decor">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3 3 3 7 0 9-3-2-3-6 0-9z" fill="#E0443E"/><rect x="5" y="12" width="14" height="9" rx="2" fill="#FFB43A" stroke="#8A5A32" stroke-width="1.2"/></svg>
+          <span><b>廟宇擺飾</b><small>桌巾、燈籠、盆栽、虎爺服裝</small></span><i aria-hidden="true">›</i>
+        </button>
       </div>`);
     body.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.go === 'decor') { closeSheet(); setTimeout(() => decorShop?.(), 60); return; }
       if (b.dataset.go === 'qbook') { closeSheet(); setTimeout(() => qianBook?.(), 60); return; }
       const go = b.dataset.go === 'quest' ? quest : fest;
       closeSheet(); setTimeout(() => go?.click(), 60);

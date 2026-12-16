@@ -51,3 +51,6 @@
 .qb-detail { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #FFF8EC; border: 1.5px solid var(--line, #E5D2B8); font-size: 14px; line-height: 1.6; }
 .qb-detail p { margin: 4px 0; } .qb-detail small { color: #8A5A32; font-size: 12px; }
 .qb-grid.many { grid-template-columns: repeat(6, 1fr); gap: 5px; } .qb-grid.many .qb-card b { font-size: 14px; } .qb-grid.many .qb-card i { font-size: 10px; display: none; }
+.xh-tbl { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 13px; line-height: 1.7; color: #5A3A28; }
+.qb-card.gold img { filter: drop-shadow(0 0 3px #E6B13A) drop-shadow(0 0 1px #C98A1E); }
+.qb-card.hid b::after { content: '隱'; margin-left: 3px; font-size: 10px; color: #B3261E; }
