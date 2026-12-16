@@ -260,17 +260,26 @@ const EXC = ['今天赤狗日不出門', '我在幫虎爺蓋被', '改天再約�
 function invites(st, o, c) {
   const N = 5, qs = shuffle(INVITES).slice(0, N); let i = 0, ok = 0, slip = 0, locked = false;
   st.set(`${bg('chunjie-night', '#3A3456', '#262040', .1)}${miniUrl('phone') ? `<image href="${miniUrl('phone')}" x="76" y="160" width="208" height="400" preserveAspectRatio="xMidYMid meet"/>` : '<rect x="70" y="170" width="220" height="340" rx="28" fill="#1E1E28" stroke="#555" stroke-width="4"/><rect x="82" y="196" width="196" height="290" rx="12" fill="#2C2C3C"/>'}${pill('ip', 180, 134, 230, '推掉 0 / 5')}<g id="mg"></g>`);
-  st.say('赤狗日<b>不出門、避免口角</b>，偏偏手機一直跳邀約！選個好藉口婉拒，<b>別手滑按到「好啊」</b>。', 'temple');
+  st.say('赤狗日<b>不出門、避免口角</b>，偏偏手機一直跳邀約！每則邀約只有 5 秒：<b>把訊息往左滑婉拒</b>，往右滑就是答應了。', 'temple');
   const show = () => {
     if (i >= N) { st.buttons([]); st.sfx.chime(); st.floatText(`推掉 ${ok} 個邀約`, 180, 260, '#FFE08A'); return st.later(1400, c.go); }
     locked = false; const q = qs[i];
-    st.$('#mg').innerHTML = `<g transform="translate(180 330)"><rect x="-78" y="-50" width="156" height="100" rx="14" fill="#FFF" stroke="#D8D8D8" stroke-width="2"/><text y="-22" text-anchor="middle" class="fest-small" style="font-size:15px;font-weight:900" fill="#222">${q[0]}</text><text y="10" text-anchor="middle" class="fest-small" style="font-size:14px" fill="#333">${q[1]}</text><text y="36" text-anchor="middle" class="fest-small" style="font-size:12px" fill="#C8302A">未讀 · 剛剛</text></g>`;
-    const opts = shuffle([...shuffle(EXC).slice(0, 2).map((t) => [t, true]), ['好啊！出門', false]]);
-    st.buttons(opts.map(([t, good]) => ({ label: t, on: () => reply(t, good) }))); st.progress(i, N);
+    st.$('#mg').innerHTML = `<rect x="102" y="392" width="156" height="8" rx="4" fill="#000" opacity=".25"/><rect id="itb" x="102" y="392" width="156" height="8" rx="4" fill="#E0442E"/><g transform="translate(180 330)"><rect x="-78" y="-50" width="156" height="100" rx="14" fill="#FFF" stroke="#D8D8D8" stroke-width="2"/><text y="-22" text-anchor="middle" class="fest-small" style="font-size:15px;font-weight:900" fill="#222">${q[0]}</text><text y="10" text-anchor="middle" class="fest-small" style="font-size:14px" fill="#333">${q[1]}</text><text y="36" text-anchor="middle" class="fest-small" style="font-size:12px" fill="#C8302A">未讀 · 剛剛</text></g>`;
+    st.buttons([{ label: '幫我婉拒', on: () => reply(pick(EXC), true) }]); st.progress(i, N);
+    // 每則邀約只有 5 秒：往左滑＝婉拒（自動回一句藉口），往右滑＝手滑答應，沒回就變成已讀不回被約出門
+    t0 = performance.now(); card = st.$('#mg > g'); if (card) card.setAttribute('transform', 'translate(180 330)');
+    c.loop(100, () => { if (locked || i >= N) return false; const k = (performance.now() - t0) / 5000; st.$('#itb')?.setAttribute('width', Math.max(0, 156 * (1 - k)).toFixed(1)); if (k >= 1) { reply('', false, true); return false; } });
   };
-  const reply = (t, good) => {
+  let t0 = 0, card = null, sx = null;
+  c.touch({
+    down(q) { if (!locked && Math.abs(q.x - 180) < 120 && q.y > 240 && q.y < 460) sx = q; },
+    move(q) { if (sx && card && !locked) card.setAttribute('transform', `translate(${180 + clamp(q.x - sx.x, -160, 160)} 330) rotate(${clamp(q.x - sx.x, -160, 160) / 12})`); },
+    up(q) { if (!sx) return; const dx = q.x - sx.x; sx = null; if (locked) return; if (dx < -60) reply(pick(EXC), true); else if (dx > 60) reply('好啊！出門', false); else card?.setAttribute('transform', 'translate(180 330)'); },
+  });
+  const reply = (t, good, timeout) => {
     if (locked) return; locked = true;
-    if (good) { ok++; st.sfx.pop(); st.floatText('已讀 ✓', 180, 360, '#9CE89C'); } else { slip++; st.sfx.knock(); st.floatText('手滑！被約出門了…', 180, 360, '#FFB0A0'); }
+    if (card && !timeout) st.tween(260, (k) => card.setAttribute('transform', `translate(${180 + (good ? -300 : 300) * k} 330) rotate(${(good ? -20 : 20) * k})`));
+    if (good) { ok++; st.sfx.pop(); st.floatText(`回：「${t}」✓`, 180, 250, '#9CE89C'); } else { slip++; st.sfx.knock(); st.floatText(timeout ? '已讀不回…被約出門了' : '手滑！被約出門了…', 180, 250, '#FFB0A0'); }
     setPill(st, 'ip', `推掉 ${ok} / ${N}`); i++; st.later(900, show);
   };
   show();
@@ -367,7 +376,7 @@ function checkpoint(st, o, c) {
   };
   // 真的動手：把印章拖到通行證上蓋下去＝入境；覺得可疑，把通行證往左滑丟掉＝攔下
   const STAMP = [296, 420]; let mode = '', px0 = 0, pdx = 0;
-  st.add(`<g id="stampG" transform="translate(${STAMP[0]} ${STAMP[1]})"><circle r="46" fill="#fff" opacity=".001"/><rect x="-9" y="-44" width="18" height="30" rx="8" fill="#6A3A18" stroke="#3A1A08" stroke-width="2.5"/><rect x="-26" y="-16" width="52" height="30" rx="6" fill="#C8382E" stroke="#6A1410" stroke-width="3"/><text y="6" text-anchor="middle" font-size="18" font-weight="900" fill="#FFF4D0">准</text></g>`);
+  st.add(`<g id="stampG" transform="translate(${STAMP[0]} ${STAMP[1]})"><circle r="46" fill="#fff" opacity=".001"/>${hasArt('cj-stamp') ? art('cj-stamp', 70, 84, '') : `<rect x="-9" y="-44" width="18" height="30" rx="8" fill="#6A3A18" stroke="#3A1A08" stroke-width="2.5"/><rect x="-26" y="-16" width="52" height="30" rx="6" fill="#C8382E" stroke="#6A1410" stroke-width="3"/><text y="6" text-anchor="middle" font-size="18" font-weight="900" fill="#FFF4D0">准</text>`}</g>`);
   st.add(T(180, 612, '把印章拖到通行證上蓋章；覺得可疑，把通行證往左滑丟掉', 12.5, '#FFF4D8', '#4A1A0A'));
   c.touch({
     down(q) { if (locked || i >= N) return; if (Math.hypot(q.x - STAMP[0], q.y - STAMP[1]) < 52) mode = 'stamp'; else if (q.y > 490 && q.y < 590) { mode = 'pass'; px0 = q.x; pdx = 0; } },

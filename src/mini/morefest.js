@@ -1,7 +1,7 @@
 // 「普通」節慶關卡的加碼：每關玩完再接一個 B／C 小玩法（隨機抽、不跟上次一樣）。
 // 原本的關卡就是固定的 A（不動），加碼讓每次玩不一樣：有選擇、有失誤、結果回應在神明的話裡。
 import { backdrop } from '../fest/games-1.js';
-import { art } from '../fest/core.js';
+import { art, hasArt } from '../fest/core.js';
 import { shells } from './recipes.js';
 import { pick, shuffle, mi, BG_FILL as FILL } from './kit.js';
 import { quiz, rush, hold, spin, shk, wob, line, seq, put, sort, grab, serve, item, emo, tell } from './factory.js';
@@ -83,11 +83,11 @@ export const yxlantern = item('yxlantern', fbg('yuanxiao', ['#14143A', '#3A2A5A'
   hold({ say0: '天燈要<b>先把空氣烤熱</b>：按住，在綠色放手，太早放手飛不起來。', pp: true, speed: .45, svg: emo('🏮', 84), ok: '天燈鼓得圓圓的，一鬆手就往上飄。', fail: '空氣沒烤夠，天燈搖搖晃晃，慢慢才升起來。', label: '按住烤熱空氣，綠色放手' }),
   quiz([{ q: '天燈的四面要寫什麼願望？\n選一個範本', ok: 'any', opts: [T('💪', '身體健康', '「身體健康」寫在第一面，天燈在夜空中亮得特別安穩。'), T('📖', '學業順利', '「學業順利」寫在第一面，天燈慢慢飛向文昌的方向。'), T('❤️', '家人平安', '「家人平安」寫在第一面，天燈像一顆暖暖的星。')] }]));
 
-export const qmask = item('qmask', fbg('qingming', ['#C8E0C0', '#9CC090'], 480),
+export const qmask = item('qmask', fbg(hasArt('bg-qingming-grave') ? 'qingming-grave' : 'qingming', ['#C8E0C0', '#9CC090'], 480),
   wob({ say0: '擲筊問祖先吃飽沒：筊杯左右晃，<b>對準中間點一下</b>。', svg: emo('🌓', 64), rounds: 2, speed: 1, ok: '聖筊！祖先吃飽了，供品慢慢少了一半。', mid: '笑筊：祖先笑著說還想再聊聊。', fail: '陰筊：祖先說再等一下，香灰輕輕掉下來。', label: '筊杯對準中間時點一下' }),
   quiz([{ q: '供桌上的餅乾少了一塊，\n你覺得是誰吃的？', ok: 'any', opts: [T('👴', '阿公', '阿公笑著說：「我吃一口就好，剩下的給孫子。」'), T('🐦', '小鳥', '一隻小鳥停在墓碑上，歪著頭看你，好像在說謝謝。'), T('🧒', '小姪子', '小姪子偷偷把餅乾藏在口袋，被你抓到，兩個人一起笑了。')] }]));
 
-export const qmroll = item('qmroll', fbg('qingming', ['#C8E0C0', '#9CC090'], 480),
+export const qmroll = item('qmroll', fbg(hasArt('bg-qingming-grave') ? 'qingming-grave' : 'qingming', ['#C8E0C0', '#9CC090'], 480),
   quiz([{ q: '阿姨說：「我不要香菜」\n潤餅要怎麼包？', ok: 1, opts: [T('🌿', '多加香菜'), T('🥬', '只放高麗菜'), T('🥜', '多放花生粉')], miss: '阿姨說不要香菜喔', say: '只放高麗菜，阿姨咬一大口：「就是這個味道！」' },
     { q: '小姪子說：「我要多花生粉」\n潤餅要怎麼包？', ok: 2, opts: [T('🌿', '香菜'), T('🥬', '高麗菜'), T('🥜', '花生粉')], miss: '小姪子要的是花生粉', say: '花生粉撒得滿滿的，小姪子笑得嘴角都是粉。' }]),
   hold({ say0: '捲潤餅要<b>慢慢捲</b>，按住在綠色放手：捲太緊會破，太鬆會散。', pp: true, speed: .5, svg: emo('🌯', 80), ok: '潤餅捲得剛剛好，一口咬下去料都沒掉。', fail: '潤餅有點散，不過吃起來一樣香。', label: '按住捲，綠色放手' }));
