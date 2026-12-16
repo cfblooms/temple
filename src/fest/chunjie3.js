@@ -122,15 +122,29 @@ function queue(st, o, c) {
   const ACC = { hat: '<path d="M-30 -22 Q0 -60 30 -22Z" fill="#2A6AC8" stroke="#123" stroke-width="2"/><rect x="-34" y="-24" width="68" height="8" rx="4" fill="#1A4A98"/>', shades: '<rect x="-30" y="-12" width="26" height="16" rx="6" fill="#111"/><rect x="4" y="-12" width="26" height="16" rx="6" fill="#111"/><path d="M-4 -6 H4" stroke="#111" stroke-width="3"/>', mask: '<path d="M-28 6 Q0 40 28 6 L24 -4 H-24Z" fill="#F4F4F4" stroke="#999" stroke-width="2"/>', bow: '<path d="M-10 -34 L-36 -46 L-36 -24Z M10 -34 L36 -46 L36 -24Z" fill="#E0443E"/><circle cx="0" cy="-34" r="7" fill="#C8302A"/>' };
   st.set(`${bg('chunjie-home')}${pill('qp', 180, 134, 250, '拜年排隊　紅包剩 5 包')}<g id="vis" transform="translate(180 330)"></g><g id="bb"></g>
     ${[0, 1, 2, 3, 4].map((k) => `<g transform="translate(${50 + k * 65} 590)">${env(.8)}</g>`).join('')}`);
-  st.say('一群小孩排隊來拜年領紅包！但有人<b>換頂帽子、戴墨鏡，又來排第二次</b>。新朋友給紅包，認出偷排的就按「他來過了」。', 'temple');
+  st.say('一群小孩排隊來拜年領紅包！但有人<b>換頂帽子、戴墨鏡，又來排第二次</b>。新朋友就<b>把紅包拖給他</b>，認出偷排的就<b>點他的臉</b>。', 'temple');
   const show = () => {
     if (i >= N) { st.buttons([]); st.sfx.chime(); st.floatText(`答對 ${right} / ${N}`, 180, 260, '#FFE08A'); st.burst('star', 180, 330, 14); return st.later(1500, c.go); }
     const v = seq[i]; locked = false;
     st.$('#vis').innerHTML = `${headImg(o, v.id, 150)}${v.rep ? `<g transform="translate(0 -8)">${ACC[v.acc]}</g>` : ''}`;
     st.$('#bb').innerHTML = bubble('bq', 180, 220, 230, 40, [pick(['恭喜發財，紅包拿來～', '新年快樂！', '阿姨新年好！'])], 14);
     st.progress(i, N);
-    st.buttons([{ label: '給紅包', primary: true, on: () => ans(false) }, { label: '他來過了！', on: () => ans(true) }]);
+    st.buttons([{ label: '幫我給紅包', on: () => ans(false) }, { label: '幫我說他來過了', on: () => ans(true) }]);
+    st.$('#envDrag')?.setAttribute('transform', `translate(${ENV0[0]} ${ENV0[1]})`);
   };
+  // 真的動手：把紅包拖到小孩身上＝給紅包；覺得他偷排第二次，直接點他的臉＝「他來過了」
+  const ENV0 = [180, 560]; let drag = false, down0 = null;
+  st.add(`<g id="envDrag" transform="translate(${ENV0[0]} ${ENV0[1]})"><circle r="40" fill="#fff" opacity=".001"/>${env(1)}</g>`);
+  st.add(T(180, 528, '拖紅包給小孩；覺得他偷排第二次，點一下他的臉', 12.5, '#FFF4D8', '#4A1A0A'));
+  c.touch({
+    down(q) { if (locked) return; if (Math.hypot(q.x - ENV0[0], q.y - ENV0[1]) < 50) drag = true; else if (Math.abs(q.x - 180) < 90 && q.y > 240 && q.y < 420) down0 = q; },
+    move(q) { if (drag) place(st.$('#envDrag'), q.x, q.y - st.lift() * .9, 1.12); },
+    up(q) {
+      if (drag) { drag = false; const y = q.y - st.lift() * .9; if (!locked && Math.abs(q.x - 180) < 100 && y > 230 && y < 430) { st.$('#envDrag').setAttribute('transform', 'translate(180 700)'); ans(false); } else place(st.$('#envDrag'), ENV0[0], ENV0[1], 1); return; }
+      if (down0 && !locked && Math.hypot(q.x - down0.x, q.y - down0.y) < 14) ans(true);
+      down0 = null;
+    },
+  });
   const ans = (said) => {
     if (locked) return; locked = true; const v = seq[i]; const ok = said === v.rep;
     if (ok) { right++; st.sfx.chime(); st.floatText(v.rep ? '抓到了！' : '紅包給你！', 180, 260, '#FFE08A'); } else { st.sfx.knock(); st.floatText(v.rep ? '他剛剛才領過！' : '冤枉人家了…', 180, 260, '#FFB0A0'); }
@@ -348,8 +362,28 @@ function checkpoint(st, o, c) {
     locked = false; const s = seq[i];
     st.$('#gd').innerHTML = `<ellipse cx="180" cy="446" rx="90" ry="14" fill="#2A0E04" opacity=".25"/><image href="${s.g[1]}" x="${180 - 80}" y="196" width="160" height="250" preserveAspectRatio="xMidYMax meet"/>${s.fake ? '<rect x="150" y="380" width="22" height="16" fill="#7A6A5A" stroke="#333" stroke-width="2" transform="rotate(-12 161 388)" opacity=".0"/>' : ''}`;
     st.$('#pass').innerHTML = `<g transform="translate(180 538)"><rect x="-120" y="-24" width="240" height="46" rx="8" fill="#FFF4D0" stroke="#C9A030" stroke-width="2"/>${T(0, -2, `通行證：${s.pass[0]}`, 17, '#8E140F', '#FFF4D0')}${T(0, 16, '出發：天庭　抵達：正月初四', 11, '#6A4A2A', '#FFF4D0')}</g>`;
-    st.buttons([{ label: '蓋章入境 ✓', primary: true, on: () => ans(false) }, { label: '可疑！攔下 ✗', on: () => ans(true) }]); st.progress(i, N);
+    st.buttons([{ label: '幫我蓋章入境 ✓', on: () => ans(false) }, { label: '幫我攔下 ✗', on: () => ans(true) }]); st.progress(i, N);
+    st.$('#stampG')?.setAttribute('transform', `translate(${STAMP[0]} ${STAMP[1]})`); st.$('#pass').setAttribute('transform', '');
   };
+  // 真的動手：把印章拖到通行證上蓋下去＝入境；覺得可疑，把通行證往左滑丟掉＝攔下
+  const STAMP = [296, 420]; let mode = '', px0 = 0, pdx = 0;
+  st.add(`<g id="stampG" transform="translate(${STAMP[0]} ${STAMP[1]})"><circle r="46" fill="#fff" opacity=".001"/><rect x="-9" y="-44" width="18" height="30" rx="8" fill="#6A3A18" stroke="#3A1A08" stroke-width="2.5"/><rect x="-26" y="-16" width="52" height="30" rx="6" fill="#C8382E" stroke="#6A1410" stroke-width="3"/><text y="6" text-anchor="middle" font-size="18" font-weight="900" fill="#FFF4D0">准</text></g>`);
+  st.add(T(180, 612, '把印章拖到通行證上蓋章；覺得可疑，把通行證往左滑丟掉', 12.5, '#FFF4D8', '#4A1A0A'));
+  c.touch({
+    down(q) { if (locked || i >= N) return; if (Math.hypot(q.x - STAMP[0], q.y - STAMP[1]) < 52) mode = 'stamp'; else if (q.y > 490 && q.y < 590) { mode = 'pass'; px0 = q.x; pdx = 0; } },
+    move(q) {
+      if (mode === 'stamp') place(st.$('#stampG'), q.x, q.y - st.lift() * .9, 1.12);
+      else if (mode === 'pass') { pdx = Math.min(0, q.x - px0); st.$('#pass').setAttribute('transform', `translate(${pdx} 0) rotate(${pdx / 14} 180 538)`); }
+    },
+    up(q) {
+      const m = mode; mode = ''; if (!m || locked) return;
+      if (m === 'stamp') {
+        const g = st.$('#stampG'), y = q.y - st.lift() * .9;
+        if (Math.abs(q.x - 180) < 130 && y > 470 && y < 590) { place(g, 180, 530, 1.2); st.sfx.knock(); st.$('#pass').insertAdjacentHTML('beforeend', `<g transform="translate(262 538) rotate(-12)"><circle r="26" fill="none" stroke="#C8382E" stroke-width="4"/><text y="8" text-anchor="middle" font-size="24" font-weight="900" fill="#C8382E">准</text></g>`); ans(false); }
+        else place(g, STAMP[0], STAMP[1], 1);
+      } else if (pdx < -70) { st.$('#pass').setAttribute('transform', 'translate(-380 0)'); ans(true); } else st.$('#pass').setAttribute('transform', '');
+    },
+  });
   const ans = (block) => {
     if (locked) return; locked = true; const s = seq[i], right = block === s.fake;
     if (right) { ok++; st.sfx.chime(); st.floatText(s.fake ? `抓到窮神！祂說：「被發現了…」` : `${s.g[0]}，歡迎回來！`, 180, 250, '#FFE08A'); } else { st.sfx.knock(); st.floatText(s.fake ? '糟了，放進一個窮神！' : '冤枉真的神明了…', 180, 250, '#FFB0A0'); }
