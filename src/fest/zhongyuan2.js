@@ -1,6 +1,7 @@
 // 普渡（七月十五）前加一關：七月禁忌快問快答（隨機出現），由可愛的好兄弟主持
 import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
 import { backdrop } from './games-1.js';
+import { sorter } from '../mini/recipes.js';
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 // [題目, 答案(true=可以/對), 解釋]
@@ -17,22 +18,19 @@ const Q = [
   ['普渡結束後，把點完的香和紙錢好好收乾淨？', true, '愛護環境也是對神明和好兄弟的尊重。'],
 ];
 export function tabooQuiz(st, o, next) {
-  const qs = shuffle(Q).slice(0, 3); let i = 0, ok = 0;
-  const ghost = () => pick(['a', 'b', 'c']);
-  const room = () => (hasArt('bg-zhongyuan') ? `<image href="${artUrl('bg-zhongyuan')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : backdrop('zhongyuan', { wall: ['#2A2A40', '#4A4A60'], table: 480, extra: '' }));
-  st.progress(0, 3);
-  const round = () => {
-    const [q, a, why] = qs[i];
-    st.set(`${room()}<g transform="translate(180 250)"><circle r="90" fill="#FFF" opacity=".12"/>${art('zy-ghost-' + ghost(), 140, 140, '<text y="20" text-anchor="middle" font-size="80">👻</text>')}</g>
-      <g transform="translate(180 120)"><rect x="-150" y="-36" width="300" height="72" rx="14" fill="#FFF8E8" stroke="#8A7A9A" stroke-width="2"/><text y="-8" text-anchor="middle" class="fest-small" fill="#3A2A4A">${[...q].slice(0, 16).join('')}</text><text y="14" text-anchor="middle" class="fest-small" fill="#3A2A4A">${[...q].slice(16).join('')}</text></g>
-      <text id="tip" x="180" y="610" text-anchor="middle" class="fest-tip">第 ${i + 1} 題 / 共 3 題</text>`);
-    st.say('七月普渡前，可愛的好兄弟來考你<b>七月禁忌</b>：這是真的習俗還是不用在意？選「可以／對」或「不可以／不對」。', 'temple');
-    st.buttons([{ label: '可以／對', on: () => pick1(true) }, { label: '不可以／不對', on: () => pick1(false) }]);
-    function pick1(x) {
-      st.buttons([]); if (x === a) { ok++; st.sfx.chime?.(); st.floatText('答對了！', 180, 200, '#FFE29A'); } else { st.sfx.pop(); st.floatText('不太對', 180, 200, '#FFB0A0'); }
-      st.say(`${x === a ? '答對了！' : '不太對喔。'}${why}`, 'temple'); st.progress(i + 1, 3);
-      st.later(2600, () => { if (++i < 3) round(); else next(); });
-    }
-  };
-  round();
+  // 好兄弟一張一張丟習俗牌過來，你把牌往右滑（可以／對）或往左滑（不可以／不對）；判斷錯的，最後好兄弟會一條一條解釋。
+  const qs = shuffle(Q).slice(0, 4);
+  const ghost = pick(['a', 'b', 'c']);
+  const room = hasArt('bg-zhongyuan') ? `<image href="${artUrl('bg-zhongyuan')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : backdrop('zhongyuan', { wall: ['#2A2A40', '#4A4A60'], table: 480, extra: '' });
+  st.set(`${room}<g transform="translate(180 210)"><circle r="90" fill="#FFF" opacity=".12"/>${art('zy-ghost-' + ghost, 130, 130, '<text y="20" text-anchor="middle" font-size="72">👻</text>')}</g>`);
+  st.say('可愛的好兄弟丟來幾張<b>七月習俗牌</b>：是真的習俗，往右滑；不用在意，往左滑。', 'temple');
+  sorter(st, o, {
+    cy: 400, left: '不用在意', right: '真的習俗',
+    cards: qs.map(([q, a2]) => ({ svg: '', label: q, dir: a2 ? 'R' : 'L', hint: '再想一想，是另一邊' })),
+  }, (r) => {
+    st.floatText(r.miss ? `判斷錯 ${r.miss} 次` : '全對！', 180, 300, r.miss ? '#FFB0A0' : '#FFE29A'); st.sfx.chime?.();
+    const why = qs.slice(0, 2).map((x) => x[2]).join('');
+    st.say(`${r.miss ? '有幾張判斷錯了，沒關係。' : '全部答對！'}${why}`, 'temple');
+    st.later(3200, next);
+  });
 }
