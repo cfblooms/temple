@@ -64,3 +64,5 @@
 .rg-item:not(.on) img { filter: grayscale(1) brightness(.55); }
 .rg-item small { color: #8A6A50; font-size: 11.5px; }
 .rg-item.sel { border-color: #C99A3A; background: #FFF8EC; }
+.qiyu-share { margin-top: 6px; padding: 4px 12px; border: 1.5px solid #C99A3A; border-radius: 99px; background: #FFF4D8; color: #8E2A1E; font: inherit; font-size: 13px; font-weight: 700; pointer-events: auto; }
+.quest-toast:has(.qiyu-share) { pointer-events: auto; }

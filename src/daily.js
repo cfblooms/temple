@@ -31,7 +31,7 @@ function seedRand(str) {
 
 import { qiyuBoost } from './testmode.js';
 import { TITLE, LV_TABLE } from './rewards.js';
-export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName, openSheet, dayKey, esc, burst, lunar }) {
+export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName, openSheet, dayKey, esc, burst, lunar, shareQiyu }) {
   const wrap = $('#sceneWrap');
   // 右上角（供品籃下面）的委託小晶片
   const chip = document.createElement('button');
@@ -45,17 +45,18 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
   const queue = [];
   let busy = false;
   const next = () => {
-    const html = queue.shift(); if (!html) { busy = false; return; }
+    const item = queue.shift(); if (!item) { busy = false; return; }
+    const html = item.html, ms = item.ms || 2400;
     busy = true;
     toast.innerHTML = html; toast.hidden = false; toast.classList.remove('in'); void toast.offsetWidth; toast.classList.add('in');
-    clearTimeout(toastT); toastT = setTimeout(() => { toast.hidden = true; setTimeout(next, 200); }, 2400);
+    clearTimeout(toastT); toastT = setTimeout(() => { toast.hidden = true; setTimeout(next, 200); }, ms);
   };
   let toastT = 0;
   // 點一下就收起來；手指一碰遊戲畫面也收起來，不擋著玩
   const dismiss = () => { if (toast.hidden) return; clearTimeout(toastT); toast.hidden = true; setTimeout(next, 200); };
-  toast.addEventListener('click', dismiss);
-  wrap.addEventListener('pointerdown', (e) => { if (e.target !== toast) dismiss(); }, true);
-  const showToast = (html) => { queue.push(html); if (!busy) next(); };
+  toast.addEventListener('click', (e) => { const sb = e.target.closest('[data-qshare]'); if (sb) { e.stopPropagation(); const q = QIYU.find((x) => x.id === sb.dataset.qshare); dismiss(); if (q) shareQiyu?.(q); return; } dismiss(); });
+  wrap.addEventListener('pointerdown', (e) => { if (e.target !== toast && !toast.contains(e.target)) dismiss(); }, true);
+  const showToast = (html, ms) => { queue.push({ html, ms }); if (!busy) next(); };
 
   const hallIds = Object.keys(halls);
   const H = (h) => halls[h];
@@ -139,7 +140,7 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
     state.qiyu[id] = (state.qiyu[id] || 0) + 1; save();
     if (first) wallet.earn(QIYU_FU, '奇遇');
     fx?.();
-    showToast(`<b>✦ 奇遇・${e.name}</b><br>${e.text}${first ? `<br>第一次遇到，收進奇遇圖鑑，福氣 +${QIYU_FU}` : ''}`);
+    showToast(`<b>✦ 奇遇・${e.name}</b><br>${e.text}${first ? `<br>第一次遇到，收進奇遇圖鑑，福氣 +${QIYU_FU}` : ''}${shareQiyu ? `<br><button type="button" class="qiyu-share" data-qshare="${e.id}">分享這個奇遇</button>` : ''}`, shareQiyu ? 5200 : 2400);
     return true;
   }
   const chance = (p) => Math.random() < (qiyuBoost ? Math.max(p, .5) : p); // 試玩模式可以調成很容易遇到

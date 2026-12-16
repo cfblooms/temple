@@ -75,5 +75,7 @@ export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBas
       paint(); draw(); body.scrollTop = top;
     });
   }
-  return { open, paint, gift, owns, grant };
+  // 分享圖用：目前擺著的桌巾、燈籠、盆栽圖片
+  const shareList = () => Object.fromEntries(['rug', 'plant', 'lantern'].map((k) => [k, d().on[k] && owns(d().on[k]) ? byId(d().on[k]).img : '']).filter(([, v]) => v));
+  return { open, paint, gift, owns, grant, shareList };
 }

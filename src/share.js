@@ -148,6 +148,18 @@ async function footer(g, { face, name, dateLine, cta }) {
 
 /* ---------------- 籤詩圖 ---------------- */
 // q: { level, title, poem[4], gist, tip }；meta: { qianName, no, noText, god, hallName, bg, face, name, dateLine, extra }
+// 殿裡的擺飾（桌巾、燈籠、盆栽）疊在殿的畫面上：d = { rug, plant, lantern } 圖片網址
+export async function drawDecor(g, d, y0 = 48, h = 600) {
+  if (!d) return;
+  const put = async (src, x, y, w, hh, flip) => {
+    if (!src) return; const im = await loadImg(src).catch(() => null); if (!im) return;
+    const r = Math.min(w / im.width, hh / im.height), dw = im.width * r, dh = im.height * r;
+    g.save(); g.translate(flip ? x + w / 2 + dw / 2 : x + w / 2 - dw / 2, y + hh - dh); if (flip) g.scale(-1, 1); g.drawImage(im, 0, 0, dw, dh); g.restore();
+  };
+  if (d.rug) { const im = await loadImg(d.rug).catch(() => null); if (im) { g.save(); g.globalAlpha = .96; g.drawImage(im, 300, y0 + h - 150, 480, 130); g.restore(); } }
+  await put(d.plant, 56, y0 + h - 250, 190, 230); await put(d.plant, W - 246, y0 + h - 250, 190, 230, true);
+  await put(d.lantern, 60, y0 + 20, 120, 170); await put(d.lantern, W - 180, y0 + 20, 120, 170, true);
+}
 export async function renderQianImage(q, meta) {
   const poem = q.poem.map((l) => l.replace(/[，。、]/g, ''));
   const noText = meta.noText || `第${cn(meta.no)}首`;
@@ -155,6 +167,7 @@ export async function renderQianImage(q, meta) {
   const [c, g] = canvas();
   paper(g);
   await hallTop(g, meta.bg, 600, { zoom: (meta.zoom || 1) * 1.14, focusX: .68, focusY: .37 }); // 神像往右讓出籤條的位置
+  await drawDecor(g, meta.decor);
   frame(g);
   pill(g, GAME, 80, 80, { size: 30 });
   pill(g, `${meta.hallName}・${meta.god}`, W - 80, 80, { size: 30, align: 'right' });
