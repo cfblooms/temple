@@ -130,7 +130,7 @@ const fengpao = {
       if (g.id === 'gloves') st.$('#fpHands').style.display = 'none';
       worn++; st.sfx.knock(); st.burst('star', 180 + g.to[0], FEET + g.to[1], 10);
       if (worn < GEAR.length) st.say(`穿好了，${g.why}。還有 ${GEAR.length - worn} 樣。`, 'temple');
-      else st.later(400, () => playItem('hujv', st, o, () => readyToLight()));
+      else st.later(400, () => { st.buttons([]); playItem('hujv', st, o, () => readyToLight()); });
     };
     GEAR.forEach((g) => {
       const el = st.$('#gear-' + g.id), target = [180 + g.to[0], FEET + g.to[1]], R = g.r || 46;
@@ -146,7 +146,8 @@ const fengpao = {
         },
       });
     });
-    st.buttons([{ label: '幫我穿', on: () => { if (phase === 'dress') GEAR.forEach((g) => st.$('#gear-' + g.id).style.display !== 'none' && wear(g)); } }]);
+    st.buttons([{ label: '幫我穿', on: () => { if (phase === 'dress') st.buttons([]);
+      if (phase === 'dress') GEAR.forEach((g) => st.$('#gear-' + g.id).style.display !== 'none' && wear(g)); } }]);
 
     /* ---------- 第二步：點炮城 ---------- */
     let tpos = [...TORCH], heat = 0, lit = false;

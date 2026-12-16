@@ -86,7 +86,7 @@ export function pour(st, o, cfg, done) {
 export function circle(st, o, cfg, done) {
   const L = layer(st); const E = (h) => L.insertAdjacentHTML('beforeend', h);
   const { cx, cy, turns = 3, rMin = 28, rMax = 190 } = cfg;
-  E(`${cfg.ring === false ? '' : `<ellipse cx="${cx}" cy="${cy}" rx="${(cfg.hint || 80)}" ry="${(cfg.hint || 80) * .55}" fill="none" stroke="${STAR}" stroke-width="2.5" stroke-dasharray="6 6" opacity=".7"/>`}<g id="cobj" transform="translate(${cx} ${cy})">${cfg.svg || ''}</g>`);
+  E(`${cfg.ring === false ? '' : `<ellipse cx="${cx}" cy="${cy}" rx="${(cfg.hint || 80)}" ry="${(cfg.hint || 80) * .55}" fill="none" stroke="${STAR}" stroke-width="2.5" stroke-dasharray="6 6" opacity=".7"/>`}<g id="cobj" transform="translate(${cx} ${cy})">${cfg.svg || ''}</g>${cfg.label ? lines(cfg.label, 180, cfg.ly ?? 560) : ''}`);
   const obj = L.querySelector('#cobj'); let last = null, acc = 0, fin = false, spin = 0;
   const off = st.touch({
     down(p) { last = Math.atan2(p.y - cy, p.x - cx); },
