@@ -15,7 +15,7 @@ export function initToday({ $, wrap, openSheet, closeSheet, sfx }) {
 
   function paint() {
     // 最要緊的一件事寫在膠囊上：印章待領 > 今天的節慶 > 小任務進度
-    const q = questTxt().replace('今日小任務 ', '').replace('今日已收下', '✓');
+    const q = questTxt().replace('今日小任務 ', '任務 ').replace('今日已收下', '✓');
     const t = questReady() ? '印章待領' : festToday() ? festTxt() : q;
     $('#todayTxt').textContent = t;
     chip.classList.toggle('ready', !!questReady());

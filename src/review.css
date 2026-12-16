@@ -1,0 +1,31 @@
+/* 1216 審查修正 */
+/* U1：同畫面第 2 次起的廟公泡泡縮成一行；殿內泡泡最多 2 行 */
+@media (max-width: 600px), (pointer: coarse) {
+  .app:not(:has(#sceneWrap.festing)) .say .say-text { -webkit-line-clamp: 2; }
+  .say.short .say-text { -webkit-line-clamp: 1 !important; }
+  .say.short { padding-top: 4px; padding-bottom: 4px; }
+}
+/* U7：虎爺小字、更多紅點 */
+.fish .fish-lb { font-size: 10px; font-weight: 700; line-height: 1; color: #8A3A12; margin-right: 1px; letter-spacing: 0; }
+.more-btn > i { min-width: 10px; width: 10px; height: 10px; padding: 0; border-radius: 50%; top: 4px; right: 8px; }
+.more-btn > i[hidden] { display: none; }
+
+/* U4：地圖——頂端空白縮掉、今天推薦一行、小徽章 */
+.map-view { display: flex; flex-direction: column; }
+.map-view .map-wrap { margin-block: 0 6px; flex: none; }
+.map-rec { flex: none; align-self: center; display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; padding: 6px 14px; border: 2px solid var(--gold-line, #C79A2E); border-radius: 99px; background: rgb(255 248 236 / .97); color: #4A2A14; font: inherit; font-size: 14px; box-shadow: 0 3px 10px rgb(60 15 10 / .22); }
+.map-rec b { background: #B3261E; color: #FFF4E0; border-radius: 6px; padding: 1px 7px; font-size: 12px; }
+.map-rec[hidden] { display: none; }
+.area .area-bd { position: absolute; top: -2.8cqw; left: calc(100% - 3.6cqw); right: auto; width: 5.6cqw; height: 5.6cqw; pointer-events: none; filter: drop-shadow(0 1px 2px rgb(60 15 10 / .45)); }
+.area.done::after { display: none; }
+/* V6：地圖標籤放大一級 */
+.area { font-size: max(2.9cqw, 12px) !important; }
+.area.main { font-size: max(3cqw, 12.5px) !important; }
+.area.donate { font-size: max(2.7cqw, 12px) !important; }
+/* V6：操作說明至少 12px，並加半透明底色 */
+.rite-h, .hall-pick small, .xh small, .shop-item small, .jx-dedic small, .ys-snack small, .test-item small, .qiyu small, .ys-hud.small, .amu, .shop-own, .quest-list .q-txt small { font-size: 12px !important; }
+@media (max-width: 439px) { .god { font-size: 11px; } .god span { font-size: 11px !important; } .fest-chip { font-size: 12px !important; } }
+.fest-tip { font-size: 14px; stroke: rgb(40 12 6 / .85); stroke-width: 4px; }
+.hint, .rite-h { text-shadow: none; }
+.mini-hint, .tip-pill { background: rgb(255 248 236 / .9); border-radius: 10px; padding: 3px 8px; }
+[data-bz="open"] { display: none; }

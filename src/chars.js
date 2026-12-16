@@ -6,6 +6,10 @@ const prays = import.meta.glob('./assets/chars/*-pray.webp', { eager: true, impo
 // 正面大頭去背版（頭＋一點點肩膀、透明背景）：辦桌坐在桌子後面用；還沒有圖的角色用圓框正面頭像
 const heads = import.meta.glob('./assets/chars/*-head.webp', { eager: true, import: 'default' });
 
+// 動作姿勢（上香 incense、擲筊 jiao、搖籤 qian）：有圖的角色動作時換上，沒有就維持跪姿
+const poseImgs = import.meta.glob('./assets/chars/*-{incense,jiao,qian}.webp', { eager: true, import: 'default' });
+const poseOf = (id) => Object.fromEntries(['incense', 'jiao', 'qian'].map((k) => [k, poseImgs[`./assets/chars/${id}-${k}.webp`]]).filter(([, v]) => v));
+
 const LIST = [
   ['dad', '爸爸'], ['mom', '媽媽'], ['agong', '阿公'], ['ama', '阿嬤'],
   ['kid', '國小生', 0.78], ['junior', '國中生', 0.86], ['senior', '高中生', 0.94], ['student', '女大生'],
@@ -25,6 +29,7 @@ export const CHARS = LIST.map(([id, name, scale = 1]) => ({
   kneel: kneels[`./assets/chars/${id}-kneel.webp`],
   pray: prays[`./assets/chars/${id}-pray.webp`],
   head: heads[`./assets/chars/${id}-head.webp`],
+  poses: poseOf(id),
 }));
 export const DEFAULT_CHAR = 'shades';
 export const charById = (id) => CHARS.find((c) => c.id === id) || CHARS.find((c) => c.id === DEFAULT_CHAR);
