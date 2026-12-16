@@ -1,7 +1,7 @@
 // 「普通」玩法的加碼：共用的小遊戲工廠。每個工廠回傳 (st, o, next) => void，
 // 每次玩從清單裡隨機抽一題／一組參數（不重複上一次），玩完把「結果文字」交給 next。
 // 圖一律先用 emoji／色塊當替身（kit 的 emo / blob），之後有圖放 src/assets/mini/<key>.webp 再換。
-import { rand, pick, sample, shuffle, book, bubble, lines, esc, scene, STAR, assetUrl, img, sayShort } from './kit.js';
+import { BRUSH_SVG, rand, pick, sample, shuffle, book, bubble, lines, esc, scene, STAR, assetUrl, img, sayShort } from './kit.js';
 import { wallet } from '../wallet.js';
 import { circle, holdMeter, trace, catcher, tapRush, choose, sorter, snap, tapSeq, shake, wobbleTap, guard, order } from './recipes.js';
 
@@ -105,7 +105,7 @@ export const shk = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god')
 /** 擺動的目標，對準點一下 */
 export const wob = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); wobbleTap(st, o, { svg: `<g transform="translate(0 ${c.y ?? 400})">${c.svg}</g>`, rounds: c.rounds ?? 2, speed: c.speed ?? 1, amp: c.amp ?? 90, label: c.label, top: c.top, bottom: c.bottom }, (r) => next(r.avg > .68 ? c.ok : r.avg > .4 ? (c.mid || c.ok) : c.fail)); };
 /** 沿線描 */
-export const line = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); trace(st, o, { pts: c.pts, brushSvg: c.brush || emo('🖌️', 34), tol: c.tol ?? 26, color: c.color, width: c.width }, () => next(c.ok)); };
+export const line = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); trace(st, o, { pts: c.pts, brushSvg: c.brush || BRUSH_SVG, tol: c.tol ?? 26, color: c.color, width: c.width }, () => next(c.ok)); };
 /** 照順序點 */
 export const seq = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god'); tapSeq(st, o, { items: c.items.map(([ic, label]) => ({ svg: emo(ic, 30), label })), label: c.label, hint: c.hint }, () => next(c.ok)); };
 /** 拖到各自的虛線框 */

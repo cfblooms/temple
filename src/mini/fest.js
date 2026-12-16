@@ -2,7 +2,7 @@
 import { backdrop } from '../fest/games-1.js';
 import { art, hasArt } from '../fest/core.js';
 import { emo } from './factory.js';
-import { BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR, sayShort } from './kit.js';
+import { BRUSH_SVG, BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR, sayShort } from './kit.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, guard, chain } from './recipes.js';
 const LAMP = `<g transform="translate(0 -12)">${mi('pw-red', 26, 52, '')}</g><g transform="translate(0 22)">${mi('oil-lamp', 46, 35, '<circle r="12" fill="#FFE29A"/>')}</g>`; // 牌位前點一盞小油燈
 
@@ -263,13 +263,13 @@ export const paiwei = {
     st.add(sl.map(([x, y], i) => empty.includes(i) ? `<rect x="${x - 20}" y="${y - 40}" width="40" height="80" rx="4" fill="none" stroke="#FFF" stroke-width="2" stroke-dasharray="5 4" opacity=".8"/>` : `<g transform="translate(${x} ${y})">${mi(pick(['pw-red', 'pw-old']), 40, 80, '<rect x="-20" y="-40" width="40" height="80" rx="4" fill="#C8382E" stroke="#6B1A10" stroke-width="2"/>')}<text y="-2" text-anchor="middle" font-size="16" font-weight="900" fill="#FFE29A" stroke="#4A1008" stroke-width="2.5" paint-order="stroke">${pick(S)}</text></g>`).join('') + `${tip('把你寫好的牌位，拖到牆上的空位')}`);
     say2(st, '牌位牆上別家的牌位每次排法不同，<b>自己找空位貼</b>。貼好還要<b>擲筊</b>問祖先有沒有來。', 'temple');
     let placed = false;
-    const g = draggable(st, { id: 'tb', x: 180, y: 560, svg: `<rect x="-24" y="-48" width="48" height="96" rx="5" fill="#FFF3D6" stroke="#8A1A10" stroke-width="3"/><text y="6" text-anchor="middle" font-size="14" font-weight="900" fill="#8A1A10">${esc([...name].slice(0, 3).join(''))}</text>`, hit: 50 }, { onDrop(it, x, y, el) { const k = empty.find((e) => D([x, y], sl[e]) < 40); if (k == null || placed) return false; placed = true; place(el, sl[k][0], sl[k][1], .85); st.sfx.pop(); st.burst('star', sl[k][0], sl[k][1], 10); st.later(500, toss); return true; } });
+    const g = draggable(st, { id: 'tb', x: 180, y: 528, svg: `<rect x="-24" y="-48" width="48" height="96" rx="5" fill="#FFF3D6" stroke="#8A1A10" stroke-width="3"/><text y="6" text-anchor="middle" font-size="14" font-weight="900" fill="#8A1A10">${esc([...name].slice(0, 3).join(''))}</text>`, hit: 50 }, { onDrop(it, x, y, el) { const k = empty.find((e) => D([x, y], sl[e]) < 40); if (k == null || placed) return false; placed = true; place(el, sl[k][0], sl[k][1], .85); st.sfx.pop(); st.burst('star', sl[k][0], sl[k][1], 10); st.later(500, toss); return true; } });
     function toss() {
       st.buttons([]); say2(st, '擲筊問：<b>祖先有來嗎</b>？按下「擲筊」。', 'temple'); let tries = 0;
       const res = () => { tries++; const r = Math.random(); const kind = r < .5 ? 's' : r < .75 ? 'x' : 'y'; st.sfx.knock?.(); const T = { s: ['聖筊！祖先來了，牌位前的香火亮了。', true], x: ['笑筊……祖先笑而不答，再問一次。', false], y: ['陰筊，祖先好像在忙，再請一次。', false] }[kind]; st.floatText(kind === 's' ? '聖筊' : kind === 'x' ? '笑筊' : '陰筊', 180, 300, kind === 's' ? STAR : '#FFD0B0'); say2(st, T[0], 'god'); if (T[1] || tries >= 3) { st.buttons([]); st.later(900, () => next(T[1] ? `牌位貼好了，三次內就擲到聖筊，祖先有來。名字已經記住，明年不用再填。` : '擲了三次沒有聖筊，祖先說：心意到了，改天再來。')); } };
       st.buttons([{ label: '擲筊', primary: true, on: res }]);
     }
   },
-  B(st, o, next) { say2(st, '名字用<b>毛筆描</b>一遍。', 'god'); trace(st, o, { pts: [[130, 260], [230, 260], [180, 260], [180, 330], [140, 400], [230, 400], [180, 330], [180, 470]], brushSvg: `<path d="M0 0 l-8 40 h16z" fill="#2A1810"/><rect x="-5" y="40" width="10" height="60" fill="#B58A5A" stroke="#6B3A18" stroke-width="2"/>`, color: '#C8382E', guide: '#FFFFFF', width: 7, tol: 26 }, () => next('名字描好了，工工整整。')); },
+  B(st, o, next) { say2(st, '名字用<b>毛筆描</b>一遍。', 'god'); trace(st, o, { pts: [[130, 260], [230, 260], [180, 260], [180, 330], [140, 400], [230, 400], [180, 330], [180, 470]], brushSvg: BRUSH_SVG, color: '#C8382E', guide: '#FFFFFF', width: 7, tol: 26 }, () => next('名字描好了，工工整整。')); },
   C(st, o, next) { say2(st, '每位祖先前<b>點一盞小燈</b>。', 'god'); tapSeq(st, o, { items: [{ label: '燈一', svg: LAMP }, { label: '燈二', svg: LAMP }, { label: '燈三', svg: LAMP }], pos: [[70, 440], [180, 440], [290, 440]], label: '依序點亮每盞燈' }, () => next('三盞小燈亮了，照亮了祖先回家的路。')); },
 };

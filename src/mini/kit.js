@@ -6,6 +6,11 @@ export { clamp, rand, pick, place };
 
 const MINI = import.meta.glob('../assets/mini/*.webp', { eager: true, import: 'default' });
 const OTHER = import.meta.glob(['../assets/{offer,yue,tudi,wen,ji,san,zs,ts,mu,gods,tg,gg,jg,fest,pl}/*.webp', '../assets/chars/*-head.webp'], { eager: true, import: 'default' });
+const JX = import.meta.glob('../assets/jx/brush.webp', { eager: true, import: 'default' });
+/** 毛筆（靜心閣那支 Q 版毛筆圖）：筆尖在原點、筆桿往右上；沒有圖才用簡單的色塊 */
+export const BRUSH_SVG = JX['../assets/jx/brush.webp']
+  ? `<image href="${JX['../assets/jx/brush.webp']}" x="-3" y="-58" width="48" height="58.5"/>`
+  : `<path d="M0 0 l-8 40 h16z" fill="#2A1810"/><rect x="-5" y="40" width="10" height="60" fill="#B58A5A" stroke="#6B3A18" stroke-width="2"/>`;
 export const miniUrl = (k) => MINI[`../assets/mini/${k}.webp`];
 // 其他資料夾的圖：assetUrl('offer/tea')
 export const assetUrl = (p) => OTHER[`../assets/${p}.webp`] || MINI[`../assets/${p}.webp`];

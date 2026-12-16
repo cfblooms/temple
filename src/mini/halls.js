@@ -1,5 +1,5 @@
 // 殿裡的 15 個玩法（A 固定、B/C 隨機）。每項：scene 畫底、A/B/C = (st, o, next)。
-import { clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, scene, sign, setText, draggable, D, STAR, miniUrl, assetUrl, sayShort } from './kit.js';
+import { BRUSH_SVG, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, scene, sign, setText, draggable, D, STAR, miniUrl, assetUrl, sayShort } from './kit.js';
 import { lunarYear, clash } from '../taisui.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, claw, guard, chain } from './recipes.js';
 
@@ -328,7 +328,7 @@ export const chunqiu = {
     });
     st.add(`<g transform="translate(0 0)"></g>`);
   },
-  B(st, o, next) { say2(st, '像抄經一樣，<b>用毛筆描一遍「守」字</b>。', 'god'); const pts = [[180, 250], [180, 290], [120, 300], [120, 340], [240, 340], [240, 300], [180, 300], [120, 380], [240, 380], [180, 380], [180, 470], [160, 460]]; trace(st, o, { pts, brushSvg: `<path d="M0 0 l-8 40 h16z" fill="#2A1810"/><rect x="-5" y="40" width="10" height="60" fill="#B58A5A" stroke="#6B3A18" stroke-width="2"/>`, color: '#FFE29A', guide: '#8A6A3A', width: 7, tol: 24 }, () => next('一個「守」字描好了，關公說：「守住承諾，就是守住自己。」')); },
+  B(st, o, next) { say2(st, '像抄經一樣，<b>用毛筆描一遍「守」字</b>。', 'god'); const pts = [[180, 250], [180, 290], [120, 300], [120, 340], [240, 340], [240, 300], [180, 300], [120, 380], [240, 380], [180, 380], [180, 470], [160, 460]]; trace(st, o, { pts, brushSvg: BRUSH_SVG, color: '#FFE29A', guide: '#8A6A3A', width: 7, tol: 24 }, () => next('一個「守」字描好了，關公說：「守住承諾，就是守住自己。」')); },
   C(st, o, next) { const c = pick(CQ); say2(st, '關公考你一題。', 'god'); choose(st, o, { q: `「${c.t}」\n${c.q}`, qy: 150, y: 500, opts: shuffle([c.a, ...c.w]).map((w) => ({ k: w, label: w, ok: w === c.a, hint: '想一想，再選一次' })) }, () => next('答對了，關公捻鬚點頭。')); },
 };
 
