@@ -45,7 +45,8 @@ const CHAT = ['這道我小時候最愛吃！', '阿嬤以前也會煮這個', '
 const GRAB = ['這道我要先夾！', '第一塊是我的！', '筷子準備好！', '讓我來讓我來～'];
 const LOSE = ['嘿嘿，我先夾到了！', '手快有，手慢無～', '不好意思我先開動囉'];
 const WIN = ['哇你手好快！', '好啦讓你先', '年輕人手腳就是快'];
-const SLOTS = [[180, 400], [118, 394], [242, 394], [146, 410], [214, 410], [180, 386], [88, 404], [272, 404]]; // 桌面在 y≈376～419（平視的扁橢圓）
+const SLOTS = [[180, 405], [106, 403], [254, 403], [142, 426], [218, 426], [54, 419], [306, 419], [180, 389]]; // 桌面是 x≈20～340、y≈376～424 的扁橢圓：兩排錯開、每道菜（縮 0.85 後寬 48）彼此分開
+const DISH_SC = 0.8;
 const TRAY = [306, 610], BAG = [52, 612], CUP = [244, 616];
 
 // 依日期固定的亂數（同一天進來看到同一桌人、同一份菜單）
@@ -195,7 +196,7 @@ export function initBanquet(api) {
     }).join('');
   }
   function paintTable(list) {
-    S('bzTable').innerHTML = list.map((d, i) => [SLOTS[i][1], `<g transform="translate(${SLOTS[i][0]} ${SLOTS[i][1]}) scale(1.05)">${dishArt(d)}</g>`]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).join(''); // 後排先畫，前排的菜擋住後排
+    S('bzTable').innerHTML = list.map((d, i) => [SLOTS[i][1], `<g transform="translate(${SLOTS[i][0]} ${SLOTS[i][1]}) scale(${DISH_SC})">${dishArt(d)}</g>`]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).join(''); // 後排先畫，前排的菜擋住後排
   }
   function guestsCheer(n = 3) {
     const picks = shuffle([...Array(SEATS.length).keys()], Math.random).slice(0, n);
