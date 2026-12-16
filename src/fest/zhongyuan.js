@@ -2,7 +2,7 @@
 // 十四：寫牌位貼上牌位牆 → 晚上到河邊放水燈（燈上寫姓氏）
 // 十五：擺普渡桌（可以擺供品店買的普渡供品）→ 把載著祖先名字的紙法船送進金爐
 // 素淨的畫面，不用紅燈籠。手勢規則：拿起來的東西浮在手指上方，做動作時鏡頭拉近。
-import { art, hasArt, sitArt, sitImg, clamp, rand, place } from './core.js';
+import { art, hasArt, sitArt, sitImg, clamp, rand, place, surnameOf } from './core.js';
 import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
@@ -70,11 +70,6 @@ function myTablets(state) {
   state.zyTablets ||= [];
   return state.zyTablets.filter((t) => t.y === thisYear());
 }
-const surnameOf = (state) => {
-  const t = myTablets(state).find((x) => /^.氏/.test(x.name));
-  return t ? t.name[0] : '';
-};
-
 const zhongyuan = {
   name: '普渡法會', game: '寫牌位・放水燈・普渡・燒法船',
   days: ['寫牌位・放水燈', '普渡・燒法船'],
@@ -153,6 +148,7 @@ function writeTablet(st, o, next) {
     }
     if (e.target.closest('#zOk')) {
       const name = nameNow(), who = $f('#zBy').value.trim() || '弟子';
+      if (kind === 0) { const sv = $f('#zSur').value.trim().slice(0, 2); if (sv && state.surname == null) state.surname = sv; }
       if (by !== who && who !== '弟子' && (!state.name || state.name === '香客')) state.name = who;
       form.remove(); stick(name, who);
     }

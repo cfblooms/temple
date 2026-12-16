@@ -1438,6 +1438,7 @@ function openAvatar() {
   let pick = charById(state.char).id;
   const body = openSheet('選我的人偶', `
     <label class="field"><span>暱稱</span><input type="text" id="avName" maxlength="12" value="${esc(state.name)}"></label>
+    <label class="field"><span>祖先姓氏（掃墓、普渡牌位用，可不填）</span><input type="text" id="avSur" maxlength="2" placeholder="例如：王" value="${esc(state.surname || '')}"></label>
     <div class="char-grid" role="radiogroup" aria-label="角色">${CHARS.map((c) => `
       <button type="button" class="char" data-id="${c.id}" role="radio" aria-checked="${c.id === pick}">
         <img src="${c.face}" alt="" loading="lazy"><span>${c.name}</span></button>`).join('')}
@@ -1475,7 +1476,7 @@ function openAvatar() {
     body.querySelectorAll('.char').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
   });
   $('#avSave').addEventListener('click', () => {
-    state.char = pick; state.name = $('#avName').value.trim() || '香客'; save(); paintAvatar(); npc?.paint(hall);
+    state.char = pick; state.name = $('#avName').value.trim() || '香客'; state.surname = $('#avSur').value.trim().slice(0, 2); save(); paintAvatar(); npc?.paint(hall);
     closeSheet(); say(`${esc(state.name)}，歡迎回到大殿。`);
   });
 }
