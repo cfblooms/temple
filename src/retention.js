@@ -131,5 +131,19 @@ export function createRetention(ctx) {
     g.textAlign = 'center'; g.fillStyle = '#8A5A32'; g.font = '26px sans-serif'; g.fillText(new Date().toLocaleDateString('zh-TW'), W / 2, 930);
     return c;
   }
-  return { godOfDay, isDayGod, challenge, hit, onIncense, milestone, previewLines, showPreview, festHeadsUp, visit, maybeA2HS, renderReport };
+  async function renderQiyu(q, faceUrl) {
+    const W = 800, H = 800, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), grd = g.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, '#2A1A4A'); grd.addColorStop(1, '#8E2A1E'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,224,150,${0.15 + (i % 5) * 0.1})`; g.beginPath(); g.arc((i * 137) % W, (i * 89) % 420, 2 + (i % 3), 0, 7); g.fill(); }
+    g.textAlign = 'center'; g.fillStyle = '#FFE08A'; g.font = '900 40px "Noto Serif TC", serif'; g.fillText('✦ 廟裡的奇遇 ✦', W / 2, 120);
+    g.fillStyle = '#FFF4E0'; g.font = '900 84px "Noto Serif TC", serif'; g.fillText(q.name, W / 2, 290);
+    g.font = '34px sans-serif'; const words = q.text; const per = 16;
+    for (let i = 0; i * per < words.length && i < 4; i++) g.fillText(words.slice(i * per, (i + 1) * per), W / 2, 400 + i * 54);
+    if (faceUrl) { try { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = faceUrl; }); g.save(); g.beginPath(); g.arc(120, 690, 48, 0, 7); g.clip(); g.drawImage(im, 72, 642, 96, 96 * im.height / im.width); g.restore(); } catch {} }
+    g.textAlign = 'left'; g.fillStyle = '#FFE9C2'; g.font = '28px sans-serif'; g.fillText(`${state.name || '香客'}・${new Date().toLocaleDateString('zh-TW')}`, 190, 680);
+    g.fillStyle = '#C99A3A'; g.font = '24px sans-serif'; g.fillText('心靈大廟', 190, 718);
+    return c;
+  }
+  return { renderQiyu, godOfDay, isDayGod, challenge, hit, onIncense, milestone, previewLines, showPreview, festHeadsUp, visit, maybeA2HS, renderReport };
 }

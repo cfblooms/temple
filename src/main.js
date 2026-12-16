@@ -1187,7 +1187,7 @@ async function shareQian(h, no) {
   const body = openSheet(`${qn}分享圖`, '<p class="hint">籤詩圖製作中……</p>');
   const cat = h === 'main' && state.fortune?.no === no ? CATEGORIES.find((c) => c.id === state.fortune.cat) : null;
   const c = await renderQianImage(q, {
-    qianName: qn, no, god: H.god, hallName: H.name, bg: festive ? H.fest : H.bg, zoom: H.zoom,
+    qianName: qn, no, god: H.god, hallName: H.name, bg: festive ? H.fest : H.bg, zoom: H.zoom, decor: decor.shareList(),
     face: me().face, name: state.name, dateLine,
     extra: cat && q[cat.id] ? `問${cat.name}：${q[cat.id]}` : '',
   });
@@ -1228,6 +1228,13 @@ function catHappy() {
   catHappy.t = setTimeout(() => { S('catEyesOpen').style.display = ''; S('catEyesClosed').style.display = 'none'; tiger.classList.remove('happy'); }, 1600);
 }
 const level = () => 1 + Math.floor(state.affection / 50);
+// 虎爺好感升級送服裝（擺飾店買得到的那四件）
+const TIGER_GIFTS = [[3, 'tiger-hat', '小帽'], [6, 'tiger-flower', '花環'], [10, 'tiger-cape', '披風'], [15, 'tiger-robe', '長袍']];
+function tigerGifts() {
+  const got = TIGER_GIFTS.filter(([lv, id]) => level() >= lv && !decor.owns(id));
+  for (const [, id] of got) decor.grant(id);
+  if (got.length) { decor.paint(); setTimeout(() => daily?.showToast(`<b>虎爺好感 Lv.${level()}</b><br>送你虎爺${got.map((g) => g[2]).join('、')}，到「廟宇擺飾」換上`), 1200); }
+}
 
 function checkin() {
   const k = dayKey();
@@ -1246,7 +1253,7 @@ function checkin() {
 
 function petTiger() {
   catHappy(); daily?.hit('tiger');
-  state.affection += 1; save();
+  state.affection += 1; save(); tigerGifts();
   const gain = checkin();
   if (gain) {
     burst('fish', 130, 430, Math.min(gain, 5));
@@ -1265,7 +1272,7 @@ function openTiger() {
       <p class="hint">下壇將軍虎爺，鎮守神桌下，招財、防小人。每天來摸摸祂，就能領開運小魚乾。</p>
       <div class="cat-panel">
         <div class="stat"><small>開運小魚乾</small><b>${state.fish}</b></div>
-        <div class="stat"><small>好感度 Lv.${lv}</small><b>${state.affection}</b><div class="meter"><i style="width:${pct}%"></i></div></div>
+        <div class="stat"><small>好感度 Lv.${lv}${TIGER_GIFTS.find(([l]) => l > lv) ? `・Lv.${TIGER_GIFTS.find(([l]) => l > lv)[0]} 送虎爺${TIGER_GIFTS.find(([l]) => l > lv)[2]}` : ''}</small><b>${state.affection}</b><div class="meter"><i style="width:${pct}%"></i></div></div>
       </div>
       <div class="field"><span>這週簽到（第 7 天送 5 條${isYa ? '，今天做牙雙倍' : ''}）</span><div class="week">${Array.from({ length: 7 }, (_, i) => `<i class="${i < days ? 'on' : ''}"></i>`).join('')}</div></div>
       <div class="row">
@@ -1279,7 +1286,7 @@ function openTiger() {
     $('#tFeed', body).addEventListener('click', () => {
       if (!state.fish) return;
       const before = level();
-      state.fish -= 1; state.affection += 10; save(); updateFish();
+      state.fish -= 1; state.affection += 10; save(); updateFish(); tigerGifts();
       daily?.hit('feed');
       catHappy(); burst('fish', 130, 435, 1);
       emit('text', 130, 400, { text: '好感 +10', color: '#FFD0A0' });
@@ -2075,7 +2082,9 @@ paintBasket();
 $('#btnFu').addEventListener('click', () => { if (offerUI) endOffer(0); shop.openShop(); });
 $('#basketBtn').addEventListener('click', () => act('offer'));
 const tg = initTiangong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, onJing: () => routeDone('tg') });
-const festMod = initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc, dayKey, updateFish, chars: { byId: charById, me: () => charById(state.char) }, goHall: (h) => (SHOW[h] || showHall)() });
+const festMod = initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc, dayKey, updateFish, chars: { byId: charById, me: () => charById(state.char) }, goHall: (h) => (SHOW[h] || showHall)(),
+  onYearDone: (yr) => setTimeout(() => daily?.showToast(`<b>${yr} 年節慶印章冊集滿了</b><br>擺飾：${decor.gift('年度印章冊')}`, 4000), 1500),
+  shareBook: async (c) => { const body = openSheet('節慶印章冊分享圖', ''); showShareImage(body, c, { alt: '節慶印章冊', filename: 'temple-festbook.png', title: `${GAME}・節慶印章冊`, text: `我在${GAME}集了今年的節慶印章。` }); } });
 SUB.cai = cai; SUB.yue = yue; SUB.tudi = tudi; SUB.wen = wen; SUB.ji = ji; SUB.san = san; SUB.gy = gy; SUB.gg = gg; SUB.zs = zs; SUB.ts = ts; SUB.mu = mu; SUB.ml = ml; SUB.tg = tg;
 buildMap();
 // 神明生日：地圖上的戲台標籤改成「今日開演」
@@ -2083,11 +2092,12 @@ buildMap();
 
 // 每天回來的理由：每日輕任務、奇遇、香火（daily.js）；殿裡的其他香客（npc.js）
 guide = initGuide({ wrap: $('#sceneWrap'), state, save, sfx });
-daily = initDaily({ $, state, save, sfx, wallet, halls: HALLS, stalls: STALLS, qianName: (h) => (h === 'main' ? '心安籤' : SUB[h].qianName), openSheet, dayKey, esc, burst, lunar });
+daily = initDaily({ $, state, save, sfx, wallet, halls: HALLS, stalls: STALLS, qianName: (h) => (h === 'main' ? '心安籤' : SUB[h].qianName), openSheet, dayKey, esc, burst, lunar,
+  shareQiyu: async (q) => { const body = openSheet('分享奇遇', '<p class="hint">奇遇圖製作中……</p>'); const c = await ret.renderQiyu(q, me().face); showShareImage(body, c, { alt: `奇遇：${q.name}`, filename: 'temple-qiyu.png', title: `${GAME}・奇遇`, text: `我在${GAME}遇到奇遇「${q.name}」：${q.text}` }); } });
 { // 舊玩家：已經到的香火等級補發獎勵
   const back = HALLS_IDS_REWARD().flatMap((h) => giveLevels(h, daily.xh(h).lv));
   if (back.length) setTimeout(() => daily.showToast('<b>香火等級獎勵補發了</b><br>' + back.slice(0, 3).join('、') + (back.length > 3 ? '…' : '')), 2500);
-  decor.paint();
+  decor.paint(); tigerGifts();
 }
 daily.chip.addEventListener('click', () => {
   daily.open((name) => { // 任務卡的「前往」：直接帶到那個動作

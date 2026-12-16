@@ -15,12 +15,13 @@ const GAMES = { ...G1, ...G2, ...G3, ...GW, ...GFP, mazu: raojing, ...G4, ...GZ 
 const CN = '一二三四五';
 const dayOf = (id, L) => { const g = GAMES[id]; if (!g?.days) return 1; return g.dayOf ? g.dayOf(L) : Math.min(g.days.length, Math.max(1, L?.day || 1)); };
 const dayLabel = (id, i) => GAMES[id].dayLabels?.[i] ?? `初${CN[i]}`;
-const STAMP_DAYS = 330; // 一年內蓋過的章算「今年已蓋」
+const STAMP_DAYS = 330;
+const MAKEUP_FU = 80; // 節慶過了、這年還沒蓋章，花福氣幣補玩一次 // 一年內蓋過的章算「今年已蓋」
 // 福氣幣：每個節慶每天第一次正式玩完就給，越費工的給越多。蜂炮（看旺度）、遶境（平安符）遊戲裡自己會給，這裡不重複給。
 const FU = { chunjie: 10, tiangong: 15, qigui: 20, yuanxiao: 15, qingming: 20, duanwu: 25, qixi: 20, zhongyuan: 20, qianggu: 25, zhongqiu: 15, chongyang: 15, dongzhi: 25, weiya: 20, songshen: 15, chuxi: 20 };
 const wallet = Object.values(import.meta.glob('../wallet.js', { eager: true }))[0]?.wallet;
 
-export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc, dayKey, updateFish, chars, goHall }) {
+export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc, dayKey, updateFish, chars, goHall, onYearDone, shareBook }) {
   const wrap = $('#sceneWrap');
   wrap.insertAdjacentHTML('beforeend', `<div id="festHost" class="fest-host" hidden></div>
     <button type="button" class="fest-chip" id="festBtn" aria-label="節慶活動與印章冊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v3" stroke="#7A3A1A" stroke-width="1.6"/><ellipse cx="12" cy="13" rx="8" ry="8.5" fill="#E0443E"/><path d="M12 4.5c-3 2-3 15 0 17M12 4.5c3 2 3 15 0 17" stroke="#FFB43A" stroke-width="1.2" fill="none"/><rect x="8" y="3.5" width="8" height="2.4" rx="1" fill="#FFC94A"/><rect x="8" y="20" width="8" height="2.4" rx="1" fill="#FFC94A"/></svg><span id="festTxt"></span></button>`);
@@ -66,11 +67,15 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
         return `<div class="stamp${s ? ' got' : ''}${isToday(f.id) ? ' now' : ''}">
           <div class="stamp-seal" aria-hidden="true">${s ? f.name : ''}</div>
           <div class="stamp-info"><b>${f.name}</b><span>${f.game}</span><small>${f.date}${n ? `・${n.days === 0 ? '今天' : `${md(n.date)}，還有 ${n.days} 天`}` : ''}</small></div>
-          ${playable(f.id) ? `<button type="button" class="chip" data-try="${f.id}">${isToday(f.id) ? '開始' : '試玩'}</button>` : '<span class="chip soon">籌備中</span>'}
+          ${playable(f.id) ? `<button type="button" class="chip" data-try="${f.id}">${isToday(f.id) ? '開始' : '試玩'}</button>${!s && !isToday(f.id) && !ts.some((x) => x.f.id === f.id) && n && n.days > 180 ? `<button type="button" class="chip" data-makeup="${f.id}">補玩 ${MAKEUP_FU} 福</button>` : ''}` : '<span class="chip soon">籌備中</span>'}
         </div>`;
       }).join('')}</div>
-      <p class="muted small">試玩不會蓋章；節日當天和前後 ${FEST_SPAN} 天玩才會蓋。</p>`);
-    body.addEventListener('click', (e) => {
+      ${got ? '<button type="button" class="btn ghost" id="bookShare">把印章冊做成分享圖</button>' : ''}
+      <p class="muted small">已經過了的節慶（還沒蓋章）可以花 ${MAKEUP_FU} 福氣幣補玩一次、補蓋章。試玩不會蓋章；節日當天和前後 ${FEST_SPAN} 天玩才會蓋。</p>`);
+    body.addEventListener('click', async (e) => {
+      if (e.target.closest('#bookShare')) { shareBook?.(await renderBook()); return; }
+      const mk = e.target.closest('[data-makeup]');
+      if (mk) { if (!wallet?.spend(MAKEUP_FU, `補玩${festById(mk.dataset.makeup).name}`)) return; makeupId = mk.dataset.makeup; closeSheet(); start(makeupId, { real: true, day: GAMES[makeupId]?.days ? 1 : undefined }); return; }
       const b = e.target.closest('[data-go],[data-try]'); if (!b) return;
       const id = b.dataset.go || b.dataset.try;
       if (GAMES[id]?.days && !isToday(id)) { pickDay(id); return; }
@@ -85,9 +90,28 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     body.addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; closeSheet(); start(id, { real: false, day: +b.dataset.d }); });
   }
 
+  // 印章冊分享圖：今年蓋到的章排成一格一格
+  async function renderBook() {
+    const fs = FESTIVALS.filter((f) => playable(f.id)), cols = 3, rows = Math.ceil(fs.length / cols), W = 800, H = 260 + rows * 190 + 120;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#FFF4E0'; g.fillRect(0, 0, W, H); g.strokeStyle = '#C99A3A'; g.lineWidth = 8; g.strokeRect(14, 14, W - 28, H - 28);
+    g.textAlign = 'center'; g.fillStyle = '#8E2A1E'; g.font = '900 54px "Noto Serif TC", serif'; g.fillText('節慶印章冊', W / 2, 110);
+    g.fillStyle = '#8A5A32'; g.font = '28px sans-serif'; g.fillText(`心靈大廟・今年蓋了 ${fs.filter((f) => stamped(f.id)).length}／${fs.length} 枚`, W / 2, 160);
+    fs.forEach((f, i) => {
+      const x = 90 + (i % cols) * 230 + 80, y = 260 + Math.floor(i / cols) * 190 + 60, on = stamped(f.id);
+      g.save(); g.translate(x, y); g.rotate(on ? ((i % 5) - 2) * 0.05 : 0);
+      g.lineWidth = 6; g.strokeStyle = on ? '#B3261E' : '#D8C8B0'; g.fillStyle = on ? 'rgba(179,38,30,.08)' : 'rgba(0,0,0,.03)';
+      g.beginPath(); g.arc(0, 0, 66, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = on ? '#B3261E' : '#B8A890'; g.font = `900 ${f.name.length > 3 ? 24 : 30}px "Noto Serif TC", serif`; g.fillText(on ? f.name : '？', 0, 10);
+      g.restore();
+      g.fillStyle = '#8A5A32'; g.font = '22px sans-serif'; g.fillText(on ? f.game : f.date, x, y + 100);
+    });
+    return c;
+  }
   let stage = null, hidden = [];
   let curOff = 0;
-  const canStamp = (id, real) => real && state.festStamps[id] !== dayKey() && ((GAMES[id]?.days && curOff === 0) || !stamped(id));
+  let makeupId = null;
+  const canStamp = (id, real) => real && state.festStamps[id] !== dayKey() && ((GAMES[id]?.days && curOff === 0) || !stamped(id) || makeupId === id);
   if (import.meta.env.DEV) window.__fest = { start: (...a) => start(...a), stage: () => stage }; // 測試用：直接開某個節慶某一天
   function start(id, { real = false, day, L: festL, off = 0 } = {}) {
     curOff = off;
@@ -118,6 +142,9 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
       state.festStamps[f.id] = dayKey(); state.fish += 6; save(); updateFish?.();
       extra = first ? `<br>節慶印章冊蓋上「${f.name}」，虎爺叼來小魚乾 ×6。` : '<br>虎爺叼來小魚乾 ×6，明天再來。';
       if (FU[f.id] && wallet) { wallet.earn(FU[f.id], f.name); extra += `福氣幣 +${FU[f.id]}。`; }
+      makeupId = null;
+      const yr = new Date().getFullYear();
+      if (FESTIVALS.filter((x) => playable(x.id)).every((x) => stamped(x.id)) && state.festYear !== yr) { state.festYear = yr; save(); extra += '<br>印章冊集滿了！年度擺飾已經送到。'; onYearDone?.(yr); }
     } else if (!real) extra = `<br>（這是試玩，節日當天和前後 ${FEST_SPAN} 天來玩才會蓋章。）`;
     say(`${text}${extra}`, 'god');
     sfx.chime(); sfx.buzz?.([20, 50, 30]);
