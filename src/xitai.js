@@ -295,7 +295,7 @@ const svgOf = () => `
   <circle id="xiHookRing" cx="${BANNER_HOOK[0]}" cy="${BANNER_HOOK[1] - 10}" r="30" fill="none" stroke="#FFE08A" stroke-width="2.4" stroke-dasharray="5 4" opacity="0"/>
   <!-- 台下觀眾 -->
   <g id="xiCrowd" opacity=".92">
-    ${art('audience') ? `<g class="xi-fan"><image href="${art('audience')}" x="0" y="560" width="360" height="74" preserveAspectRatio="xMidYMax meet"/></g>` : [[26, 618, '#3A2A4A'], [70, 630, '#4A2A2A'], [116, 622, '#2A3A4A'], [244, 624, '#3A3A2A'], [290, 632, '#4A2A3A'], [334, 620, '#2A2A4A']].map(([x, y, c], i) => `<g class="xi-fan" style="animation-delay:${i * -.23}s" transform="translate(${x} ${y})"><path d="M-20 30c0-22 8-32 20-32s20 10 20 32z" fill="${c}"/><circle cy="-12" r="14" fill="${c}"/></g>`).join('')}
+    ${art('audience') ? `<g class="xi-fan"><image href="${art('audience')}" x="0" y="520" width="360" height="112" preserveAspectRatio="xMidYMax meet"/></g>` : [[26, 618, '#3A2A4A'], [70, 630, '#4A2A2A'], [116, 622, '#2A3A4A'], [244, 624, '#3A3A2A'], [290, 632, '#4A2A3A'], [334, 620, '#2A2A4A']].map(([x, y, c], i) => `<g class="xi-fan" style="animation-delay:${i * -.23}s" transform="translate(${x} ${y})"><path d="M-20 30c0-22 8-32 20-32s20 10 20 32z" fill="${c}"/><circle cy="-12" r="14" fill="${c}"/></g>`).join('')}
   </g>
   <!-- 台下熱度：做得好觀眾越嗨，滿了就丟紅包 -->
   <g id="xiHeatG" opacity="0" pointer-events="none">
