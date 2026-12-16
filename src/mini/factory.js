@@ -33,6 +33,7 @@ const EMO_ART = {
   '☀️': 'mini/ic-sun', '🌙': 'mini/ic-moon', '🌧️': 'mini/ic-rain', '☁️': 'mini/ic-overcast', '🌫️': 'mini/ic-mist', '💨': 'mini/ic-wind',
 };
 export const emo = (ch, s = 34) => {
+  if (ch.startsWith('art:')) { const u = assetUrl(ch.slice(4)); if (u) { const z = Math.round(s * 1.5); return img(u, z, z); } return ''; }
   const k = EMO_ART[ch], key = typeof k === 'function' ? k(s) : k, u = key && assetUrl(key);
   if (u) { const z = Math.round(s * 1.25); return img(u, z, z); }
   return `<text text-anchor="middle" y="${Math.round(s * .36)}" font-size="${s}">${ch}</text>`;
