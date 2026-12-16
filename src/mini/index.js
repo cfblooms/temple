@@ -54,7 +54,7 @@ export function playItem(id, st, o, next, only) {
   // 玩過 3 次的老玩家：說明泡泡不再出現，底下的小提示 3 秒後淡掉（CSS .veteran）
   if (!only && countPlay(id) > 3) { st.veteran = true; st.svg.classList.add('veteran'); }
   if (only) return def[only](st, o, end);
-  const extra = (t1) => { const v = pickBC(id); st.later(250, () => def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　')))); };
+  const extra = (t1) => { const v = pickBC(id); st.later(250, () => { st.buttons([]); def.scene?.(st, o); /* 上一關的家具、掃把、按鈕清掉，不要疊在下一關上 */ def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　'))); }); };
   if (!def.A) return extra('');
   def.A(st, o, extra);
 }

@@ -199,7 +199,7 @@ let hall = 'main';
 const hallImg = () => { const u = festive ? HALLS[hall].fest : HALLS[hall].bg; try { localStorage.setItem('temple-boot-bg', u); } catch {} return u; }; // 下次打開時 index.html 先抓這張
 const today = new Date();
 const dateLine = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}${L ? '・' + L.text : ''}`;
-const lunarLine = () => { $('#lunar').innerHTML = L ? `${L.text.replace(/^農曆/, '<span class="lp">農曆</span>')}${fest ? `<br><b>${fest[3]}</b>` : isYa ? '<br><b>今日做牙</b>' : ''}` : ''; };
+const lunarLine = () => { $('#lunar').innerHTML = L ? `${L.text.replace(/^農曆/, '<span class="lp">農曆</span>').replace(/(月)(?!.*月)(.+)$/, '$1<span class="ld">$2</span>')}${fest ? `<br><b>${fest[3]}</b>` : isYa ? '<br><b>今日做牙</b>' : ''}` : ''; };
 lunarLine();
 
 /* ---------- 對話列 ---------- */
