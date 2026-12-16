@@ -271,3 +271,6 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const place = (el, x, y, s = 1, r = 0) => el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})${r ? ` rotate(${r.toFixed(1)})` : ''}${s !== 1 ? ` scale(${s.toFixed(3)})` : ''}`);
+
+// 玩家的姓氏（祖先牌位用）：自己設定的優先，否則沿用中元寫過的牌位
+export const surnameOf = (state) => { const t = (state?.zyTablets || []).slice().reverse().find((x) => /^.氏/.test(x.name)); return state?.surname || (t ? t.name[0] : ''); };

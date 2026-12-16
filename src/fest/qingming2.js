@@ -1,5 +1,5 @@
 // 清明前半場：上山掃墓（固定）→ 隨機一關：潤餅搶手 或 擲筊問祖先吃飽沒 → 回 games-2 回家包一捲潤餅
-import { art, hasArt, artUrl, clamp, rand, pick, place } from './core.js';
+import { art, hasArt, artUrl, clamp, rand, pick, place, surnameOf } from './core.js';
 import { tossJiao } from '../jiaotoss.js';
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -21,8 +21,12 @@ const tombOld = (txt) => `<path d="M-150-60Q-140-190 0-200Q140-190 150-60Z" fill
   <rect x="-180" y="-8" width="360" height="20" rx="4" fill="#BDB8AE" stroke="#6E6A62" stroke-width="2"/>
   <path d="M-52-4V-112Q0-140 52-112V-4Z" fill="#7E7A72" stroke="#4E4A44" stroke-width="2.5"/><path d="M-42-10V-104Q0-126 42-104V-10Z" fill="#8E8A80"/>
   ${[...txt].map((c, i) => `<text x="0" y="${-96 + i * 15}" text-anchor="middle" font-size="14" font-weight="900" fill="#FFE9A8" stroke="#5A3A10" stroke-width=".6">${c}</text>`).join('')}`;
-const tomb = (txt = '陳府歷代祖先') => (hasArt('qm-tomb')
-  ? `<image href="${artUrl('qm-tomb')}" x="-170" y="-278" width="340" height="283"/>${[...txt].map((c, i) => `<text x="0" y="${-136 + i * 12}" text-anchor="middle" font-size="13" font-weight="900" fill="#FFE9A8" stroke="#5A3A10" stroke-width=".5">${c}</text>`).join('')}`
+let SUR = ''; // 這次掃墓的祖先姓氏（玩家設定，沒設就不寫姓）
+const ancestor = () => (SUR ? `${SUR}氏歷代祖先` : '歷代祖先');
+// 碑面在圖中約 x275–445、y200–370（720x600 → 340x283），文字置中排在碑面內
+const stele = (txt) => { const n = [...txt].length, step = Math.min(13, 66 / n), y0 = -144 - ((n - 1) * step) / 2 + 4.5; return [...txt].map((c, i) => `<text x="0" y="${(y0 + i * step).toFixed(1)}" text-anchor="middle" font-size="${Math.min(13, step + 1).toFixed(1)}" font-weight="900" fill="#FFE9A8" stroke="#5A3A10" stroke-width=".5">${c}</text>`).join(''); };
+const tomb = (txt = ancestor()) => (hasArt('qm-tomb')
+  ? `<image href="${artUrl('qm-tomb')}" x="-170" y="-278" width="340" height="283"/>${stele(txt)}`
   : tombOld(txt));
 const INCOLD = '<ellipse cx="0" cy="2" rx="22" ry="6" fill="#5A4A3A"/><rect x="-4" y="-30" width="8" height="30" fill="#A0742A"/>' + [-7, 0, 7].map((x) => `<path d="M${x} -30v-24" stroke="#C83A2A" stroke-width="2.5"/><circle cx="${x}" cy="-55" r="2.5" fill="#FFB84A"/>`).join('');
 const FOODS = [['orange', -66, 26, 24], ['apple', -42, 26, 28], ['cake', -12, 30, 29], ['turtle', 24, 34, 26], ['tangyuan', 62, 36, 26]];
@@ -260,9 +264,24 @@ function ask(st, o, next) {
   st.later(200, story);
 }
 
+// 第一次掃墓先問祖先姓氏（可不填），存起來之後都沿用；也能在「選我的人偶」改
+function askSurname(st, o, go) {
+  SUR = surnameOf(o.state);
+  if (o.state.surname != null || SUR) { go(); return; }
+  st.set(hill());
+  const form = document.createElement('div'); form.className = 'fest-form';
+  form.innerHTML = '<b class="fest-form-h">墓碑上寫哪個姓？</b><label class="field"><span>祖先的姓氏（可不填）</span><input type="text" id="qSur" maxlength="2" placeholder="例如：王" autocomplete="off"></label><p class="fest-form-pv">碑上會寫：<b id="qPv">歷代祖先</b></p><button type="button" class="fest-btn primary" id="qOk">寫好了</button><button type="button" class="fest-btn" id="qSkip">先不寫姓</button>';
+  st.svg.parentNode.appendChild(form); st.onCleanup(() => form.remove());
+  const inp = form.querySelector('#qSur'), pv = form.querySelector('#qPv');
+  inp.addEventListener('input', () => { const v = inp.value.trim().slice(0, 2); pv.textContent = v ? `${v}氏歷代祖先` : '歷代祖先'; });
+  const done = (v) => { o.state.surname = v; SUR = v; o.save?.(); form.remove(); go(); };
+  form.querySelector('#qOk').addEventListener('click', () => done(inp.value.trim().slice(0, 2)));
+  form.querySelector('#qSkip').addEventListener('click', () => done(''));
+}
+
 export function qingmingBefore(st, o, finish) {
-  sweep(st, o, (t1) => {
+  askSurname(st, o, () => sweep(st, o, (t1) => {
     const which = nextPick('fest-qingming-extra', ['orders', 'ask']);
     (which === 'orders' ? orders : ask)(st, o, (t2) => finish(`${t1}${t2}`));
-  });
+  }));
 }
