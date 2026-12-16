@@ -53,7 +53,7 @@ function seedRand(str) {
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
 }
 
-export function initNpc({ svg, chars, me, halls, dayKey, sfx, hit, emit, walk = () => true }) {
+export function initNpc({ svg, chars, me, halls, dayKey, sfx, hit, emit, onTalk, walk = () => true }) {
   const avatar = svg.querySelector('#avatarG');
   const g = document.createElementNS(NS, 'g');
   g.id = 'npcG';
@@ -94,7 +94,7 @@ export function initNpc({ svg, chars, me, halls, dayKey, sfx, hit, emit, walk = 
     g.appendChild(el);
     const p = { c, x, left, top: b - ht, ht, el, t: 0, walker: walkIn, busy: walkIn };
     people.push(p);
-    const talk = () => { if (p.busy) return; bubble(p, lineFor(p)); sfx?.pop?.(); hit?.('npc', hall); };
+    const talk = () => { if (p.busy) return; bubble(p, lineFor(p)); sfx?.pop?.(); hit?.('npc', hall); onTalk?.(p.c); };
     el.addEventListener('click', (e) => { e.stopPropagation(); talk(); });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); } });
     if (walkIn) enter(p, st);

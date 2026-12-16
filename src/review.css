@@ -58,3 +58,9 @@
 /* U6：值日神明徽章、A2HS 步驟 */
 .god.daygod::after { content: '今日'; position: absolute; top: -2px; left: -2px; z-index: 2; padding: 0 4px; border-radius: 7px; background: #B3261E; color: #FFF4E0; font-size: 10px; line-height: 14px; font-weight: 700; }
 .a2-steps { margin: 6px 0 12px; padding-left: 20px; line-height: 1.8; font-size: 15px; }
+.rg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+.rg-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; border: 1.5px solid transparent; border-radius: 12px; background: none; font: inherit; color: #4A2A1E; font-size: 12px; line-height: 1.2; }
+.rg-item img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: 2px solid var(--line, #E5D2B8); background: #FFF4E0; }
+.rg-item:not(.on) img { filter: grayscale(1) brightness(.55); }
+.rg-item small { color: #8A6A50; font-size: 11.5px; }
+.rg-item.sel { border-color: #C99A3A; background: #FFF8EC; }

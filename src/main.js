@@ -12,7 +12,8 @@ import { QIAN_LISTS } from './qian-more.js';
 import { HIDDEN_NO, lineFor, TITLE } from './rewards.js';
 import { createQianBook } from './qianbook.js';
 import { createDecor } from './decor.js';
-import { createRetention } from './retention.js'; // 籤詩加量（各殿 24 首、心安籤 36 首）
+import { createRetention } from './retention.js';
+import { createRegulars } from './regulars.js'; // 籤詩加量（各殿 24 首、心安籤 36 首）
 import { initDaily } from './daily.js'; // 每日輕任務、奇遇、香火
 import { initNpc } from './npc.js'; // 殿裡的其他香客
 import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js';
@@ -381,6 +382,7 @@ const SUB = {}; // 專科殿堂模組（財神、月老、土地公、文昌、�
 const hiddenOpen = (h) => !!HIDDEN_NO[h] && (daily?.xh(h).lv || 0) >= 3; // 隱藏籤：該殿香火第 3 級才抽得到
 const qbook = createQianBook({ state, save, QIAN_LISTS, HALLS, SUB, openSheet, esc, cn, HIDDEN_NO, hiddenOpen, goldOf: (h) => (daily?.xh(h).lv || 0) >= 4, onFull: (h) => setTimeout(() => daily?.showToast(`<b>${HALLS[h].god}的籤集滿了</b><br>擺飾：${decor.gift('籤詩冊')}`), 1500) });
 const ret = createRetention({ state, save, HALLS, FESTS, lunar, dayKey, get daily() { return daily; }, get decor() { return decor; }, qbook, openSheet, closeSheet, esc });
+const regs = createRegulars({ state, save, CHARS, openSheet, esc, daily: () => daily, decor: () => decor });
 const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base });
 const drawnToday = () => (hall === 'main' ? !!state.fortune : SUB[hall].hasQianToday());
 function markNext() {
@@ -2105,14 +2107,14 @@ daily.chip.addEventListener('click', () => {
   }
 });
 ret.visit(); ret.festHeadsUp();
-initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(),
+initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
   extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼` }; },
   report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });
 // 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）
 const GREET_HIT = '[role="button"][aria-label^="向"][aria-label$="問安"]';
 $('#sceneWrap').addEventListener('click', (e) => { if (e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
 $('#sceneWrap').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
-npc = initNpc({ svg, chars: CHARS, me: () => charById(state.char), halls: HALLS, dayKey, sfx, emit, walk: () => state.fxWalk !== false, hit: () => {
+npc = initNpc({ svg, chars: CHARS, me: () => charById(state.char), halls: HALLS, dayKey, sfx, emit, onTalk: (c) => regs.talk(c), walk: () => state.fxWalk !== false, hit: () => {
   daily.hit('npc');
   state.npcTalk = (state.npcTalk || 0) + 1; save();
   if (state.npcTalk === 10) daily.qiyu('friend');
