@@ -29,3 +29,38 @@
 .hint, .rite-h { text-shadow: none; }
 .mini-hint, .tip-pill { background: rgb(255 248 236 / .9); border-radius: 10px; padding: 3px 8px; }
 [data-bz="open"] { display: none; }
+
+/* R1/R2：籤詩冊 */
+.qb-seal { position: absolute; top: 14px; right: 58px; z-index: 5; width: 54px; height: 54px; display: grid; place-items: center; border: 3px solid #B3261E; border-radius: 8px; color: #B3261E; background: rgb(255 244 224 / .85); font: 900 34px var(--font-serif, serif); transform: rotate(-12deg); pointer-events: none; animation: qbStamp .5s cubic-bezier(.2, 1.6, .4, 1) both, qbFade .5s 3.6s forwards; }
+@keyframes qbStamp { from { transform: scale(3) rotate(-12deg); opacity: 0; } to { transform: scale(1) rotate(-12deg); opacity: 1; } }
+@keyframes qbFade { to { opacity: 0; } }
+.qb-sum { margin: 2px 0 8px; font-size: 15px; } .qb-sum b { font-size: 22px; color: #B3261E; }
+.qb-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.qb-tabs::-webkit-scrollbar { display: none; }
+.qb-tabs button { flex: none; display: flex; flex-direction: column; align-items: center; padding: 4px 10px; border: 1.5px solid var(--line, #E5D2B8); border-radius: 12px; background: #FFF8EC; color: #4A2A1E; font: inherit; font-size: 13px; line-height: 1.2; }
+.qb-tabs button small { font-size: 12px; color: #8A6A50; }
+.qb-tabs button.on { background: #B3261E; border-color: #B3261E; color: #FFF4E0; } .qb-tabs button.on small { color: #FFE3B0; }
+.qb-h { margin: 6px 0; font-size: 14px; }
+.qb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.qb-card { position: relative; padding: 0; border: 0; background: none; aspect-ratio: 2 / 3; font: inherit; }
+.qb-card img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.qb-card b { position: absolute; left: 0; right: 0; top: 22%; font-size: 18px; color: #7A2216; }
+.qb-card:not(.on) b { color: #fff; opacity: .8; top: 38%; }
+.qb-card i { position: absolute; left: 4px; right: 4px; bottom: 16%; font-style: normal; font-size: 12px; font-weight: 700; color: #5A2A14; }
+.qb-card.sel img { filter: drop-shadow(0 0 6px #F2B53A); }
+.qb-detail { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #FFF8EC; border: 1.5px solid var(--line, #E5D2B8); font-size: 14px; line-height: 1.6; }
+.qb-detail p { margin: 4px 0; } .qb-detail small { color: #8A5A32; font-size: 12px; }
+.qb-grid.many { grid-template-columns: repeat(6, 1fr); gap: 5px; } .qb-grid.many .qb-card b { font-size: 14px; } .qb-grid.many .qb-card i { font-size: 10px; display: none; }
+.xh-tbl { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 13px; line-height: 1.7; color: #5A3A28; }
+.qb-card.gold img { filter: drop-shadow(0 0 3px #E6B13A) drop-shadow(0 0 1px #C98A1E); }
+.qb-card.hid b::after { content: '隱'; margin-left: 3px; font-size: 10px; color: #B3261E; }
+
+/* U6：值日神明徽章、A2HS 步驟 */
+.god.daygod::after { content: '今日'; position: absolute; top: -2px; left: -2px; z-index: 2; padding: 0 4px; border-radius: 7px; background: #B3261E; color: #FFF4E0; font-size: 10px; line-height: 14px; font-weight: 700; }
+.a2-steps { margin: 6px 0 12px; padding-left: 20px; line-height: 1.8; font-size: 15px; }
+.rg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+.rg-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; border: 1.5px solid transparent; border-radius: 12px; background: none; font: inherit; color: #4A2A1E; font-size: 12px; line-height: 1.2; }
+.rg-item img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: 2px solid var(--line, #E5D2B8); background: #FFF4E0; }
+.rg-item:not(.on) img { filter: grayscale(1) brightness(.55); }
+.rg-item small { color: #8A6A50; font-size: 11.5px; }
+.rg-item.sel { border-color: #C99A3A; background: #FFF8EC; }

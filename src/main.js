@@ -8,7 +8,12 @@ import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
 import { FORTUNES, CATEGORIES, DAILY, cn } from './fortunes.js';
-import { QIAN_LISTS } from './qian-more.js'; // 籤詩加量（各殿 24 首、心安籤 36 首）
+import { QIAN_LISTS } from './qian-more.js';
+import { HIDDEN_NO, lineFor, TITLE } from './rewards.js';
+import { createQianBook } from './qianbook.js';
+import { createDecor } from './decor.js';
+import { createRetention } from './retention.js';
+import { createRegulars } from './regulars.js'; // 籤詩加量（各殿 24 首、心安籤 36 首）
 import { initDaily } from './daily.js'; // 每日輕任務、奇遇、香火
 import { initNpc } from './npc.js'; // 殿裡的其他香客
 import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js';
@@ -374,6 +379,11 @@ function compactBars() {
 compactBars();
 
 const SUB = {}; // 專科殿堂模組（財神、月老、土地公、文昌、濟公），初始化後填入
+const hiddenOpen = (h) => !!HIDDEN_NO[h] && (daily?.xh(h).lv || 0) >= 3; // 隱藏籤：該殿香火第 3 級才抽得到
+const qbook = createQianBook({ state, save, QIAN_LISTS, HALLS, SUB, openSheet, esc, cn, HIDDEN_NO, hiddenOpen, goldOf: (h) => (daily?.xh(h).lv || 0) >= 4, onFull: (h) => setTimeout(() => daily?.showToast(`<b>${HALLS[h].god}的籤集滿了</b><br>擺飾：${decor.gift('籤詩冊')}`), 1500) });
+const ret = createRetention({ state, save, HALLS, FESTS, lunar, dayKey, get daily() { return daily; }, get decor() { return decor; }, qbook, openSheet, closeSheet, esc });
+const regs = createRegulars({ state, save, CHARS, openSheet, esc, daily: () => daily, decor: () => decor });
+const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base });
 const drawnToday = () => (hall === 'main' ? !!state.fortune : SUB[hall].hasQianToday());
 function markNext() {
   const d = drawnToday();
@@ -658,8 +668,9 @@ function plantIncense() {
   if (!state.fuHalls || state.fuHalls.date !== dayKey()) state.fuHalls = { date: dayKey(), list: [] };
   if (!state.fuHalls.list.includes(hall)) { state.fuHalls.list.push(hall); save(); wallet.earn(EARN.hall, `${HALLS[hall].god}上香`, 182, 290 + HALLS[hall].burnerDy); }
   const gain = checkin(); // 不管拜哪位神明，上完香就算今天參拜，連續天數 +1
-  afterIncense(gain);
+  afterIncense(gain); ret.onIncense(hall); ret.maybeA2HS();
   if (gain) setTimeout(() => { burst('fish', 182, 470, Math.min(gain, 5)); say(`今天的參拜完成！已連續參拜 <b>${state.streak}</b> 天，虎爺叼來開運小魚乾 ×${gain}，還有福氣幣 +${checkin.fu}。${state.streak % 7 === 0 ? '連續七天，加碼！' : ''}福氣幣可以到<b>廟口供品店</b>買供品。`, 'cat'); }, 1900);
+  if (gain) setTimeout(() => ret.showPreview(hall), 8500);
   markNext();
   setTimeout(() => { if (!session.busy) maybeMini('incense', {}, null, .35); }, 3600); // 加碼：扶香／看煙
 }
@@ -841,13 +852,30 @@ async function freeJiao() {
     else if (session.shengRun === 3) daily.qiyu('triple', () => burst('spark', 182, 590, 24));
   }
 }
+const HALLS_IDS_REWARD = () => Object.keys(HALLS);
+// 香火等級獎勵（見 rewards.js）：升到哪一級就補發到哪一級，不會漏發
+function giveLevels(h, lv) {
+  const got = (state.lvGot ||= {}), out = [], god = HALLS[h].god;
+  for (let l = 1; l <= lv; l++) {
+    const k = `${h}:${l}`; if (got[k]) continue; got[k] = 1;
+    if (l === 1) out.push(`稱號「${TITLE(god, 1)}」`);
+    else if (l === 2) out.push(`擺飾：${decor.gift(`${god}香火`)}`);
+    else if (l === 3) out.push('隱藏籤解鎖');
+    else if (l === 4) out.push('籤詩卡金邊');
+    else if (l === 5) out.push(`${god}專屬的一句話`);
+    else if (l === 6) { wallet.earn(200, `${god}香火 Lv6`); out.push('福氣幣 +200'); }
+    else if (l === 7) { wallet.earn(300, `${god}香火 Lv7`); out.push('福氣幣 +300'); }
+    else if (l === 8) out.push('全廟紀念章');
+  }
+  save(); return out;
+}
 // 上完香：委託、香火、奇遇
 function afterIncense(gain) {
   if (!daily) return;
   daily.hit('incense', hall);
   const x = daily.incense(hall);
   paintGods();
-  if (x?.up) setTimeout(() => daily.showToast(`<b>${HALLS[hall].god}的香火升到 Lv.${x.lv}</b>　已經來上香 ${x.days} 天${x.lv < 8 ? `，再 ${x.next - x.days} 天升下一級` : ''}`), 400);
+  if (x?.up) { const rw = giveLevels(hall, x.lv); setTimeout(() => daily.showToast(`<b>${HALLS[hall].god}的香火升到 Lv.${x.lv}</b>　已經來上香 ${x.days} 天${x.lv < 8 ? `，再 ${x.next - x.days} 天升下一級` : ''}${rw.length ? `<br>獎勵：${rw.join('、')}` : ''}`), 400); }
   const hr = new Date().getHours(), by = HALLS[hall].burnerDy;
   if (gain && daily.chance(0.04)) daily.qiyu('hongbao', () => { wallet.earn(66, '天降紅包', 182, 200); burst('spark', 182, 160, 20); });
   else if (gain && daily.isMoonDay() && state.qiyuMoon !== dayKey()) { state.qiyuMoon = dayKey(); save(); daily.qiyu('moonday'); }
@@ -985,7 +1013,7 @@ async function shake() {
   sfx.rattle(0.7); sfx.buzz([20, 40, 20, 40, 20]);
   await sleep(REDUCED_MOTION ? 50 : 350);
   if ($('#sheet').hidden) return;
-  draft.no = 1 + Math.floor(Math.random() * (hall === 'main' ? FORTUNES.length : SUB[hall].qianCount));
+  draft.no = qbook.pick(hall, hall === 'main' ? FORTUNES.length : SUB[hall].qianCount);
   // 籤號直排印在籤枝上
   $('#stickTxt', body).innerHTML = [...cn(draft.no)].map((c, i) => `<tspan x="${STICK_X + STICK_W / 2}" dy="${i ? 10.5 : 0}">${c}</tspan>`).join('');
   $('#outStick', body).style.display = '';
@@ -1020,7 +1048,8 @@ async function confirmStick() {
   session.busy = false;
   if (key === 'sheng') session.confirming = false;
   if (key === 'sheng') {
-    stats.rite(hall);
+    stats.rite(hall); ret.hit('draw', hall);
+    const qrec = qbook.record(hall, draft.no); // 籤詩冊
     // 廟公記得你上次求的籤（隔天回來會問後來怎麼樣）
     state.qianMemo = { date: dayKey(), god: HALLS[hall].god, no: draft.no, wish: draft.wish || '', level: QIAN_LISTS[hall]?.find((x) => x.no === draft.no)?.level || '' };
     sfx.chime();
@@ -1037,12 +1066,12 @@ async function confirmStick() {
       await sleep(1500); showStall('jq'); return;
     }
     say(`${need > 1 ? '連續三個聖筊' : '聖筊'}！神明確認就是第${cn(draft.no)}籤，去看籤詩吧。`, 'god');
-    if (hall !== 'main') { SUB[hall].setQian(draft.no); markNext(); burst('spark', 182, 590, 18); await sleep(900); SUB[hall].openQian(); return; }
+    if (hall !== 'main') { SUB[hall].setQian(draft.no); markNext(); burst('spark', 182, 590, 18); await sleep(900); SUB[hall].openQian(); if (qrec.isNew) setTimeout(qbook.seal, 400); return; }
     state.fortune = { no: draft.no, cat: draft.cat, wish: draft.wish, date: dayKey() };
     save(); markNext();
     burst('spark', 182, 590, 18);
     await sleep(900);
-    showFortune();
+    showFortune(); if (qrec.isNew) setTimeout(qbook.seal, 400);
   } else {
     session.drawFails++;
     if (session.drawFails >= 3) {
@@ -1209,6 +1238,7 @@ function checkin() {
   let gain = state.streak % 7 === 0 ? 5 : 1;
   if (isYa) gain *= 2;
   state.fish += gain; save(); updateFish();
+  ret.milestone(state.streak);
   checkin.fu = EARN.checkin + (state.streak % 7 === 0 ? EARN.week : 0);
   wallet.earn(checkin.fu, '每日上香');
   return gain;
@@ -1827,7 +1857,8 @@ function switchHall(h) {
   for (const id of ['#halo', '#deity']) document.querySelector(id)?.setAttribute('transform', bgTransform(H));
   paintBlink();
   for (const id of ['mainOnlyA', 'mainOnlyB', 'mainOnlyC']) S(id).style.display = h === 'main' ? '' : 'none';
-  S('avatarG').setAttribute('transform', `translate(0 ${dy})`);
+  S('avatarG').setAttribute('transform', `translate(0 ${dy})`); decor.paint();
+  if (daily && lineFor(h) && daily.xh(h).lv >= 5 && state.lineDay?.[h] !== dayKey()) { (state.lineDay ||= {})[h] = dayKey(); setTimeout(() => say(`<b>${HALLS[h].god}</b>輕聲對你說：「${lineFor(h)}」`, 'god'), 1200); }
   S('burnerG').setAttribute('transform', `translate(0 ${H.burnerDy})`);
   // 蠟燭：預設在供桌兩端；背景兩旁有神像擋住的殿（正殿千里眼、順風耳）往內挪到香爐兩側
   ['L', 'R'].forEach((k, i) => {
@@ -1887,7 +1918,7 @@ function paintGods() {
   // 手機：神明列平常收成左上角一顆「目前的神明 ▾」，點開才整排展開（不擋神像頭頂）；電腦上這顆按鈕不顯示
   const cur = HALLS[hall];
   bar.innerHTML = `<button type="button" class="god-cur" data-fold aria-expanded="${bar.classList.contains('open')}" aria-label="換神明（目前：${stall ? '廟埕' : cur.god}）"><img src="${thumb(hall)}" alt=""><b>${stall ? '換神明' : cur.god}</b><i aria-hidden="true"></i></button>`
-    + pick.map((id) => { const H = HALLS[id], x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
+    + pick.map((id) => { const H = HALLS[id], x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}${ret.isDayGod(id) ? ' daygod' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
     + SOON.map(([name, face], i) => `<button type="button" class="god soon" data-soon="${i}" aria-label="${name}（籌備中）"><img src="${face}" alt=""><span>${name}</span></button>`).join('')
     + (phone ? '' : `<button type="button" class="god more" data-more="1" aria-expanded="${open}" aria-label="${open ? '收起，只看今日三尊' : `全部神明（${n} 位）`}"><i aria-hidden="true">${open ? '‹' : n}</i><span>${open ? '收起' : '全部神明'}</span></button>`);
   // 廟埕攤位（辦桌、收驚、打小人）不放神明列，從地圖走過去
@@ -2053,6 +2084,11 @@ buildMap();
 // 每天回來的理由：每日輕任務、奇遇、香火（daily.js）；殿裡的其他香客（npc.js）
 guide = initGuide({ wrap: $('#sceneWrap'), state, save, sfx });
 daily = initDaily({ $, state, save, sfx, wallet, halls: HALLS, stalls: STALLS, qianName: (h) => (h === 'main' ? '心安籤' : SUB[h].qianName), openSheet, dayKey, esc, burst, lunar });
+{ // 舊玩家：已經到的香火等級補發獎勵
+  const back = HALLS_IDS_REWARD().flatMap((h) => giveLevels(h, daily.xh(h).lv));
+  if (back.length) setTimeout(() => daily.showToast('<b>香火等級獎勵補發了</b><br>' + back.slice(0, 3).join('、') + (back.length > 3 ? '…' : '')), 2500);
+  decor.paint();
+}
 daily.chip.addEventListener('click', () => {
   daily.open((name) => { // 任務卡的「前往」：直接帶到那個動作
     closeSheet();
@@ -2070,12 +2106,15 @@ daily.chip.addEventListener('click', () => {
     $('#riteOn').addEventListener('click', () => { guide.reset(); closeSheet(); paintRite(); say('參拜流程提示打開了：點燭 → 上香 → 抽籤 → 擲筊確認，畫面上方會告訴你在第幾步。'); });
   }
 });
-initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx });
+ret.visit(); ret.festHeadsUp();
+initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
+  extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼` }; },
+  report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });
 // 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）
 const GREET_HIT = '[role="button"][aria-label^="向"][aria-label$="問安"]';
 $('#sceneWrap').addEventListener('click', (e) => { if (e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
 $('#sceneWrap').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.(GREET_HIT)) daily?.hit('greet'); }, true);
-npc = initNpc({ svg, chars: CHARS, me: () => charById(state.char), halls: HALLS, dayKey, sfx, emit, walk: () => state.fxWalk !== false, hit: () => {
+npc = initNpc({ svg, chars: CHARS, me: () => charById(state.char), halls: HALLS, dayKey, sfx, emit, onTalk: (c) => regs.talk(c), walk: () => state.fxWalk !== false, hit: () => {
   daily.hit('npc');
   state.npcTalk = (state.npcTalk || 0) + 1; save();
   if (state.npcTalk === 10) daily.qiyu('friend');

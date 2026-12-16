@@ -1,7 +1,7 @@
 // 「今日」：把原本兩顆浮在場景上的膠囊（節慶倒數、今日小任務）合成一顆。
 // 點開是一張小面板，再從面板進到原本的節慶印章冊、每日輕任務。
 // 原本的兩顆按鈕還留在畫面裡（CSS 藏起來），這裡只是讀它們的文字、幫忙點它們，所以兩邊的邏輯都不用改。
-export function initToday({ $, wrap, openSheet, closeSheet, sfx }) {
+export function initToday({ $, wrap, openSheet, closeSheet, sfx, qianBook, decorShop, extras, report, regulars }) {
   const fest = $('#festBtn'), quest = $('#questBtn');
   const chip = document.createElement('button');
   chip.type = 'button'; chip.className = 'today-chip'; chip.id = 'todayBtn';
@@ -30,7 +30,9 @@ export function initToday({ $, wrap, openSheet, closeSheet, sfx }) {
     sfx?.knock?.();
     const body = openSheet('今日', `
       <p class="hint">今天有什麼，都在這裡。不用每天全做，漏掉的日子也不會清空。</p>
-      <div class="today-list">
+      <div class="today-list">${(() => { const e = extras?.(); return e ? `
+        <div class="today-row${e.challengeDone ? '' : ' hot'}" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFB43A" stroke="#8A5A32" stroke-width="1.2"/></svg><span><b>今日挑戰</b><small>${e.challenge}</small></span></div>
+        <div class="today-row" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFF4D8" stroke="#C2372B" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#C2372B">今</text></svg><span><b>值日神明</b><small>${e.god}</small></span></div>` : ''; })()}
         <button type="button" class="today-row${questReady() ? ' hot' : ''}" data-go="quest">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#C2372B" stroke-width="1.5"/></svg>
           <span><b>每日小任務</b><small>${questReady() ? '印章待領，點開收下' : questTxt()}</small></span><i aria-hidden="true">›</i>
@@ -39,8 +41,28 @@ export function initToday({ $, wrap, openSheet, closeSheet, sfx }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v3" stroke="#7A3A1A" stroke-width="1.6"/><ellipse cx="12" cy="13" rx="8" ry="8.5" fill="#E0443E"/><path d="M12 4.5c-3 2-3 15 0 17M12 4.5c3 2 3 15 0 17" stroke="#FFB43A" stroke-width="1.2" fill="none"/><rect x="8" y="3.5" width="8" height="2.4" rx="1" fill="#FFC94A"/><rect x="8" y="20" width="8" height="2.4" rx="1" fill="#FFC94A"/></svg>
           <span><b>節慶印章冊</b><small>${festToday() ? `今天：${festTxt()}` : `下一個：${festTxt()}`}</small></span><i aria-hidden="true">›</i>
         </button>
+        <button type="button" class="today-row" data-go="qbook">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M9 3v18" stroke="#C2372B" stroke-width="1.6"/><path d="M12 8h4M12 12h4" stroke="#8A5A32" stroke-width="1.4"/></svg>
+          <span><b>籤詩冊</b><small>收集各殿的籤，抽過的會亮起來</small></span><i aria-hidden="true">›</i>
+        </button>
+        <button type="button" class="today-row" data-go="report">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M8 8h8M8 12h8M8 16h4" stroke="#C2372B" stroke-width="1.5"/></svg>
+          <span><b>香火成績單</b><small>做成圖片，分享給朋友</small></span><i aria-hidden="true">›</i>
+        </button>
+        <button type="button" class="today-row" data-go="regulars">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#F2C9A0" stroke="#8A5A32" stroke-width="1.2"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7z" fill="#C2372B"/></svg>
+          <span><b>香客圖鑑</b><small>認識殿裡的每一位香客</small></span><i aria-hidden="true">›</i>
+        </button>
+        <button type="button" class="today-row" data-go="decor">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3 3 3 7 0 9-3-2-3-6 0-9z" fill="#E0443E"/><rect x="5" y="12" width="14" height="9" rx="2" fill="#FFB43A" stroke="#8A5A32" stroke-width="1.2"/></svg>
+          <span><b>廟宇擺飾</b><small>桌巾、燈籠、盆栽、虎爺服裝</small></span><i aria-hidden="true">›</i>
+        </button>
       </div>`);
     body.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.go === 'report') { closeSheet(); setTimeout(() => report?.(), 60); return; }
+      if (b.dataset.go === 'regulars') { closeSheet(); setTimeout(() => regulars?.(), 60); return; }
+      if (b.dataset.go === 'decor') { closeSheet(); setTimeout(() => decorShop?.(), 60); return; }
+      if (b.dataset.go === 'qbook') { closeSheet(); setTimeout(() => qianBook?.(), 60); return; }
       const go = b.dataset.go === 'quest' ? quest : fest;
       closeSheet(); setTimeout(() => go?.click(), 60);
     }));

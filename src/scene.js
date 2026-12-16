@@ -153,6 +153,7 @@ export const SCENE_SVG = (bg) => `
     <g class="cat-body" id="catBody" filter="url(#lit)">
       <image id="catEyesOpen" href="${tigerAwake}" x="119" y="419" width="42" height="51"/>
       <image id="catEyesClosed" href="${tigerHappy}" x="119" y="419" width="42" height="51" style="display:none"/>
+      <image id="catOutfit" x="112" y="410" width="56" height="62" preserveAspectRatio="xMidYMax meet" style="display:none"/>
     </g>
   </g>
 
@@ -164,6 +165,8 @@ export const SCENE_SVG = (bg) => `
   </g>
 
   </g>
+  <!-- 廟宇擺飾（桌巾、燈籠、盆栽），decor.js 會填 -->
+  <g id="decorG" pointer-events="none"></g>
   <!-- 人偶跪在拜墊上 -->
   <g id="avatarG">
   <!-- 影子：短一點、淡一點，太長會像地上多一根黑棍子 -->
