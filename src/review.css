@@ -54,3 +54,7 @@
 .xh-tbl { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 13px; line-height: 1.7; color: #5A3A28; }
 .qb-card.gold img { filter: drop-shadow(0 0 3px #E6B13A) drop-shadow(0 0 1px #C98A1E); }
 .qb-card.hid b::after { content: '隱'; margin-left: 3px; font-size: 10px; color: #B3261E; }
+
+/* U6：值日神明徽章、A2HS 步驟 */
+.god.daygod::after { content: '今日'; position: absolute; top: -2px; left: -2px; z-index: 2; padding: 0 4px; border-radius: 7px; background: #B3261E; color: #FFF4E0; font-size: 10px; line-height: 14px; font-weight: 700; }
+.a2-steps { margin: 6px 0 12px; padding-left: 20px; line-height: 1.8; font-size: 15px; }
