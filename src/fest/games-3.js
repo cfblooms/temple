@@ -293,8 +293,8 @@ const qixi = {
       <text x="${NL[0]}" y="${NL[1] + 22}" text-anchor="middle" class="fest-tip" id="nlT">牛郎</text><text x="${ZN[0]}" y="${ZN[1] + 22}" text-anchor="middle" class="fest-tip" id="znT">織女</text>
       <g id="birds"></g>
       <text id="bcnt" x="180" y="150" text-anchor="middle" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="4" paint-order="stroke">喜鵲 0 / ${N}</text>
-      <text id="btip" x="180" y="572" text-anchor="middle" class="fest-tip">橋搭好一半了，點飛過的喜鵲補中間 3 個缺口</text>
-      <text id="btip2" x="180" y="592" text-anchor="middle" class="fest-tip">牠會飛去補一個缺口</text>
+      <text id="btip" x="180" y="572" text-anchor="middle" class="fest-tip">橋搭好一半了，點飛過的喜鵲補 3 個缺口</text>
+      <text id="btip2" x="180" y="592" text-anchor="middle" class="fest-tip"></text>
       <g id="qiao" style="display:none"></g>`);
     const nl = st.$('#niulang'), zn = st.$('#zhinu');
     SLOT_ORDER.slice(0, N - GAPS.length).forEach((idx) => { st.$('#qs' + idx).setAttribute('opacity', '0'); st.$('#bridge').insertAdjacentHTML('beforeend', `<g data-caught="1" transform="translate(${SLOTS[idx][0]} ${SLOTS[idx][1]})">${art('qx-magpie', 52, 40, magpie)}</g>`); });
@@ -318,10 +318,10 @@ const qixi = {
       st.sfx.pop(); st.burst('star', b.x, b.y, 6, { color: '#FFE0F0' });
       st.tween(500, (k, e) => place(b.el, from[0] + (s[0] - from[0]) * e, from[1] + (s[1] - from[1]) * e - Math.sin(k * Math.PI) * 30, 1 - .2 * e, 0), () => {
         st.$('#qs' + idx).setAttribute('opacity', '0'); st.$('#bcnt').textContent = `喜鵲 ${i + 1} / ${N}`;
-        if (i === 0) { st.$('#btip').textContent = '很好！繼續點，把橋上 7 個空位都補滿'; st.$('#btip2').textContent = ''; }
+        if (i === N - GAPS.length) st.$('#btip').textContent = '很好！繼續點飛過的喜鵲，補滿缺口';
         st.$('#bridge').insertAdjacentHTML('beforeend', `<ellipse cx="${s[0]}" cy="${s[1] + 10}" rx="26" ry="7" fill="#FFF4D8" opacity=".25"/>`);
         st.progress(i + 1, N + 3);
-        if (i + 1 === N) playItem('bridge', st, o, () => meet());
+        if (i + 1 === N) { st.buttons([]); birds.forEach((q) => { if (q.free) { q.free = false; q.el.remove(); } }); ['#btip', '#btip2'].forEach((k) => st.$(k).textContent = ''); playItem('bridge', st, o, () => meet()); }
       });
     }
     loop(st, (dt, t) => {
