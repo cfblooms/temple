@@ -72,7 +72,7 @@ export const dingzhuo = {
 export const hujv = {
   id: 'hujv', scene: bg('fengpao', { wall: ['#0E0E2A', '#3A1A30'], table: 600 }),
   B(st, o, next) { say2(st, '幫朋友檢查：他哪裡<b>沒穿好</b>？點出來。', 'god'); const miss = pick([['安全帽', '頭'], ['毛巾', '脖子'], ['手套', '手']]); choose(st, o, { q: `朋友戴好安全帽、穿厚外套……\n但是${miss[1]}好像少了東西？`, qy: 150, opts: [['安全帽', '頭'], ['毛巾', '脖子'], ['手套', '手']].map((x) => ({ k: x[0], label: x[1], ok: x[0] === miss[0], hint: '這裡他有穿好' })) }, () => next(`${miss[0]}沒戴好，補上去了，朋友拍拍你的肩。`)); },
-  C(st, o, next) { say2(st, '毛巾要<b>左右交叉綁在脖子上</b>：在脖子旁邊畫圈。', 'god'); circle(st, o, { cx: 180, cy: 360, turns: 1.5, hint: 64, svg: `<g transform="scale(1.5)">${faceH(o, o.me?.id || 'shades', 36)}</g>`, grow: .02 }, () => next('毛巾交叉綁好，脖子包得緊緊。')); },
+  C(st, o, next) { say2(st, '毛巾要<b>左右交叉綁在脖子上</b>：在脖子旁邊畫圈。', 'god'); circle(st, o, { cx: 180, cy: 360, turns: 1.5, hint: 92, label: '手指在黃色虛線圈上畫圈圈', svg: `<g transform="scale(1.1)">${faceH(o, o.me?.id || 'shades', 36)}</g>`, grow: .02 }, () => next('毛巾交叉綁好，脖子包得緊緊。')); },
 };
 
 /* ====== 媽祖生・擺香案：跟鄰居比香案 ====== */
