@@ -355,7 +355,16 @@ wallet.bind(state, save, {
 wallet.onChange((n, d) => {
   $('#fuCount').textContent = n;
   if (d) { const el = $('#btnFu'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  if (d > 0 && !REDUCED_MOTION && el0()) flyCoin(d);
 });
+const el0 = () => $('#btnFu')?.getBoundingClientRect().width > 0;
+// 賺到福氣幣：一枚金幣從畫面中間飛到頂欄的福氣數字（C5）
+function flyCoin(d) {
+  const to = $('#btnFu').getBoundingClientRect(), c = document.createElement('div');
+  c.className = 'fly-coin'; c.textContent = '福';
+  c.style.cssText = `left:${innerWidth / 2 - 14}px;top:${innerHeight * 0.55}px;--dx:${to.left + 14 - innerWidth / 2}px;--dy:${to.top + 14 - innerHeight * 0.55}px`;
+  document.body.appendChild(c); setTimeout(() => c.remove(), 900);
+}
 const paintBasket = () => { const n = pantry.total(); $('#basketN').textContent = n; $('#basketN').hidden = !n; };
 
 /* 殿內動作列：常用四顆（點燭、上香、擲筊、該殿的籤）＋「更多」，其餘收進往上彈的小面板。按鈕仍在原本的 nav 裡，各殿的點擊委派不用改 */
