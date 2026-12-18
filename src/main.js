@@ -887,6 +887,7 @@ function afterIncense(gain) {
   paintGods();
   if (x?.up) { const rw = giveLevels(hall, x.lv); setTimeout(() => daily.showToast(`<b>${HALLS[hall].god}的香火升到 Lv.${x.lv}</b>　已經來上香 ${x.days} 天${x.lv < 8 ? `，再 ${x.next - x.days} 天升下一級` : ''}${rw.length ? `<br>獎勵：${rw.join('、')}` : ''}`), 400); }
   const hr = new Date().getHours(), by = HALLS[hall].burnerDy;
+  if (gain && daily.chance(0.12) && state.qiyuDay !== dayKey()) { const pool = ['tigersnore', 'windbell', 'aunt', 'temple_dog']; state.qiyuDay = dayKey(); save(); setTimeout(() => daily.qiyu(pool[Math.floor(Math.random() * pool.length)]), 2200); }
   if (gain && daily.chance(0.04)) daily.qiyu('hongbao', () => { wallet.earn(66, '天降紅包', 182, 200); burst('spark', 182, 160, 20); });
   else if (gain && daily.isMoonDay() && state.qiyuMoon !== dayKey()) { state.qiyuMoon = dayKey(); save(); daily.qiyu('moonday'); }
   else if (gain && (hr >= 23 || hr < 4)) daily.qiyu('night');
@@ -1811,6 +1812,7 @@ function paintBadges() {
   document.querySelectorAll('#mapWrap .area').forEach((el) => {
     const a = AREAS.find((x) => x.id === el.dataset.area); if (!a) return;
     const st = areaState(a), cur = el.querySelector('.area-bd');
+    el.classList.toggle('quiet', !st && !a.main && !a.title); // 今天沒事的地點淡一點，有徽章的才醒目
     if (cur && cur.dataset.st === st) return;
     cur?.remove();
     if (st && BADGE_IMG[st]) el.insertAdjacentHTML('beforeend', `<img class="area-bd" data-st="${st}" src="${BADGE_IMG[st]}" alt="${BADGE_TXT[st]}">`);
@@ -1931,7 +1933,7 @@ function todayGods() {
 function paintGods() {
   const bar = $('#godBar');
   // 手機收成一顆膠囊、點開就是全部神明；電腦上預設只放「今日三尊」＋「全部神明」
-  const phone = matchMedia('(max-width: 600px), (pointer: coarse)').matches, open = phone || !!state.godsOpen;
+  const phone = matchMedia('(max-width: 600px), (pointer: coarse)').matches, open = !!state.godsOpen;
   const pick = open ? Object.keys(HALLS) : todayGods();
   const n = Object.keys(HALLS).length;
   bar.classList.toggle('compact', !open);
@@ -1940,7 +1942,7 @@ function paintGods() {
   bar.innerHTML = `<button type="button" class="god-cur" data-fold aria-expanded="${bar.classList.contains('open')}" aria-label="換神明（目前：${stall ? '廟埕' : cur.god}）"><img src="${thumb(hall)}" alt=""><b>${stall ? '換神明' : cur.god}</b><i aria-hidden="true"></i></button>`
     + pick.map((id) => { const H = HALLS[id], x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}${ret.isDayGod(id) ? ' daygod' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
     + SOON.map(([name, face], i) => `<button type="button" class="god soon" data-soon="${i}" aria-label="${name}（籌備中）"><img src="${face}" alt=""><span>${name}</span></button>`).join('')
-    + (phone ? '' : `<button type="button" class="god more" data-more="1" aria-expanded="${open}" aria-label="${open ? '收起，只看今日三尊' : `全部神明（${n} 位）`}"><i aria-hidden="true">${open ? '‹' : n}</i><span>${open ? '收起' : '全部神明'}</span></button>`);
+    + (`<button type="button" class="god more" data-more="1" aria-expanded="${open}" aria-label="${open ? '收起，只看今日三尊' : `全部神明（${n} 位）`}"><i aria-hidden="true">${open ? '‹' : n}</i><span>${open ? '收起' : '全部神明'}</span></button>`);
   // 廟埕攤位（辦桌、收驚、打小人）不放神明列，從地圖走過去
   const on = bar.querySelector('.god.on');
   if (on && open) bar.scrollLeft = Math.max(0, on.offsetLeft - 12);

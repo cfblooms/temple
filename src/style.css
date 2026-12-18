@@ -1424,3 +1424,6 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 @media (prefers-reduced-motion: reduce) { .fly-coin { display: none; } }
 /* B2：正在動作（手指按著、鏡頭拉近）時，神明列和膠囊淡出，神明頭頂不被擋 */
 .app:has(#sceneWrap.touching) :is(.gods, .basket-chip, .today-chip), .app:has(#sceneWrap.close-up) :is(.gods, .basket-chip, .today-chip) { opacity: 0; pointer-events: none; transition: opacity .2s; }
+
+.area.quiet { opacity: .78; }
+.area.quiet:active, .area.quiet:hover { opacity: 1; }

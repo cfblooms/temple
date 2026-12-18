@@ -72,7 +72,7 @@ export function pour(st, o, cfg, done) {
       pouring = false; st.reset?.(300);
       if (fill < .05) return false;
       tries++; const ok = Math.abs(fill - target) <= tol, over = fill > target + tol;
-      if (ok || tries >= (cfg.maxTry ?? 3)) { finished = true; L.remove(); done({ ok, fill, tries, over }); return true; }
+      if (ok || tries >= (cfg.maxTry ?? 3)) { finished = true; L.remove(); if (!ok) st.failed = true; done({ ok, fill, tries, over }); return true; }
       st.floatText(over ? '倒太多了，再來' : '還不夠，再來', x, y - H - 50, '#FFD0B0'); st.say?.(over ? (cfg.overSay || '倒太多溢出來了！') : (cfg.underSay || '還差一點，再多倒一些。'), 'temple');
       const f0 = fill; st.tween(450, (k) => { fill = f0 * (1 - k); paint(); });
       return false;
@@ -131,7 +131,7 @@ export function holdMeter(st, o, cfg, done) {
         newZone(); zEl.setAttribute('x', x + za * w); zEl.setAttribute('width', (zb - za) * w); f.setAttribute('width', 0); v = 0; return;
       }
       miss++;
-      if (miss >= maxMiss) { fin = true; off(); st.later(350, () => { L.remove(); done({ v, ok: false, tries: hits + miss, miss }); }); st.floatText('差一點，下次再來', 180, y - 44, '#FFD0B0'); return; }
+      if (miss >= maxMiss) { fin = true; st.failed = true; off(); st.later(350, () => { L.remove(); done({ v, ok: false, tries: hits + miss, miss }); }); st.floatText('差一點，下次再來', 180, y - 44, '#FFD0B0'); return; }
       st.floatText(v < za ? '太早了' : '太晚了', 180, y - 44, '#FFD0B0'); cfg.onMiss?.(v, L, { za, zb, early: v < za }); f.setAttribute('width', 0); v = 0;
       obj?.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
     },
