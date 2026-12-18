@@ -287,7 +287,7 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible { outli
 @media (prefers-reduced-motion: reduce) { .yue-plaque, .yue-plaque.pop, .yue-candy.pop { animation: none; } }
 
 /* ---------- 自己擲筊 ---------- */
-.jt { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at 50% 70%, rgb(60 20 10 / .42), rgb(20 8 4 / .72)); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px)); touch-action: none; user-select: none; -webkit-user-select: none; }
+.jt { position: fixed; inset: 0 0 calc(66px + env(safe-area-inset-bottom, 0px)) 0; z-index: 60; background: radial-gradient(ellipse at 50% 70%, rgb(60 20 10 / .42), rgb(20 8 4 / .72)); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 16px 20px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .jt[hidden] { display: none; }
 .jt-tip { position: absolute; top: 16%; left: 16px; right: 16px; text-align: center; color: #FFF1DA; font-size: 18px; line-height: 1.6; margin: 0; text-shadow: 0 1px 3px rgb(0 0 0 / .5); }
 .jt-tip b { color: #FFD77A; }
@@ -1399,3 +1399,21 @@ nav.bar.has-more.tg-sky-on .bar-pop { display: none; }
 .mini-invite em { font-style: normal; font-size: 11.5px; font-weight: 600; color: #8A5A2B; }
 .mini-invite.out { opacity: 0; pointer-events: none; }
 @keyframes inviteIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* 設定：進階折起來 */
+.set-adv { margin: 10px 0 4px; }
+.set-adv > summary { cursor: pointer; padding: 12px 4px; min-height: 44px; font-weight: 700; color: var(--muted); list-style: none; }
+.set-adv > summary::-webkit-details-marker { display: none; }
+.set-adv > summary::before { content: '▸ '; }
+.set-adv[open] > summary::before { content: '▾ '; }
+
+/* 頂欄瘦身：手機上農曆搬進「今日」面板，頂欄只留頭像、福氣幣、逛廟、設定 */
+@media (max-width: 520px) { .lunar { visibility: hidden; } .lunar::before { display: none; } }
+.today-lunar { margin: 0 0 4px; font-family: var(--font-serif); font-weight: 700; color: var(--red); font-size: 15px; }
+.purse .fish { position: relative; }
+.purse .fish::before { content: ''; position: absolute; inset: -8px -4px; }
+
+.today-more > summary { cursor: pointer; padding: 12px 4px; min-height: 44px; font-weight: 700; color: var(--muted); list-style: none; }
+.today-more > summary::-webkit-details-marker { display: none; }
+.today-more > summary::before { content: '▸ '; }
+.today-more[open] > summary::before { content: '▾ '; }

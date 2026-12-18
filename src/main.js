@@ -399,7 +399,7 @@ function riteStatus() {
   const key = `${hall}|${dayKey()}`;
   if (drawnToday()) return { done: true, key };
   if (session.confirming) return { step: 3, key, tip: '問神明：「這是你要給我的籤嗎？」擲出聖筊才算數' };
-  if (!session.lit) { const n = (lit.L ? 1 : 0) + (lit.R ? 1 : 0); return { step: 0, key, sub: `亮 ${n}／2`, tip: tool.kind === 'lighter' ? '按住畫面打火，移到燭芯的虛線圈停一下；不想拖，按「點一下點燭」' : undefined }; }
+  if (!session.lit) { const n = (lit.L ? 1 : 0) + (lit.R ? 1 : 0); return { step: 0, key, sub: `亮 ${n}／2` }; }
   if (!rite().until) return { step: 1, key };
   return { step: 2, key };
 }
@@ -454,7 +454,7 @@ function equip(kind, then) {
   pullOut(rx, ry);
   onTick(toolTick);
   zoomIn();
-  if (kind === 'lighter') { S('wickRings').style.display = ''; paintWickRings(); tapBtn(true); }
+  if (kind === 'lighter') { S('wickRings').style.display = ''; paintWickRings(); clearTimeout(tapTimer); tapTimer = setTimeout(() => { if (tool.kind === 'lighter' && !tool.auto) tapBtn(true); }, 6000); }
 }
 const LIGHTER_REST = [272, 428], HAND = [182, 488];
 function pullOut(x, y) {
@@ -469,8 +469,9 @@ function pullOut(x, y) {
 }
 function paintWickRings() { for (const k of ['L', 'R']) S('wickRing' + k).style.display = lit[k] ? 'none' : ''; }
 // 簡易模式：不用按住拖曳，按一下打火機自己飛過去點
-let tapEl = null;
+let tapEl = null, tapTimer = 0;
 function tapBtn(on) {
+  if (!on) clearTimeout(tapTimer);
   if (!on) { tapEl?.remove(); tapEl = null; return; }
   if (tapEl) return;
   tapEl = document.createElement('button');
@@ -598,7 +599,7 @@ function startFlicker() {
 function startLighter(then, text) {
   if (session.lit) { say('燭火已經點著了，很亮喔。接著可以上香。'); return; }
   equip('lighter', then);
-  say(text || '拿起打火機了。<b>按住畫面</b>打出火，把火苗移到蠟燭芯（虛線圈）上停一下，兩支都要點。不想拖曳，按「點一下點燭」也可以。');
+  say(text || '拿起打火機了。<b>按住畫面</b>打出火，把火苗移到蠟燭芯（虛線圈）上停一下，兩支都要點。');
 }
 function lightCandlesNow() { tool.quiet = true; lightOne('L'); lightOne('R'); tool.quiet = false; }
 
@@ -626,7 +627,7 @@ function layoutIncense(h) {
 }
 function startIncense() {
   if (session.incenseUntil > Date.now()) { say('香還在燒，心意神明收到了。可以抽籤或擲筊問事。'); return; }
-  if (!session.lit) { startLighter(startIncense, '香要從燭火點，先拿打火機把兩支蠟燭點亮。<b>按住畫面</b>打火，移到蠟燭芯上，或按「點一下點燭」。'); return; }
+  if (!session.lit) { startLighter(startIncense, '香要從燭火點，先拿打火機把兩支蠟燭點亮。<b>按住畫面</b>打火，移到蠟燭芯上停一下。'); return; }
   equip('sticks');
   // 一天第一次上香、還沒敬天公：提一句真實廟裡多半先拜天公（不強制）
   const tgFirst = hall !== 'tg' && state.tg?.jing !== dayKey() && session.tgTip !== dayKey();
@@ -1233,7 +1234,7 @@ const TIGER_GIFTS = [[3, 'tiger-hat', '小帽'], [6, 'tiger-flower', '花環'], 
 function tigerGifts() {
   const got = TIGER_GIFTS.filter(([lv, id]) => level() >= lv && !decor.owns(id));
   for (const [, id] of got) decor.grant(id);
-  if (got.length) { decor.paint(); setTimeout(() => daily?.showToast(`<b>虎爺好感 Lv.${level()}</b><br>送你虎爺${got.map((g) => g[2]).join('、')}，到「廟宇擺飾」換上`), 1200); }
+  if (got.length) { decor.paint(); setTimeout(() => daily?.showToast(`<b>虎爺心情 Lv.${level()}</b><br>送你虎爺${got.map((g) => g[2]).join('、')}，到「廟宇擺飾」換上`), 1200); }
 }
 
 function checkin() {
@@ -1272,7 +1273,7 @@ function openTiger() {
       <p class="hint">下壇將軍虎爺，鎮守神桌下，招財、防小人。每天來摸摸祂，就能領開運小魚乾。</p>
       <div class="cat-panel">
         <div class="stat"><small>開運小魚乾</small><b>${state.fish}</b></div>
-        <div class="stat"><small>好感度 Lv.${lv}${TIGER_GIFTS.find(([l]) => l > lv) ? `・Lv.${TIGER_GIFTS.find(([l]) => l > lv)[0]} 送虎爺${TIGER_GIFTS.find(([l]) => l > lv)[2]}` : ''}</small><b>${state.affection}</b><div class="meter"><i style="width:${pct}%"></i></div></div>
+        <div class="stat"><small>心情 Lv.${lv}${TIGER_GIFTS.find(([l]) => l > lv) ? `・Lv.${TIGER_GIFTS.find(([l]) => l > lv)[0]} 送虎爺${TIGER_GIFTS.find(([l]) => l > lv)[2]}` : ''}</small><b>${state.affection}</b><div class="meter"><i style="width:${pct}%"></i></div></div>
       </div>
       <div class="field"><span>這週簽到（第 7 天送 5 條${isYa ? '，今天做牙雙倍' : ''}）</span><div class="week">${Array.from({ length: 7 }, (_, i) => `<i class="${i < days ? 'on' : ''}"></i>`).join('')}</div></div>
       <div class="row">
@@ -1289,8 +1290,8 @@ function openTiger() {
       state.fish -= 1; state.affection += 10; save(); updateFish(); tigerGifts();
       daily?.hit('feed');
       catHappy(); burst('fish', 130, 435, 1);
-      emit('text', 130, 400, { text: '好感 +10', color: '#FFD0A0' });
-      say(level() > before ? `虎爺好感升到 Lv.${level()}！祂把鈴鐺搖得叮叮響。` : '虎爺吃得津津有味，舔舔嘴巴。', 'cat');
+      emit('text', 130, 400, { text: '心情 +10', color: '#FFD0A0' });
+      say(level() > before ? `虎爺心情升到 Lv.${level()}！祂把鈴鐺搖得叮叮響。` : '虎爺吃得津津有味，舔舔嘴巴。', 'cat');
       body.innerHTML = draw(); rebind();
     });
   };
@@ -1605,12 +1606,15 @@ function hapticNote() {
   if (v >= 26.5) return 'iPhone 網頁只能「輕觸一下」，沒有長短節奏；iOS 26.5 起 Apple 又限制成只有手指點按時會震，所以點籤筒會震，擲筊落地、聖筊這種自動的可能不震。按右邊試試你的手機。';
   return 'iPhone 網頁只能「輕觸一下」，沒有長短節奏。要在「設定 › 聲音與觸覺」打開「系統觸覺回饋」，低耗電模式時也可能不震。按右邊試試。';
 }
+const ADV = new Set(['bells', 'wx', 'fxWalk']); // 預設不用動的開關，收在「進階」
 function openSound() {
   const row = ([k, t, d]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small>${k === 'wx' ? '<small class="set-now" id="wxNow"></small>' : ''}</div>
     <button type="button" class="toggle" role="switch" data-k="${k}" aria-checked="${setOn(k)}" aria-label="${t}"${k === 'amb' && state.muted ? ' disabled' : ''}></button></div>`;
-  const body = openSheet('設定', `<h3 class="set-h">聲音與震動</h3><div class="set-list">${SET_SOUND.map(row).join('')}
-    <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div>
-    <h3 class="set-h">畫面效果</h3><div class="set-list">${SET_VIEW.map(row).join('')}</div>
+  const main = (a) => a.filter((r) => !ADV.has(r[0])), adv = (a) => a.filter((r) => ADV.has(r[0]));
+  const body = openSheet('設定', `<h3 class="set-h">聲音與震動</h3><div class="set-list">${main(SET_SOUND).map(row).join('')}</div>
+    <h3 class="set-h">畫面效果</h3><div class="set-list">${main(SET_VIEW).map(row).join('')}</div>
+    <details class="set-adv"><summary>進階（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
+    <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div></details>
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>`);
   SET_HOOKS.paint?.(body);
   const ht = $('#hapTest', body);
@@ -2117,7 +2121,7 @@ daily.chip.addEventListener('click', () => {
   }
 });
 ret.visit(); ret.festHeadsUp();
-initToday({ $, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
+initToday({ $, unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
   extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼` }; },
   report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });
 // 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）

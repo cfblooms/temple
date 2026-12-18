@@ -27,6 +27,11 @@ function build() {
     <p class="jt-result"></p>
     <div class="jt-row"><button type="button" class="jt-tap" hidden>按一下擲筊</button><button type="button" class="jt-cancel">先不擲</button></div>`;
   document.body.appendChild(el);
+  // 底部按鈕不被黑幕蓋住：按任何一顆，先收起擲筊再做那顆的事
+  document.addEventListener('click', (e) => {
+    if (el.hidden || !e.target.closest?.('.bar button')) return;
+    el.querySelector('.jt-cancel').click();
+  }, true);
 }
 const img = (face) => (face === 'flat' ? jiaoFlat : jiaoRound);
 
