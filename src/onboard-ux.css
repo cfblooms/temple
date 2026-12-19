@@ -1,0 +1,18 @@
+/* 外部審核改善：人物編輯分頁、供品店推薦、完成卡 */
+.av-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.av-tabs button { flex: 1; min-height: 40px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--chip); color: inherit; font: inherit; font-size: 14px; font-weight: 700; }
+.av-tabs button.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 25%, var(--chip)); }
+.av-pane[hidden] { display: none; }
+.av-preview { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 16px; background: var(--chip); }
+.av-preview img { height: 150px; width: auto; max-width: 100%; object-fit: contain; }
+.av-preview b { font-size: 16px; }
+.av-cats { display: flex; gap: 6px; margin: 10px 0 2px; overflow-x: auto; }
+.av-cats button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 14px; }
+.av-cats button.on { background: var(--gold); border-color: var(--gold); color: #3a1c0c; font-weight: 700; }
+.shop-sec { margin: 4px 0 8px; font-size: 15px; }
+.shop-all-btn { width: 100%; margin-bottom: 12px; }
+.say-know { pointer-events: auto; margin-left: 4px; padding: 0 8px; min-height: 24px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--red); font: inherit; font-size: 12px; font-weight: 700; vertical-align: baseline; cursor: pointer; }
+.know-body { line-height: 1.7; font-size: 15px; }
+.dev-badge { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 6px; background: #444; color: #ffe; font-size: 12px; font-weight: 700; }
+.test-group { border: 1.5px solid var(--line); border-radius: 14px; padding: 4px 12px 10px; margin-bottom: 10px; }
+.test-group > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 700; font-size: 15px; }
