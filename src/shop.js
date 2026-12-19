@@ -52,6 +52,14 @@ export function registerItems(list) { list.forEach((it) => { if (!ITEMS.some((x)
 // 佛教的觀音、彌勒一般供素（不供肉、酒）；天公頂桌也供素，葷的放下桌給從神。各廟做法不同，這裡取最常見的說法
 export const VEG_HALLS = { gy: '觀音菩薩', ml: '彌勒佛', tg: '天公' };
 export const notForHall = (it, hallId) => !!VEG_HALLS[hallId] && (it.tags.includes('meat') || it.tags.includes('wine'));
+// 供品送給祂最愛的神明時，神明的一句回應（商店卡片也會先寫出來，不用玩家猜）
+export const RESP = {
+  mian: '願你牽掛的人平安順利。', peach: '福壽雙全，慢慢來不急。', ingot: '財要取之有道，但今天先給你好兆頭。', xicandy: '甜在嘴裡，也甜在心裡。',
+  mochi: '好運黏住了，別讓它跑掉。', veggies: '腦筋清楚，考場上穩穩的。', buns: '包中包中，放心去考。', wine: '哈哈，這杯我先乾了，煩惱別帶回家。',
+  yogurt: '嘿嘿，好喝！風火輪都變快了。', candyjar: '糖果分給小朋友，大家都開心。', lotus: '心如蓮花，不被煩惱沾住。', chicken: '守信守義，說到做到。',
+  gui: '平安長壽，家裡的小孩健康長大。', fish: '年年有餘，這一年慢慢補齊。', cane: '節節高升，一步一步來。', gu: '素齋清淨，心意到了。',
+  kumquat: '大吉大利，笑一個吧。',
+};
 export const itemById = (id) => ITEMS.find((x) => x.id === id);
 export const favOf = (hallId) => ITEMS.filter((x) => x.fav.includes(hallId));
 
@@ -92,6 +100,7 @@ export function initShop(ctx) {
       return `<div class="shop-item${it.fav.includes(here) ? ' here' : ''}">
         ${why ? `<span class="shop-fav">${why}</span>` : favs.length ? `<span class="shop-fav">${favs.join('・')}最愛</span>` : ''}
         <img src="${it.img}" alt="" loading="lazy"><b>${it.name}</b><small>${favs.length ? `送給${favs.join('、')}・` : ''}${it.mean}</small>
+        ${RESP[it.id] && favs.length ? `<small class="shop-resp">回應：「${RESP[it.id]}」</small>` : ''}
         <button type="button" class="shop-buy" data-buy="${it.id}" ${poor ? 'disabled' : ''} aria-label="用 ${it.price} 福氣幣買${it.name}"><i class="fu-coin" aria-hidden="true">福</i>${it.price}</button>
         ${own ? `<span class="shop-own">有 ${own}</span>` : ''}</div>`;
     };

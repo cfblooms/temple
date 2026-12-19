@@ -106,11 +106,12 @@ const dongzhi = {
       <g id="kitchen">
         <g transform="translate(${BOARD[0]} ${BOARD[1] + 14})">${hasArt('dz-board') ? art('dz-board', 200, 90, '') : board}</g>
         <circle id="pad" cx="${PAD[0]}" cy="${PAD[1]}" r="54" fill="rgb(255 244 216 / .12)" stroke="#FFF4D8" stroke-width="3" stroke-dasharray="8 8" opacity="0"/>
+        <circle id="padRing" cx="${PAD[0]}" cy="${PAD[1]}" r="62" fill="none" stroke="#FFD84A" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 390" transform="rotate(-90 ${PAD[0]} ${PAD[1]})" opacity="0"/>
         <path id="padArrow" d="M${PAD[0] + 54} ${PAD[1] - 6}l-7 10h14z" fill="#FFF4D8" opacity="0"/>
         <text id="padTxt" x="${PAD[0]}" y="${PAD[1] + 6}" text-anchor="middle" class="fest-tip" opacity="0">手指在這裡畫圈</text>
         <g id="sieve" transform="translate(${SIEVE[0]} ${SIEVE[1]})">${art('dz-sieve', 132, 80, sieve)}<g id="onSieve"></g></g>
-        <g class="fest-hit" data-c="white" transform="translate(${DOUGH.white[0]} ${DOUGH.white[1]})">${art('dz-dough-white', 92, 66, dough(TY.white))}</g>
-        <g class="fest-hit" data-c="red" transform="translate(${DOUGH.red[0]} ${DOUGH.red[1]})">${art('dz-dough-red', 92, 66, dough(TY.red))}</g>
+        <g class="fest-hit" data-c="white" transform="translate(${DOUGH.white[0]} ${DOUGH.white[1]})">${art('dz-dough-white', 92, 66, dough(TY.white))}<text y="52" text-anchor="middle" class="fest-small" style="font-size:13px;font-weight:900;paint-order:stroke;stroke:#5A2A14;stroke-width:4px;fill:#FFF4D8">白湯圓</text></g>
+        <g class="fest-hit" data-c="red" transform="translate(${DOUGH.red[0]} ${DOUGH.red[1]})">${art('dz-dough-red', 92, 66, dough(TY.red))}<text y="52" text-anchor="middle" class="fest-small" style="font-size:13px;font-weight:900;paint-order:stroke;stroke:#5A2A14;stroke-width:4px;fill:#FFD0C8">紅湯圓</text></g>
       </g>
       <g id="cook" style="display:none">
         <g transform="translate(${POT[0]} ${POT[1]})">${art('dz-pot', 300, 300, pot)}
@@ -130,7 +131,7 @@ const dongzhi = {
       ballP.setAttribute('d', blobPath(jit.map((j) => R * (1 + j * (1 - p) * (1 - p)))));
       ballP.setAttribute('fill', TY[color][0]); ballP.setAttribute('stroke', TY[color][1]); ballP.setAttribute('stroke-width', '2');
     };
-    const padOn = (v) => ['#pad', '#padTxt', '#padArrow'].forEach((s) => st.$(s).setAttribute('opacity', v ? '1' : '0'));
+    const padOn = (v) => ['#pad', '#padTxt', '#padArrow', '#padRing'].forEach((s) => st.$(s).setAttribute('opacity', v ? '1' : '0'));
     const hint = () => {
       const w = balls.filter((c) => c === 'white').length, r = balls.length - w, left = N - made;
       const tip = made === 0 ? '冬至搓湯圓，吃了就長一歲。先點一團麵糰，白的或紅的都可以。'
@@ -147,12 +148,13 @@ const dongzhi = {
       const g = e.target.closest('[data-c]');
       if (!g || phase !== 'pick') return;
       color = g.dataset.c; jit = Array.from({ length: 10 }, () => rand(-.38, .38)); acc = 0; lastA = null;
-      need = Math.PI * 2 * (made === 0 ? 3 : 2); // 第一顆搓三圈，之後兩圈
+      need = Math.PI * 2 * (made === 0 ? 2 : 1.5); // 第一顆搓兩圈，之後一圈半（判定放寬）
+      st.$('#padRing').setAttribute('stroke-dasharray', '0 390');
       ballPos = [...BOARD]; ball.style.display = ''; shape(0);
       flyTo(st, ball, DOUGH[color], BOARD, 420, .5, 1);
       st.sfx.pop(); phase = 'rub'; padOn(true);
       st.zoom(180, 392, 250);
-      st.say(`手指在湯圓<b>下面</b>的圈圈裡畫圈，麵糰就會被搓圓。${made === 0 ? '搓三圈' : '兩圈'}就好。`, 'temple');
+      st.say(`手指在湯圓<b>下面</b>的圈圈裡畫圈，麵糰就會被搓圓。${made === 0 ? '搓兩圈' : '一圈半'}就好，畫大畫小都可以，看圓圈會慢慢填滿。`, 'temple');
       st.buttons([{ label: '幫我搓圓', on: () => { acc = 99; rubbed(); } }]);
     });
     function rubbed() {
@@ -174,7 +176,7 @@ const dongzhi = {
         if (lastA !== null) { let d = a - lastA; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; acc += Math.abs(d); }
         lastA = a;
         const p01 = clamp(acc / need, 0, 1);
-        shape(p01);
+        shape(p01); st.$('#padRing').setAttribute('stroke-dasharray', `${(p01 * 390).toFixed(1)} 390`);
         place(ball, BOARD[0] + Math.cos(a) * 6 * (1 - p01 * .5), BOARD[1] + Math.sin(a) * 3, 1, Math.cos(a) * 10);
         if (Math.random() < .08) st.emit('spark', BOARD[0] + rand(-20, 20), BOARD[1] + rand(-10, 14), { color: '#FFFFFF', speed: 20, life: .5 });
         if (p01 >= 1) rubbed();
