@@ -59,7 +59,7 @@ export function initTestPanel({ openSheet, closeSheet, festivals, lunarOf, lunar
   const btn = document.createElement('button');
   btn.type = 'button'; btn.id = 'testBtn'; btn.className = 'test-chip';
   const now = new Date();
-  btn.textContent = `試${offset ? md(now) : "玩"}`;
+  btn.textContent = `DEV ${offset ? md(now) : '試玩'}`;
   btn.setAttribute('aria-label', '試玩模式面板');
   document.body.appendChild(btn);
 
@@ -75,6 +75,8 @@ export function initTestPanel({ openSheet, closeSheet, festivals, lunarOf, lunar
     const body = openSheet('試玩模式', `
       <p class="hint">現在假裝是 <b>${n.getFullYear()}/${n.getMonth() + 1}/${n.getDate()} ${pad(n.getHours())}:${pad(n.getMinutes())}</b>　${L || ''}${offset ? '' : '（真實的今天）'}<br>
       試玩用另一份存檔，不會弄亂正式進度。「每天一次」的東西玩過了，按「下一天」就能再玩。</p>
+      <p class="dev-badge" role="note">DEV・開發測試用，正式網址不會出現這個面板</p>
+      <details class="test-group" open><summary>日期</summary>
       <div class="row test-row">
         <button type="button" class="btn ghost" data-step="-1">前一天</button>
         <button type="button" class="btn gold" data-step="1">下一天</button>
@@ -84,8 +86,9 @@ export function initTestPanel({ openSheet, closeSheet, festivals, lunarOf, lunar
         <input type="date" id="tDate" value="${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}">
         <input type="time" id="tTime" value="${pad(n.getHours())}:${pad(n.getMinutes())}">
         <button type="button" class="btn gold" id="tGo">跳過去</button>
-      </div>
+      </div></details>
 
+      <details class="test-group"><summary>節慶・神明聖誕・初一十五</summary>
       <h3 class="quest-h">節慶小遊戲</h3>
       <p class="muted small">「直接玩」不用換日期；「跳到這天」會把日期換成節日當天，可以看到燈籠倒數、節慶廟、蓋章。</p>
       <div class="test-list">${fest.map(({ f, d }) => `<div class="test-item"><div><b>${f.name}</b><small>${f.game}・${f.date}</small></div>
@@ -97,15 +100,17 @@ export function initTestPanel({ openSheet, closeSheet, festivals, lunarOf, lunar
       <h3 class="quest-h">初一十五・做牙（全廟巡禮）</h3>
       <div class="test-list">${moon.map(({ name, d }) => `<div class="test-item"><div><b>${name}</b></div><div class="test-acts">${dBtn(d, '跳到')}</div></div>`).join('')}</div>
 
-      <h3 class="quest-h">奇遇</h3>
-      <div class="row test-row"><button type="button" class="btn ${qiyuBoost ? 'gold' : 'ghost'}" id="tQiyu">${qiyuBoost ? '奇遇很容易遇到：開' : '奇遇很容易遇到：關'}</button></div>
+      </details>
 
-      <h3 class="quest-h">存檔</h3>
+      <details class="test-group"><summary>奇遇</summary>
+      <div class="row test-row"><button type="button" class="btn ${qiyuBoost ? 'gold' : 'ghost'}" id="tQiyu">${qiyuBoost ? '奇遇很容易遇到：開' : '奇遇很容易遇到：關'}</button></div></details>
+
+      <details class="test-group"><summary>資料重置</summary>
       <div class="row test-row">
         <button type="button" class="btn ghost" id="tCopy">重新複製正式存檔</button>
         <button type="button" class="btn ghost" id="tWipe">從頭開始（新玩家）</button>
       </div>
-      <div class="row test-row"><button type="button" class="btn ghost" id="tExit">離開試玩模式</button></div>`);
+      <div class="row test-row"><button type="button" class="btn ghost" id="tExit">離開試玩模式</button></div></details>`);
 
     body.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;

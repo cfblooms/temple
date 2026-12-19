@@ -1,6 +1,7 @@
 import { TEST, testSaveKey, initTestPanel } from './testmode.js'; // 試玩模式（?test=1），要最先載入：日期平移
 import './style.css';
 import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按下回饋）
+import './onboard-ux.css'; // 外部審核改善：人物分頁、供品推薦
 import './readable.css'; // 文字可讀性：紅底白字加深、照片上的小字加描邊
 import './review.css'; // 1216 審查：泡泡縮小、小徽章、說明字底色
 import './hall-top.css'; // 手機殿內上方：神明列收合、小按鈕排一列，不擋神像
@@ -206,6 +207,7 @@ lunarLine();
 const WHO = { temple: ['廟公', ''], cat: ['虎爺', 'cat'], god: ['神明指引', 'god'] };
 // 手機上廟公那格改成浮在畫面上方的小泡泡：讀完自己收起來，手指一碰畫面或點泡泡就馬上收，不會一直擋著（桌機一樣是固定的一條）
 const SAY_FLOAT = matchMedia('(max-width: 600px), (pointer: coarse)');
+let lastKnow = '';
 let sayCount = 0, sayTimer = 0, sayAt = 0, sceneSince = 0, sayPending = false;
 const sayHide = () => { clearTimeout(sayTimer); $('#say').classList.add('gone'); };
 // 進殿／進攤位的招呼語：今天看過一次就不再自己跳出來（換殿換來換去不會一直被同一段話擋住）
@@ -221,9 +223,13 @@ const greetSeen = (t) => {
 };
 function say(text, who = 'temple') {
   const el = $('#say'), w = $('#sayWho');
-  const same = $('#sayText').innerHTML === text && !el.classList.contains('gone') && performance.now() - sayAt < 8000;
+  // 知識層：<small class="know"> 裡的習俗補充不跟操作指令擠在一起，收進「了解習俗」按鈕，點了才用面板展開
+  lastKnow = '';
+  text = String(text).replace(/<br>\s*<small class="know">([\s\S]*?)<\/small>|<small class="know">([\s\S]*?)<\/small>/g, (_, a, b) => { lastKnow += (lastKnow ? '<br>' : '') + (a || b); return ''; });
+  const full = text + (lastKnow ? ' <button type="button" class="say-know">了解習俗</button>' : '');
+  const same = $('#sayText').innerHTML === full && !el.classList.contains('gone') && performance.now() - sayAt < 8000;
   w.textContent = WHO[who][0]; w.className = 'say-who ' + WHO[who][1];
-  $('#sayText').innerHTML = text;
+  $('#sayText').innerHTML = full;
   // 同一個畫面第 2 次起縮成一行（只留第一句），不重複蓋住神像上方
   if (!same) sayCount++;
   el.classList.toggle('short', sayCount > 1 && !$('#sceneWrap').classList.contains('festing'));
@@ -242,9 +248,12 @@ function say(text, who = 'temple') {
 }
 // 廟公只佔兩行，話太長就出現 ▾，點一下展開（蓋在場景上，場景不會被推下去）
 function sayFit() { const t = $('#sayText'); $('#say').classList.toggle('more', !SAY_FLOAT.matches && (t.scrollHeight > t.clientHeight + 2 || $('#say').classList.contains('open'))); }
-$('#say').addEventListener('click', () => { const el = $('#say'); if (SAY_FLOAT.matches) { sayHide(); return; } if (el.classList.contains('more')) el.classList.toggle('open'); });
+$('#say').addEventListener('click', (e) => {
+  const k = e.target.closest('.say-know');
+  if (k) { e.stopPropagation(); openSheet('小知識', `<p class="know-body">${lastKnow}</p><p class="hint">各地、各廟習慣不太一樣，真的去廟裡時照廟方的說明就好。</p>`); return; }
+  const el = $('#say'); if (SAY_FLOAT.matches) { sayHide(); return; } if (el.classList.contains('more')) el.classList.toggle('open'); });
 // 手機上泡泡不擋手指（點下去直接點到底下的神明、按鈕），手指一碰畫面任何地方說明字就收起來
-document.addEventListener('pointerdown', () => { if (SAY_FLOAT.matches) sayHide(); }, true);
+document.addEventListener('pointerdown', (e) => { if (SAY_FLOAT.matches && !e.target.closest?.('.say-know')) sayHide(); }, true);
 // 桌機：碰遊戲畫面就把展開的長說明收回兩行
 $('.stage').addEventListener('pointerdown', () => { if (!SAY_FLOAT.matches) $('#say').classList.remove('open'); }, true);
 $('#sceneWrap').addEventListener('pointerdown', () => $('#sceneWrap').classList.add('touching'), true);
@@ -463,9 +472,35 @@ function equip(kind, then) {
   pullOut(rx, ry);
   onTick(toolTick);
   zoomIn();
+  demoDrag(kind);
   if (kind === 'lighter') { S('wickRings').style.display = ''; paintWickRings(); clearTimeout(tapTimer); tapTimer = setTimeout(() => { if (tool.kind === 'lighter' && !tool.auto) tapBtn(true); }, 6000); }
 }
 const LIGHTER_REST = [272, 428], HAND = [182, 488];
+// 前兩次拿起打火機／香時，工具自己示範一次「拖過去、停一下」（停在目標前一小段，不會真的點著），手指一按就收
+function demoDrag(kind) {
+  const seen = (state.demo = state.demo || {});
+  if ((seen[kind] || 0) >= 2) return;
+  seen[kind] = (seen[kind] || 0) + 1; save();
+  const id = ++demoId;
+  setTimeout(() => {
+    if (demoId !== id || tool.kind !== kind || tool.down || tool.auto) return;
+    const k = kind === 'lighter' ? ['L', 'R'].find((q) => !lit[q]) : (lit.L ? 'L' : 'R');
+    const tgt = (kind === 'lighter' ? WICK : FIRE)[k]; if (!tgt) return;
+    const [x0, y0] = [tool.x, tool.y], x1 = tgt[0] + 6, y1 = tgt[1] - 30; // 停在目標上方一點點
+    const T = REDUCED_MOTION ? 1 : 2400, t0 = performance.now();
+    onTick(() => {
+      if (demoId !== id || !tool.kind || tool.down || tool.auto) { demoId = 0; return false; }
+      const q = Math.min(1, (performance.now() - t0) / T);
+      const e = q < .45 ? (1 - (1 - q / .45) ** 3) : q < .75 ? 1 : 1 - ((q - .75) / .25) ** 2; // 移過去、停住、慢慢回原位
+      placeTool(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e);
+      if (kind === 'lighter') { S('lighterFlame').style.display = e > .05 ? '' : 'none'; S('lighterFlame').setAttribute('transform', `scale(${(1 + .1 * Math.sin(q * 90)).toFixed(3)})`); }
+      aimAt(tgt);
+      if (q >= 1) { demoId = 0; placeTool(x0, y0); return false; }
+    });
+    say(kind === 'lighter' ? '看，像這樣：<b>拖住打火機</b>，移到燭芯上停一下。' : '看，像這樣：<b>拖住香</b>，移到燭火上停一下。');
+  }, 700);
+}
+let demoId = 0;
 function pullOut(x, y) {
   const t0 = performance.now(), D = REDUCED_MOTION ? 1 : 320;
   onTick(() => {
@@ -507,6 +542,7 @@ async function autoLight() {
   tool.auto = false;
 }
 function unequip(outDelay = 500) {
+  demoId = 0;
   tapBtn(false); S('wickRings').style.display = 'none';
   tool.kind = null; tool.down = false; zoomOut(outDelay);
   S('tool').style.display = 'none'; S('lighterFlame').style.display = 'none'; aimAt(null);
@@ -549,6 +585,7 @@ function toolTick(t, dt) {
 }
 svg.addEventListener('pointerdown', (e) => {
   if (!tool.kind || tool.auto) return;
+  demoId = 0;
   e.preventDefault(); svg.setPointerCapture(e.pointerId);
   tool.down = true; if (tool.kind === 'lighter') sfx.flick();
   follow(svgPt(e));
@@ -573,7 +610,7 @@ function lightOne(id) {
     const then = tool.then;
     if (!then && !tool.quiet) setTimeout(() => { if (!session.busy) maybeMini('candle', {}, null, .35); }, 3200); // 加碼：擋風／剪燭芯
     if (tool.kind === 'lighter') setTimeout(() => { putBack(() => { unequip(then ? 500 : 1300); then && then(); }); }, 450);
-    if (!then && !tool.quiet) say('兩支蠟燭都點亮了（2／2），殿裡暖起來了。接著<b>上香</b>吧。<br><small>真的廟裡燭火通常一直點著，香客多半直接取火點香。</small>');
+    if (!then && !tool.quiet) say('兩支蠟燭都點亮了（2／2），殿裡暖起來了。接著<b>上香</b>吧。<br><small class="know">真的廟裡燭火通常一直點著，香客多半直接取火點香。</small>');
   } else if (tool.kind === 'lighter') say('點著一支了！<b>已點亮 1／2</b>，再把火移到另一支蠟燭芯上。');
   paintRite();
 }
@@ -608,7 +645,7 @@ function startFlicker() {
 function startLighter(then, text) {
   if (session.lit) { say('燭火已經點著了，很亮喔。接著可以上香。'); return; }
   equip('lighter', then);
-  say(text || '拿起打火機了。<b>按住畫面</b>打出火，把火苗移到蠟燭芯（虛線圈）上停一下，兩支都要點。');
+  say(text || '拖住打火機，移到<b>虛線圈</b>的燭芯上停一下，兩支都要點。');
 }
 function lightCandlesNow() { tool.quiet = true; lightOne('L'); lightOne('R'); tool.quiet = false; }
 
@@ -636,12 +673,12 @@ function layoutIncense(h) {
 }
 function startIncense() {
   if (session.incenseUntil > Date.now()) { say('香還在燒，心意神明收到了。可以抽籤或擲筊問事。'); return; }
-  if (!session.lit) { startLighter(startIncense, '香要從燭火點，先拿打火機把兩支蠟燭點亮。<b>按住畫面</b>打火，移到蠟燭芯上停一下。'); return; }
+  if (!session.lit) { startLighter(startIncense, '香要從燭火點，先把兩支蠟燭點亮：拖住打火機，移到燭芯上停一下。'); return; }
   equip('sticks');
   // 一天第一次上香、還沒敬天公：提一句真實廟裡多半先拜天公（不強制）
   const tgFirst = hall !== 'tg' && state.tg?.jing !== dayKey() && session.tgTip !== dayKey();
   if (tgFirst) session.tgTip = dayKey();
-  say(`拿起三炷香了。<b>按住畫面</b>把香頭移到燭火上點著。${tgFirst ? '<br><small>很多廟的習慣是先到廟口天公爐拜天公，想照做可以先去天公殿「敬天」。</small>' : ''}`);
+  say(`拿起三炷香了。拖住香，把香頭移到燭火上點著。${tgFirst ? '<br><small class="know">很多廟的習慣是先到廟口天公爐拜天公，想照做可以先去天公殿「敬天」。</small>' : ''}`);
 }
 function bow() {
   const a = S('avatarImg');
@@ -1033,7 +1070,7 @@ async function shake() {
   if ($('#sheet').hidden) return;
   $('#stickNo', body).textContent = `第${cn(draft.no)}籤`;
   $('#shakeHint', body).innerHTML = state.trad ? '<b>還差一步：</b>傳統模式，要<b>連續擲出三個聖筊</b>才算數；中間出現笑筊或陰筊，就把籤放回去重新搖。'
-    : '<b>還差一步：</b>拿這支籤擲筊請示神明，擲出聖筊才算數。<br><small>這裡擲到一個聖筊就算；不少廟宇的習慣是要連續三個聖筊（稟報時可以打開「傳統模式」），各廟規矩不同。</small>';
+    : '<b>還差一步：</b>拿這支籤擲筊請示神明，擲出聖筊才算數。<br><small class="know">這裡擲到一個聖筊就算；不少廟宇的習慣是要連續三個聖筊（稟報時可以打開「傳統模式」），各廟規矩不同。</small>';
   session.confirming = true; paintRite();
   daily?.hit('draw'); // 看到籤號就算完成，不看擲筊結果
   stats.draw();
@@ -1504,24 +1541,53 @@ function greetDeity() {
 }
 
 /* ---------- 選角色 ---------- */
+const CHAR_CATS = [
+  ['家庭', ['dad', 'mom', 'agong', 'ama', 'mama']],
+  ['學生', ['kid', 'junior', 'senior', 'student']],
+  ['職業', ['engineer', 'finance', 'lawyer', 'driver', 'boss', 'councilor']],
+  ['廟口', ['pilgrim', 'pilgrim2', 'bajiu', 'miaokou', 'farmer', 'worker']],
+  ['個性', ['hoodie', 'shorthair', 'guitar', 'shades', 'glam', 'taimei']],
+];
 function openAvatar() {
   let pick = charById(state.char).id;
-  const body = openSheet('選我的人偶', `
-    <label class="field"><span>暱稱</span><input type="text" id="avName" maxlength="12" value="${esc(state.name)}"></label>
-    <label class="field"><span>祖先姓氏（掃墓、普渡牌位用，可不填）</span><input type="text" id="avSur" maxlength="2" placeholder="例如：王" value="${esc(state.surname || '')}"></label>
-    <div class="char-grid" role="radiogroup" aria-label="角色">${CHARS.map((c) => `
+  let cat = (CHAR_CATS.find(([, ids]) => ids.includes(pick)) || CHAR_CATS[0])[0];
+  const gridHtml = () => (CHAR_CATS.find(([n]) => n === cat) || CHAR_CATS[0])[1].map((id) => charById(id)).map((c) => `
       <button type="button" class="char" data-id="${c.id}" role="radio" aria-checked="${c.id === pick}">
-        <img src="${c.face}" alt="" loading="lazy"><span>${c.name}</span></button>`).join('')}
+        <img src="${c.face}" alt="" loading="lazy"><span>${c.name}</span></button>`).join('');
+  const body = openSheet('選我的人偶', `
+    <div class="av-tabs" role="tablist">
+      <button type="button" role="tab" class="on" data-tab="look" aria-selected="true">人物外觀</button>
+      <button type="button" role="tab" data-tab="info" aria-selected="false">稱呼資料</button>
+      <button type="button" role="tab" data-tab="save" aria-selected="false">存檔與換機</button>
     </div>
-    <p class="hint">之後會加「上傳照片，生成自己的人偶」。</p>
-    <button class="btn" id="avSave">完成，回到大殿</button>
-    <details class="cloud-box"><summary>換手機也能接回進度</summary>
+    <section class="av-pane" data-pane="look">
+      <div class="av-preview" aria-live="polite"><img id="avPrevImg" alt="" src="${charById(pick).kneel}"><b id="avPrevName">${esc(charById(pick).name)}</b></div>
+      <div class="av-cats" role="tablist" aria-label="角色分類">${CHAR_CATS.map(([n]) => `<button type="button" class="${n === cat ? 'on' : ''}" data-cat="${n}">${n}</button>`).join('')}</div>
+      <div class="char-grid" role="radiogroup" aria-label="角色">${gridHtml()}</div>
+    </section>
+    <section class="av-pane" data-pane="info" hidden>
+      <label class="field"><span>暱稱</span><input type="text" id="avName" maxlength="12" value="${esc(state.name)}"></label>
+      <label class="field"><span>祖先姓氏（掃墓、普渡牌位用，可不填）</span><input type="text" id="avSur" maxlength="2" placeholder="例如：王" value="${esc(state.surname || '')}"></label>
+    </section>
+    <section class="av-pane" data-pane="save" hidden>
       <p class="hint" id="cloudState"></p>
       <div class="field"><span>你的復原碼（請自己存好，不要給別人）</span><div class="cloud-code"><input type="text" id="cloudCode" readonly value="${esc(cloud.code())}"><button type="button" class="btn ghost" id="cloudCopy">複製</button></div></div>
       <label class="field"><span>在新手機上：貼上舊手機的復原碼</span><input type="text" id="cloudIn" placeholder="貼上復原碼" autocomplete="off" spellcheck="false"></label>
       <button type="button" class="btn gold" id="cloudGo">接回進度</button>
       <p class="hint">存檔（包含寫下的心願）會備份在本站雲端，只用來還原你的進度，不會拿去做別的用途。</p>
-    </details>`);
+    </section>
+    <button class="btn" id="avSave">完成，回到大殿</button>`);
+  body.querySelector('.av-tabs').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab]'); if (!t) return;
+    body.querySelectorAll('.av-tabs button').forEach((x) => { x.classList.toggle('on', x === t); x.setAttribute('aria-selected', String(x === t)); });
+    body.querySelectorAll('.av-pane').forEach((x) => { x.hidden = x.dataset.pane !== t.dataset.tab; });
+  });
+  body.querySelector('.av-cats').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-cat]'); if (!t) return;
+    cat = t.dataset.cat;
+    body.querySelectorAll('.av-cats button').forEach((x) => x.classList.toggle('on', x === t));
+    body.querySelector('.char-grid').innerHTML = gridHtml();
+  });
   const st = cloud.status;
   $('#cloudState').textContent = !cloud.enabled ? '試玩模式不會備份。' : st.on ? (st.last ? `已備份到雲端（${new Date(st.last).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}）。` : '雲端備份已開啟。') : '目前只存在這支手機（雲端連不上）。';
   $('#cloudCopy').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(cloud.code()); e.target.textContent = '已複製'; } catch { $('#cloudCode').select(); e.target.textContent = '請長按複製'; } });
@@ -1544,6 +1610,7 @@ function openAvatar() {
     const b = e.target.closest('.char'); if (!b) return;
     pick = b.dataset.id;
     body.querySelectorAll('.char').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    $('#avPrevImg').src = charById(pick).kneel; $('#avPrevName').textContent = charById(pick).name;
   });
   $('#avSave').addEventListener('click', () => {
     state.char = pick; state.name = $('#avName').value.trim() || '香客'; state.surname = $('#avSur').value.trim().slice(0, 2); save(); paintAvatar(); npc?.paint(hall);
@@ -1673,7 +1740,7 @@ sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && ses
 // 一進來的招呼
 if (state.fortune && state.fortune.date !== dayKey()) state.fortune = null;
 function greet() {
-if (state.lastCheckin !== dayKey()) say(`歡迎來參拜${state.name !== '香客' ? '，' + esc(state.name) : ''}。先拿打火機點燭、點香，在心裡報上姓名、生日、住哪裡，再抽籤，拜完可以去燒金紙。供桌下的橘貓虎爺也在等你摸摸祂。${isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : ''}`);
+if (state.lastCheckin !== dayKey()) say(`歡迎來參拜${state.name !== '香客' ? '，' + esc(state.name) : ''}。第一步：點下面的「點燭」。${isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : ''}`);
 else say('又見面了。今天想問什麼？擲筊可以隨時問神明。');
 const fl = festMod.greetLine(); if (fl) say(`${$('#sayText').innerHTML}<br>${fl}`);
 const tl = timeLine(light.phase()); if (tl && !fl) say(`${$('#sayText').innerHTML}<br>${tl}`);

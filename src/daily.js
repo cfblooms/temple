@@ -71,7 +71,7 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
     tiger: { kind: 'light', name: '摸摸虎爺，看看祂今天的反應', how: '點一下供桌下的虎爺', sec: '約 20 秒', act: 'tiger' },
     lion: { kind: 'light', name: '摸摸山門的石獅', how: '逛廟 → 山門，摸一隻就算', sec: '約 20 秒', act: 'gate' },
     card: { kind: 'light', name: '看一眼今日祈福卡', how: '打開祈福卡', sec: '約 20 秒', act: 'card' },
-    candle: { kind: 'rite', name: '點亮一支蠟燭', how: '一支就算，也可以用「點一下點燭」', sec: '約 30 秒', act: 'candle' },
+    candle: { kind: 'rite', name: '點亮一支蠟燭', how: '點亮一支就算', sec: '約 30 秒', act: 'candle' },
     incense: { kind: 'rite', name: '上一炷香', how: '在任何一殿上香都算', sec: '約 30 秒', act: 'incense' },
     jiao: { kind: 'explore', name: '向神明請示一次', how: '擲一次筊就好，結果如何都算完成', sec: '約 40 秒', act: 'jiao' },
     draw: { kind: 'explore', name: '為一件在意的事求籤', how: '搖到籤、看到籤號就算', sec: '約 1 分鐘', act: 'draw' },
@@ -114,19 +114,23 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
     let extra = '';
     if (!first && t.extra < 2) { t.extra++; wallet.earn(EXTRA_FU, '加碼小任務'); extra = `　加碼福氣 +${EXTRA_FU}`; }
     save(); sfx.chime?.();
+    // 完成回饋合成一張卡：動作結果＋獎勵＋下一步；印章自動收下，不用跑去右上角領
+    const NEXT = { candle: '下一步：上香', incense: '下一步：擲筊或抽籤問事' };
+    const stamped = first && claim(true);
     showToast(first
-      ? `<b>小任務完成</b>・${esc(TASKS[ev].name)}<br>點右上角「印章待領」收下今日印章`
-      : `<b>加碼完成</b>・${esc(TASKS[ev].name)}${extra}`);
-    paintChip();
+      ? `<b>${esc(TASKS[ev].name)}，完成了！</b>　今日印章 ×1、福氣 +${STAMP_FU}<br>${NEXT[ev] || '今天的心意收下了，想逛逛或休息都可以。'}`
+      : `<b>加碼完成</b>・${esc(TASKS[ev].name)}${extra}${NEXT[ev] ? `<br>${NEXT[ev]}` : ''}`);
+    if (!stamped) paintChip();
   }
-  function claim() {
-    const t = today(); if (t.claimed || !doneN()) return;
+  function claim(quiet) {
+    const t = today(); if (t.claimed || !doneN()) return false;
     t.claimed = true;
     if (!stampDays().includes(dayKey())) stampDays().push(dayKey());
     while (stampDays().length > 120) stampDays().shift();
     save(); wallet.earn(STAMP_FU, '今日印章'); sfx.chime?.();
-    showToast(`<b>今天的心意已收下</b>　今日印章 ×1、福氣 +${STAMP_FU}<br>你可以繼續逛逛，也可以先休息。`);
+    if (!quiet) showToast(`<b>今天的心意已收下</b>　今日印章 ×1、福氣 +${STAMP_FU}<br>你可以繼續逛逛，也可以先休息。`);
     paintChip();
+    return true;
   }
   function claimWeek() {
     if (!weekReady()) return;

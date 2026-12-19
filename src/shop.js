@@ -76,25 +76,41 @@ export function initShop(ctx) {
   function openShop(opts = {}) {
     sfx.knock();
     const here = ctx.hall();
+    let showAll = false;
+    // 第一次只推薦 3 件：這殿神明最愛的、最便宜的入門款、特別款（最貴的那一件）；其他收進「全部供品」
+    const picks = () => {
+      const out = [], add = (it, why) => { if (it && !out.some((x) => x.it === it)) out.push({ it, why }); };
+      const fav = ITEMS.find((x) => x.fav.includes(here)) || ITEMS.find((x) => x.id === 'mian');
+      add(fav, '這殿神明最愛');
+      add([...ITEMS].sort((a, b) => a.price - b.price).find((x) => !out.some((o) => o.it === x)), '便宜入門');
+      add([...ITEMS].sort((a, b) => b.price - a.price).find((x) => !out.some((o) => o.it === x)), '特別款');
+      return out;
+    };
+    const card = (it, why) => {
+      const favs = it.fav.map((h) => ctx.godName(h)).filter(Boolean);
+      const own = pantry.count(it.id), poor = wallet.balance() < it.price;
+      return `<div class="shop-item${it.fav.includes(here) ? ' here' : ''}">
+        ${why ? `<span class="shop-fav">${why}</span>` : favs.length ? `<span class="shop-fav">${favs.join('・')}最愛</span>` : ''}
+        <img src="${it.img}" alt="" loading="lazy"><b>${it.name}</b><small>${favs.length ? `送給${favs.join('、')}・` : ''}${it.mean}</small>
+        <button type="button" class="shop-buy" data-buy="${it.id}" ${poor ? 'disabled' : ''} aria-label="用 ${it.price} 福氣幣買${it.name}"><i class="fu-coin" aria-hidden="true">福</i>${it.price}</button>
+        ${own ? `<span class="shop-own">有 ${own}</span>` : ''}</div>`;
+    };
     const draw = () => {
+      const rec = picks();
       // 這殿神明最愛的排最前面
-      const list = [...ITEMS].sort((a, b) => (b.fav.includes(here) ? 1 : 0) - (a.fav.includes(here) ? 1 : 0));
+      const rest = [...ITEMS].filter((x) => !rec.some((r) => r.it === x)).sort((a, b) => (b.fav.includes(here) ? 1 : 0) - (a.fav.includes(here) ? 1 : 0));
       return `<div class="shop-head"><span class="shop-bal"><i class="fu-coin" aria-hidden="true">福</i><b>${wallet.balance()}</b> 福氣幣</span><span class="shop-bag">供品籃 ${pantry.total()} 樣</span></div>
-        <p class="shop-tip">每天上香、摸財神元寶都會得到福氣幣。買好的供品放在供品籃，進殿點右上角<b>供品</b>就能擺上桌。標<b>最愛</b>的擺給那位神明，神明會回禮。</p>
-        <div class="shop-grid">${list.map((it) => {
-          const favs = it.fav.map((h) => ctx.godName(h)).filter(Boolean);
-          const own = pantry.count(it.id), poor = wallet.balance() < it.price;
-          return `<div class="shop-item${it.fav.includes(here) ? ' here' : ''}">
-            ${favs.length ? `<span class="shop-fav">${favs.join('・')}最愛</span>` : ''}
-            <img src="${it.img}" alt="" loading="lazy"><b>${it.name}</b><small>${it.mean}</small>
-            <button type="button" class="shop-buy" data-buy="${it.id}" ${poor ? 'disabled' : ''} aria-label="用 ${it.price} 福氣幣買${it.name}"><i class="fu-coin" aria-hidden="true">福</i>${it.price}</button>
-            ${own ? `<span class="shop-own">有 ${own}</span>` : ''}</div>`;
-        }).join('')}</div>
+        <p class="shop-tip">買好的供品放在供品籃，進殿點<b>供品</b>擺上桌，擺給祂最愛的，神明會回禮。</p>
+        <h4 class="shop-sec">今天推薦</h4>
+        <div class="shop-grid">${rec.map((r) => card(r.it, r.why)).join('')}</div>
+        <button type="button" class="btn shop-all-btn" id="shopAll" aria-expanded="${showAll}">${showAll ? '收起全部供品' : `看全部供品（${rest.length} 種）`}</button>
+        ${showAll ? `<div class="shop-grid">${rest.map((it) => card(it)).join('')}</div>` : ''}
         ${opts.back ? '<button type="button" class="btn" id="shopBack">買好了，去擺供品</button>' : ''}`;
     };
     const body = openSheet('廟口供品店', `<div class="shop">${draw()}</div>`);
     const root = body.querySelector('.shop');
     root.addEventListener('click', (e) => {
+      if (e.target.closest('#shopAll')) { showAll = !showAll; root.innerHTML = draw(); return; }
       if (e.target.closest('#shopBack')) { ctx.closeSheet(); opts.back(); return; }
       const b = e.target.closest('[data-buy]'); if (!b) return;
       const it = itemById(b.dataset.buy);
