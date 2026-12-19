@@ -175,6 +175,7 @@ export function makeStage(host, { sfx, say, onClose }) {
   const burst = (kind, x, y, n = 16, o) => { for (let i = 0; i < n; i++) emit(kind, x, y, typeof o === 'function' ? o(i) : o); };
   function floatText(text, x, y, color = '#FFF4D0') {
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const half = Math.min(170, String(text).length * 12.5 + 8); x = Math.max(half, Math.min(360 - half, x)); // 靠邊的物件冒出長字，不要切掉
     el.setAttribute('x', x); el.setAttribute('y', y); el.setAttribute('text-anchor', 'middle');
     el.setAttribute('class', 'fest-float'); el.setAttribute('fill', color); el.textContent = text;
     fxL.appendChild(el); later(1500, () => el.remove());
