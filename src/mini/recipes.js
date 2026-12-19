@@ -207,12 +207,12 @@ export function tapRush(st, o, cfg, done) {
 // cfg: q, opts[{k,label,svg,ok,hint}], y, hall
 export function choose(st, o, cfg, done) {
   const L = layer(st); const E = (h) => L.insertAdjacentHTML('beforeend', h);
-  let tries = 0; const n = cfg.opts.length, gap = Math.min(96, 330 / n), x0 = 180 - gap * (n - 1) / 2, y = cfg.y ?? 540;
+  let tries = 0; const t0 = performance.now(); const n = cfg.opts.length, gap = Math.min(96, 330 / n), x0 = 180 - gap * (n - 1) / 2, y = cfg.y ?? 540;
   E(bubble(180, cfg.qy ?? 200, cfg.q, { w: 250 }));
   cfg.opts.forEach((op, i) => {
     const el = st.add(`<g class="fest-hit" data-nograb transform="translate(${x0 + gap * i} ${y})"><rect x="${-gap / 2 + 3}" y="-44" width="${gap - 6}" height="88" rx="14" fill="#FFF3D6" opacity=".9" stroke="#8A5A2B" stroke-width="2"/>${op.svg ? `<g transform="translate(0 -8)">${op.svg}</g>` : ''}<text y="${op.svg ? 36 : 6}" text-anchor="middle" font-size="${op.svg ? 12 : 14}" font-weight="800" fill="#4A2A14">${esc(op.label || '')}</text></g>`);
     L.appendChild(el);
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tries++;
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (performance.now() - t0 < 900) { st.floatText('先看看題目', 180, y - 70, '#FFF4D0'); return; } tries++; // 題目剛出現不到 1 秒的點擊不算，避免亂點就過
       if (op.ok) { st.burst('star', x0 + gap * i, y - 40, 12); st.sfx.chime?.(); op.say && st.say?.(op.say, 'god'); el.querySelector('rect').setAttribute('fill', '#BDF0BD'); st.later(600, () => { L.remove(); done({ tries, k: op.k, op }); }); }
       else { st.sfx.pop(); st.floatText(op.hint || '不是這個', x0 + gap * i, y - 60, '#FFD0B0'); op.say && st.say?.(op.say, 'temple'); el.querySelector('rect').setAttribute('fill', '#F4C4B4'); }
     });

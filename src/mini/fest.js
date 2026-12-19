@@ -188,7 +188,7 @@ export const kowtow = {
   id: 'kowtow', scene: bg('tiangong', { wall: ['#3A2A50', '#6A3A40'], table: 470, tableColor: ['#8A3020', '#5A2014'] }),
   A(st, o, next) {
     const SEQ = []; for (let r = 0; r < 3; r++) SEQ.push('k', 'b', 'b', 'b', 'u'); // 跪、叩、起
-    const NAME = { k: '跪（往下滑）', b: '叩（點一下）', u: '起（往上滑）' }; let i = 0, wrong = 0, win = false, want = null, fake = false, resolved = true, t0 = 0, dead = false;
+    const NAME = { k: '跪（往下滑）', b: '叩（點一下）', u: '起（往上滑）' }; let i = 0, wrong = 0, retried = false, win = false, want = null, fake = false, resolved = true, t0 = 0, dead = false;
     st.add(`<g id="elder" transform="translate(78 592)">${(() => { const k = o.chars?.byId?.('agong')?.kneel; return k ? `<image href="${k}" x="-60" y="-140" width="120" height="140" preserveAspectRatio="xMidYMax meet"/>` : faceH(o, 'agong', 40); })()}</g><g id="me" transform="translate(180 560)">${meImg(o, 120, 130)}</g><g id="cue">${bubble(180, 120, '', { w: 190 })}</g>${tip('阿公示範什麼，你就做什麼；聽到鼓聲但阿公沒動就不要動')}`);
     st.progress?.(0, SEQ.length);
     say2(st, '跟著阿公做三跪九叩：<b>往下滑＝跪、點一下＝叩頭、往上滑＝起身</b>。鼓聲忽快忽慢，還有<b>假拍</b>（阿公沒動就不要動）。', 'temple');
@@ -196,6 +196,7 @@ export const kowtow = {
     const move = (k) => { if (k === 'k') place(me, 180, 590, 1, 0); else if (k === 'b') st.tween(250, (q) => place(me, 180, 590 + Math.sin(q * Math.PI) * 14)); else place(me, 180, 560); };
     const judge = (a) => { if (resolved) { if (fake || !want) { wrong++; st.floatText('阿公回頭看你', 180, 300, '#FFD0B0'); } return; } resolved = true; if (a === want) { move(a); st.sfx.pop(); st.floatText(want === 'b' ? '叩！' : want === 'k' ? '跪' : '起身', 180, 300, STAR); st.burst('spark', 180, 520, 5); i++; st.progress?.(i, SEQ.length); st.later(rand(380, 600), step); } else { wrong++; st.floatText('阿公回頭看你一眼', 180, 300, '#FFD0B0'); resolved = true; st.later(500, step); } };
     function step() {
+      if (dead) return; if (i >= SEQ.length && wrong > 5 && !retried) { retried = true; i = 0; wrong = 0; st.progress?.(0, SEQ.length); st.floatText('做太亂了，阿公叫你重來一次', 180, 300, '#FFD0B0'); say2(st, '阿公搖搖頭：「再來一次，<b>跟著鼓聲</b>。」', 'temple'); st.later(1200, step); return; }
       if (dead) return; if (i >= SEQ.length) { dead = true; st.buttons([]); st.burst('star', 180, 250, 26); return next(wrong <= 1 ? '九叩做完，整整齊齊，天空亮起來了，天公笑了。' : `九叩做完（${wrong} 次跟錯），天空亮了一下，天公說：「誠心最重要。」`); }
       if (!fake && Math.random() < .2 && i > 1) { fake = true; want = null; resolved = false; cue('咚咚咚（假拍）'); st.sfx.knock?.(); st.later(1100, () => { fake = false; resolved = true; step(); }); return; }
       fake = false; want = SEQ[i]; resolved = false; cue(NAME[want]); st.sfx.knock?.(); const tm = rand(1500, 2300); const my = i; st.later(tm, () => { if (!resolved && i === my) { resolved = true; wrong++; st.floatText('慢了', 180, 300, '#FFD0B0'); i++; st.progress?.(i, SEQ.length); step(); } });
