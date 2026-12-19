@@ -56,7 +56,7 @@ import { initAmulet, AMULETS } from './amulet.js';
 import { initFest } from './fest/index.js';
 import { lunarFix, lunarOf, FESTIVALS } from './fest/core.js';
 import { wallet, EARN } from './wallet.js';
-import { initShop, pantry, itemById, favOf, VEG_HALLS, notForHall } from './shop.js';
+import { initShop, RESP, pantry, itemById, favOf, VEG_HALLS, notForHall } from './shop.js';
 import { lazyHosts } from './lazyhost.js'; // 還沒打開的殿／攤位先不下載圖
 import { openDonate, donateOn } from './donate.js'; // 香油錢箱（真的錢，自願贊助作者）
 import mapUrl from './assets/temple-map.webp';
@@ -1299,7 +1299,17 @@ function checkin() {
   return gain;
 }
 
+// 虎爺印記：同一天摸過虎爺、也餵過小魚乾，就蓋一個印記（第一次摸打招呼、再摸撒嬌、餵魚有獎勵）
+function tigerMark(kind) {
+  const d = (state.tigerDay = state.tigerDay && state.tigerDay.date === dayKey() ? state.tigerDay : { date: dayKey(), pet: 0, feed: 0 });
+  d[kind] = (d[kind] || 0) + 1; save();
+  if (d.pet && d.feed && !d.marked) {
+    d.marked = 1; (state.tigerMarks ||= []).push(dayKey()); save();
+    setTimeout(() => { burst('heart', 130, 400, 8); wallet.earn(3, '虎爺印記', 130, 380); daily?.showToast(`<b>虎爺印記 +1</b><br>今天陪虎爺玩過了，已收集 ${state.tigerMarks.length} 個`); }, 700);
+  }
+}
 function petTiger() {
+  tigerMark('pet');
   catHappy(); daily?.hit('tiger');
   state.affection += 1; save(); tigerGifts();
   const gain = checkin();
@@ -1307,6 +1317,7 @@ function petTiger() {
     burst('fish', 130, 430, Math.min(gain, 5));
     say(`虎爺伸了個懶腰，叼來今天的開運小魚乾 ×${gain}、福氣幣 +${checkin.fu}！${state.streak % 7 === 0 ? '連續七天，加碼！' : `已連續參拜 ${state.streak} 天。`}${isYa ? '今天做牙，虎爺加菜雙倍。' : ''}點右上角小魚乾可以餵虎爺。`, 'cat');
   } else {
+    if ((state.tigerDay?.pet || 0) === 2) { say('虎爺第一次被你摸，還有點害羞；這次主動把頭鑽進你手心撒嬌。', 'cat'); return; }
     const lines = ['呼嚕呼嚕……（虎爺翻出肚子）', '虎爺用頭蹭了蹭你的手。', '虎爺瞇起眼睛，鈴鐺叮了一聲。', '虎爺說：今天也辛苦了喵。', '虎爺把尾巴捲在你手上，看起來很放心。'];
     say(lines[Math.floor(Math.random() * lines.length)], 'cat');
   }
@@ -1320,6 +1331,7 @@ function openTiger() {
       <p class="hint">下壇將軍虎爺，鎮守神桌下，招財、防小人。每天來摸摸祂，就能領開運小魚乾。</p>
       <div class="cat-panel">
         <div class="stat"><small>開運小魚乾</small><b>${state.fish}</b></div>
+        <div class="stat"><small>虎爺印記${state.tigerDay?.date === dayKey() && state.tigerDay.marked ? '（今天蓋好了）' : '（摸＋餵）'}</small><b>${(state.tigerMarks || []).length}</b></div>
         <div class="stat"><small>心情 Lv.${lv}${TIGER_GIFTS.find(([l]) => l > lv) ? `・Lv.${TIGER_GIFTS.find(([l]) => l > lv)[0]} 送虎爺${TIGER_GIFTS.find(([l]) => l > lv)[2]}` : ''}</small><b>${state.affection}</b><div class="meter"><i style="width:${pct}%"></i></div></div>
       </div>
       <div class="field"><span>這週簽到（第 7 天送 5 條${isYa ? '，今天做牙雙倍' : ''}）</span><div class="week">${Array.from({ length: 7 }, (_, i) => `<i class="${i < days ? 'on' : ''}"></i>`).join('')}</div></div>
@@ -1334,7 +1346,7 @@ function openTiger() {
     $('#tFeed', body).addEventListener('click', () => {
       if (!state.fish) return;
       const before = level();
-      state.fish -= 1; state.affection += 10; save(); updateFish(); tigerGifts();
+      state.fish -= 1; state.affection += 10; save(); updateFish(); tigerGifts(); tigerMark('feed');
       daily?.hit('feed');
       catHappy(); burst('fish', 130, 435, 1);
       emit('text', 130, 400, { text: '心情 +10', color: '#FFD0A0' });
@@ -1517,7 +1529,7 @@ function placeItem(id) {
       bow(); sfx.chime(); sfx.buzz([10, 40, 10]); burst('heart', 182, 300, 8);
       if (hall === 'main') S('halo').setAttribute('opacity', '.8');
       wallet.earn(back, `${god}回禮`, 182, 270);
-      say(`${god}最愛${it.name}了！神像好像笑了一下，回禮福氣幣 +${back}。`, 'god');
+      say(`${god}最愛${it.name}了！${RESP[it.id] ? `祂說：「${RESP[it.id]}」` : '神像好像笑了一下，'}回禮福氣幣 +${back}。`, 'god');
     }, 350);
     return;
   }
@@ -1796,7 +1808,8 @@ function buildMap() {
   $('#mapImg').src = mapUrl;
   const html = AREAS.map((a) => `<button type="button" class="area${a.main ? ' main' : ''}${a.title ? ' title' : ''}${a.cls ? ` ${a.cls}` : ''}" data-area="${a.id}"
     style="left:${a.x}%;top:${a.y}%;min-width:${a.w}%;${a.h ? `min-height:${a.h * 1.433}cqw;` : ''}">${esc(a.name)}</button>`).join('');
-  $('#mapView').insertAdjacentHTML('afterbegin', '<button type="button" class="map-rec" id="mapRec" hidden></button>');
+  $('#mapView').insertAdjacentHTML('afterbegin', '<div class="map-bar"><button type="button" class="map-rec" id="mapRec" hidden></button><button type="button" class="map-all" id="mapAll">全部地點</button></div>');
+  $('#mapAll').addEventListener('click', openAllPlaces);
   wrap.insertAdjacentHTML('beforeend', `<button type="button" class="hall-hit" data-area="hall" aria-label="進入正殿參拜"></button><div class="plaque">心靈大廟</div>${html}`);
   $('#mapRec').addEventListener('click', (e) => { wrap.querySelector(`.area[data-area="${e.currentTarget.dataset.area}"]`)?.click(); });
   wrap.addEventListener('click', (e) => {
@@ -1874,6 +1887,36 @@ function areaState(a) {
   }
   if (a.info && !(state.seenArea || {})[a.id]) return 'new';
   return '';
+}
+// 全部地點：分四個區域列出，每個地點寫上狀態（今日推薦／尚未完成／已完成／節日限定／新）
+const REGIONS = [
+  ['正殿', '參拜與問事', ['hall', 'jieqian', 'fahui', 'jinting']],
+  ['專科殿', '財神、月老、文昌等', ['wings', 'caishen', 'yuelao', 'wenchang', 'jigong']],
+  ['後院', '靜心、伴讀、睡前', ['backyard', 'study', 'sleep', 'wash', 'pond']],
+  ['廟口', '供品、夜市、戲台', ['shop', 'yeshi', 'xitai', 'banquet', 'shoujing', 'xiaoren', 'board', 'gate', 'donate']],
+];
+function placeTag(a, recId) {
+  const st = areaState(a);
+  if (a.id === recId) return ['rec', '今日推薦'];
+  if (st === 'fest') return ['fest', '節日限定'];
+  if (st === 'done') return ['done', '已完成'];
+  if (st === 'todo') return ['todo', '尚未完成'];
+  if (st === 'new') return ['new', '還沒去過'];
+  return ['', ''];
+}
+function openAllPlaces() {
+  sfx.knock();
+  const recId = $('#mapRec')?.dataset.area;
+  const body = openSheet('全部地點', REGIONS.map(([name, sub, ids]) => {
+    const list = ids.map((id) => AREAS.find((x) => x.id === id)).filter(Boolean);
+    if (!list.length) return '';
+    return `<h4 class="pl-h">${name}<small>${sub}</small></h4><div class="pl-list">${list.map((a) => { const [c, t] = placeTag(a, recId);
+      return `<button type="button" class="pl-row" data-pl="${a.id}"><span>${esc(a.name.replace('・進入參拜', ''))}</span>${t ? `<i class="pl-tag ${c}">${t}</i>` : ''}</button>`; }).join('')}</div>`;
+  }).join(''));
+  body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pl]'); if (!b) return;
+    closeSheet(); $('#mapWrap').querySelector(`.area[data-area="${b.dataset.pl}"]`)?.click();
+  });
 }
 function paintBadges() {
   document.querySelectorAll('#mapWrap .area').forEach((el) => {

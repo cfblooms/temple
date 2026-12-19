@@ -327,7 +327,8 @@ export function day4(st, o) {
 function sweep(st, o, c) {
   const JUNK = ['帳單', '拖延症', '月光族', '宿醉', '胖三公斤', '卡費'];
   const REST = [262, 566];
-  const js = JUNK.map((t, i) => ({ t, x: 70 + (i % 3) * 100 + rand(-12, 12), y: 360 + Math.floor(i / 3) * 78 + rand(-8, 8), r: rand(-9, 9), out: false }));
+  const QUIP = ['帳單：「我下個月還會回來！」', '拖延症：「明天再掃好不好……」', '月光族：「等等，我還有最後一杯奶茶！」', '宿醉：「頭好痛，別大力搖我……」', '胖三公斤：「我很頑固！」', '卡費：「我可以分三期……」'];
+  const js = JUNK.map((t, i) => ({ t, hp: i === 4 || i === 1 ? 2 : 1, x: 70 + (i % 3) * 100 + rand(-12, 12), y: 360 + Math.floor(i / 3) * 78 + rand(-8, 8), r: rand(-9, 9), out: false }));
   let swept = 0, pos = [...REST], last = [...REST], ghost = false;
   const tag = (j, i) => `<g id="jk${i}" transform="translate(${j.x} ${j.y}) rotate(${j.r})">${junkArt(i)}${hasArt('cj-junk-' + JUNK_ART[i]) ? `<rect x="-30" y="12" width="60" height="20" rx="10" fill="#3A2418" opacity=".85"/><text y="27" text-anchor="middle" class="fest-small" style="font-size:12px;font-weight:900" fill="#FFF4E0">${j.t}</text>` : `<rect x="-38" y="-16" width="76" height="32" rx="6" fill="#8C8478" stroke="#4A443C" stroke-width="2"/><text y="5" text-anchor="middle" class="fest-small" style="font-size:14px;font-weight:900" fill="#FFF4E0">${j.t}</text>`}</g>`;
   const broom = hasArt('cj-broom') ? `<image href="${artUrl('cj-broom')}" x="-60" y="-150" width="120" height="200"/>` : `<rect x="-4" y="-112" width="8" height="112" rx="3" fill="#9A6A3A" transform="rotate(-8)"/><g transform="translate(-14 -6)"><path d="M-26 0 h52 l10 46 h-72z" fill="#D9B45A" stroke="#8A6A2A" stroke-width="2"/>${[...Array(7)].map((_, i) => `<line x1="${-30 + i * 10}" y1="8" x2="${-34 + i * 11}" y2="44" stroke="#8A6A2A" stroke-width="1.5"/>`).join('')}</g>`;
@@ -336,10 +337,12 @@ function sweep(st, o, c) {
     <g id="gh" opacity="0" transform="translate(290 270)">${hasArt('cj-poorghost') ? `<image href="${artUrl('cj-poorghost')}" x="-56" y="-98" width="112" height="146"/>${T(0, 62, '窮神', 12)}` : `<path d="M-26 30 Q-30 -30 0 -34 Q30 -30 26 30 l-8 -8 l-9 8 l-9 -8 l-9 8 l-9 -8z" fill="#B4B0C8" stroke="#5A5670" stroke-width="2"/><circle cx="-9" cy="-10" r="4" fill="#3A3650"/><circle cx="9" cy="-10" r="4" fill="#3A3650"/><path d="M-8 8 q8 -7 16 0" stroke="#3A3650" stroke-width="2.5" fill="none"/>${T(0, 52, '窮神', 12)}`}</g>
     ${js.map(tag).join('')}<g id="br" class="fest-hit" filter="url(#fToy)">${broom}</g>`);
   const br = st.$('#br'); place(br, ...REST);
-  st.say('初五「破五送窮」！拿掃把把<b>帳單、拖延症…</b>這些窮氣掃出門外。', 'temple');
+  st.say('初五「破五送窮」！拿掃把把<b>帳單、拖延症…</b>這些窮氣掃出門外。有的很頑固，要掃兩次。', 'temple');
   const out = (j, i) => {
-    if (j.out) return; j.out = true; swept++; st.sfx.pop(); st.floatText(pick(['掃出去！', '送走了！', '掰掰！']), clamp(j.x, 40, 320), clamp(j.y, 200, 560), '#FFE08A');
-    st.$('#jk' + i).style.display = 'none'; setPill(st, 'sc', `窮氣掃掉 ${swept} / 6`);
+    if (j.out) return; j.out = true; swept++; st.sfx.pop(); st.sfx.buzz?.(12); st.floatText(pick(['掃出去！', '送走了！', '掰掰！']), clamp(j.x, 40, 320), clamp(j.y, 200, 560), '#FFE08A');
+    st.burst('star', clamp(j.x, 40, 320), clamp(j.y, 200, 560), 8, { color: '#FFE08A' });
+    st.say(QUIP[i], 'temple');
+    { const el = st.$('#jk' + i), bx = j.x, by = j.y, br0 = j.r; st.tween(260, (k) => el.setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)}) rotate(${br0 + k * 180}) scale(${(1 - k).toFixed(2)})`), () => { el.style.display = 'none'; }); } setPill(st, 'sc', `窮氣掃掉 ${swept} / 6`);
     if (swept === 3 && !ghost) { ghost = true; st.$('#gh').setAttribute('opacity', 1); st.say('窮神出現了：「我不想走…」再掃掉剩下的，祂就待不住了。', 'temple'); }
     if (swept >= js.length) {
       st.buttons([]); st.sfx.chime(); st.$('#gh').setAttribute('opacity', 0); st.burst('star', 290, 270, 14); st.floatText('窮神被趕走了！', 180, 250, '#FFE08A');
@@ -350,7 +353,7 @@ function sweep(st, o, c) {
     onStart() { st.zoom(180, 440, 300); },
     onMove(x, y) {
       const dx = x - last[0], dy = y - last[1]; last = [x, y]; pos = [x, y]; place(br, x, y);
-      js.forEach((j, i) => { if (j.out) return; if (D([x, y], [j.x, j.y]) < 54) { j.x += dx * 1.15; j.y += dy * .7 + (j.y < y ? 0 : 0); j.x = j.x + (j.x < x ? -1.2 : 1.2); st.$('#jk' + i).setAttribute('transform', `translate(${j.x.toFixed(1)} ${j.y.toFixed(1)}) rotate(${j.r + dx * .6})`); if (j.x < 26 || j.x > 334 || j.y > 600 || j.y < 150) out(j, i); } });
+      js.forEach((j, i) => { if (j.out) return; if (D([x, y], [j.x, j.y]) < 54) { j.x += dx * 1.15; j.y += dy * .7 + (j.y < y ? 0 : 0); j.x = j.x + (j.x < x ? -1.2 : 1.2); st.$('#jk' + i).setAttribute('transform', `translate(${j.x.toFixed(1)} ${j.y.toFixed(1)}) rotate(${j.r + dx * .6})`); if (j.x < 26 || j.x > 334 || j.y > 600 || j.y < 150) { if (j.hp > 1) { j.hp--; j.x = 180; j.y = 380; st.$('#jk' + i).setAttribute('transform', `translate(180 380) rotate(${j.r})`); st.floatText('還黏著！再掃一次', 180, 330, '#FFB0A0'); } else out(j, i); } } });
     },
     onUp() { st.reset(300); last = [...pos]; },
   });
