@@ -135,12 +135,23 @@ const qigui = {
     }
     // 先跟神明說想求什麼（紅紙條會貼在托盤上）
     function pickWish() {
-      st.buttons(WISH.map((w) => ({ label: `求${w}`, on: () => {
-        wish = w; st.sfx.pop();
-        st.add(`<g transform="translate(${ALTAR[0]} ${ALTAR[1] + 52})" pointer-events="none"><rect x="-34" y="-12" width="68" height="24" rx="3" fill="#E0443E" stroke="#F3C64A" stroke-width="1.5"/><text y="6" text-anchor="middle" class="fest-small" fill="#FFE29A">求${w}</text></g>`);
-        st.say(`跟神明說：想乞一隻紅龜回家，<b>求${w}</b>。現在擲筊，聖筊就能借。`, 'temple');
-        st.buttons([{ label: '擲筊乞龜', primary: true, on: toss }]);
-      } })));
+      st.say('先挑一張<b>紅紙條</b>，寫上今年想求的事，<b>點一下</b>它就會飛到神桌的托盤上。', 'temple');
+      st.buttons([]);
+      const slips = WISH.map((w, i) => {
+        const x = 68 + (i % 3) * 112, y = 582 + Math.floor(i / 3) * 42, tilt = (i % 2 ? 4 : -4);
+        const g = st.add(`<g class="fest-hit" data-nograb transform="translate(${x} ${y}) rotate(${tilt})"><rect x="-48" y="-17" width="96" height="34" rx="4" fill="#E0443E" stroke="#F3C64A" stroke-width="2"/><text y="6" text-anchor="middle" class="fest-small" style="font-size:15px;font-weight:900" fill="#FFE29A">求${w}</text></g>`);
+        g.addEventListener('pointerdown', (e) => {
+          e.stopPropagation(); if (wish) return; wish = w; st.sfx.pop();
+          slips.forEach((o) => { if (o !== g) o.style.opacity = '.25'; });
+          st.tween(520, (k, e2) => place(g, x + (ALTAR[0] - x) * e2, y + (ALTAR[1] + 52 - y) * e2, 1 - e2 * .15, tilt * (1 - e2)), () => {
+            slips.forEach((o) => o.remove());
+            st.add(`<g transform="translate(${ALTAR[0]} ${ALTAR[1] + 52})" pointer-events="none"><rect x="-34" y="-12" width="68" height="24" rx="3" fill="#E0443E" stroke="#F3C64A" stroke-width="1.5"/><text y="6" text-anchor="middle" class="fest-small" fill="#FFE29A">求${w}</text></g>`);
+            st.say(`跟神明說：想乞一隻紅龜回家，<b>求${w}</b>。現在擲筊，聖筊就能借。`, 'temple');
+            st.buttons([{ label: '擲筊乞龜', primary: true, on: toss }]);
+          });
+        });
+        return g;
+      });
     }
 
     async function toss() {

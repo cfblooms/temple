@@ -21,3 +21,43 @@
 .fest-more summary { cursor: pointer; color: #8E2A1E; padding: 4px 0; }
 /* 重陽等亮背景：提示字描邊加粗 */
 .fest-host .fest-tip { stroke: rgb(30 10 4 / .92); stroke-width: 5px; stroke-linejoin: round; }
+
+/* ---- 2-1～2-4：殿內頂部整理 ---- */
+.fish[hidden] { display: none !important; }
+@media (max-width: 600px), (pointer: coarse) {
+  .snd-btn { display: none; }               /* 音效鈕收進「更多 › 設定」 */
+}
+.bar-pop .pop-set span { font-size: 18px; display: block; line-height: 1.2; }
+/* 獻供、燒金紙是參拜流程：在「更多」裡標出來 */
+.bar-pop button[data-act="offer"], .bar-pop button[data-act="joss"] { position: relative; box-shadow: inset 0 0 0 2px #E6B85C; background: #FFF6DC; }
+.bar-pop button[data-act="offer"]::after, .bar-pop button[data-act="joss"]::after {
+  content: '參拜'; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 0 6px; border-radius: 99px;
+  background: #B3261E; color: #fff; font-size: 10px; line-height: 15px; white-space: nowrap;
+}
+/* 右上兩顆圖示加上字（今日、供品） */
+.chip-cap { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); display: block !important; font-style: normal; font-size: 10.5px; line-height: 12px; color: #fff; text-shadow: 0 0 3px #3a160f, 0 0 3px #3a160f, 0 0 2px #3a160f; white-space: nowrap; pointer-events: none; }
+.today-chip span.chip-cap, .today-chip em { display: block !important; }
+
+/* ---- 4-4 人偶編輯：先看 6 個推薦，其餘分類收在「更多角色」 ---- */
+.av-cats.collapsed button[data-cat]:not([data-cat="推薦"]) { display: none; }
+.av-cats:not(.collapsed) .av-more { display: none; }
+.av-more { border: 1.5px dashed #C99A3A; background: transparent; color: #8E2A1E; border-radius: 99px; padding: 4px 12px; font: inherit; font-size: 13px; }
+
+/* ---- 4-2 地圖：先只顯示主要地點標籤（有待辦／直播中的照樣顯示） ---- */
+.map-wrap.few .area:not(.core):not(.due):not(.live):not(.donate) { display: none; }
+.map-bar { flex-wrap: wrap; }
+.map-bar .map-news { position: static !important; }
+
+/* ---- 12/20 第二輪 ---- */
+/* N2 奇遇：頂部一行小橫幅，不再蓋住下方畫面 */
+.quest-toast:has(.qiyu-line) { top: 64px !important; bottom: auto !important; width: auto; max-width: 92%; padding: 6px 12px; border-radius: 99px; white-space: nowrap; }
+.qiyu-line { display: inline-flex; align-items: center; gap: 4px; }
+.qiyu-line .qiyu-share { margin: 0 0 0 6px; padding: 2px 10px; }
+/* U1 攤位底欄：按鈕加高、字放大（殿內主列不動） */
+@media (max-width: 600px), (pointer: coarse) {
+  .bar:not(#bar) button { min-height: 52px; font-size: 13px; }
+  .bar:not(#bar) button svg { width: 22px; height: 22px; }
+}
+/* U2 殿內畫面上緣淡出到頂欄底色，不再硬切掉天花板與燈籠 */
+.scene-wrap.wide:not(.festing)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 34px; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, var(--bg), rgb(252 233 220 / 0)); }
+@media (prefers-color-scheme: dark) { .scene-wrap.wide:not(.festing)::before { background: linear-gradient(to bottom, var(--bg), rgb(27 17 14 / 0)); } }

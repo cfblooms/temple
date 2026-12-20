@@ -121,6 +121,11 @@ export function makeStage(host, { sfx, say, onClose }) {
   <div class="fest-actions"></div>`;
   const svg = host.querySelector('svg'), world = svg.querySelector('#fWorld'), fxL = svg.querySelector('#fFx');
   const actions = host.querySelector('.fest-actions'), steps = host.querySelector('.fest-steps');
+  // 文字超出畫面邊緣就壓縮到畫面內（SVG 文字不會自己折行）
+  let fitT = 0;
+  const fitText = () => { fitT = 0; world.querySelectorAll('text').forEach((t) => { if (t.dataset.fit) return; try { const b = t.getBBox(); if (b.width > 336) { t.setAttribute('textLength', '332'); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); t.dataset.fit = '1'; } } catch { /* 還沒畫出來 */ } }); };
+  const fitMo = new MutationObserver(() => { if (!fitT) fitT = setTimeout(fitText, 80); });
+  fitMo.observe(world, { childList: true, subtree: true });
   let view = { x: 0, y: 0, w: VW }, camRun = 0, alive = true;
   const cleanups = [], timers = [];
   const setView = (v) => { view = v; svg.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${(v.w * VH / VW).toFixed(2)}`); };
@@ -252,7 +257,7 @@ export function makeStage(host, { sfx, say, onClose }) {
     onCleanup(fn) { cleanups.push(fn); },
     get alive() { return alive; },
     destroy() {
-      alive = false; camRun++;
+      alive = false; camRun++; fitMo.disconnect(); clearTimeout(fitT);
       timers.forEach(clearTimeout); cleanups.forEach((f) => f());
       parts.length = 0; host.innerHTML = '';
     },

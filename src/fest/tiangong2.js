@@ -38,24 +38,24 @@ export function tgTower(st, o, next) {
   const SL = slotsOf(), N = SL.length, ANCHOR = [180, 52];
   // 每次玩都不一樣：吊繩長度、擺幅、速度、起始方向、阿嬤的叮嚀
   const L = rand(130, 170), amp = rand(.38, .62), w = rand(1.7, 2.5), dir = Math.random() < .5 ? 1 : -1, t0 = rand(0, 6);
-  const placed = []; let idx = 0, tries = 0, perfect = 0, miss = 0, dropping = false, time = 0, running = true;
+  const placed = []; let phase = 0, idx = 0, tries = 0, perfect = 0, miss = 0, dropping = false, time = 0, running = true;
   const hint = pick(['疊越高，天公越歡喜。', '橘子（桔）諧音「吉」，疊起來就是大吉大利。', '阿嬤說：手穩一點，不要抖。', '放在虛線圈圈上，才會疊得直。']);
   st.set(`${stage(DEFS)}
     <g id="tw"></g>
     <g id="mk"></g>
     <path id="str" stroke="#C8302A" stroke-width="2.4" fill="none"/>
     <g id="sw" filter="url(#fToy)"></g>
-    <text id="tip" x="180" y="575" text-anchor="middle" class="fest-tip">看準時機，點一下放橘子</text>`);
+    <text id="tip" x="180" y="575" text-anchor="middle" class="fest-tip">看準時機，點畫面放橘子（越往上擺得越快）</text>`);
   const sw = st.$('#sw'), str = st.$('#str'), tw = st.$('#tw'), mk = st.$('#mk');
   const mark = () => { const [x, y] = SL[idx]; mk.innerHTML = `<ellipse cx="${x}" cy="${y + R * .75}" rx="${R + 4}" ry="5" fill="none" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="4 3"/>`; };
-  const swingPos = () => { const th = dir * amp * Math.sin(t0 + time * w); return [ANCHOR[0] + L * Math.sin(th), ANCHOR[1] + L * Math.cos(th)]; };
+  const swingPos = () => { const th = dir * amp * (1 + idx * .09) * Math.sin(t0 + phase); return [ANCHOR[0] + L * Math.sin(th), ANCHOR[1] + L * Math.cos(th)]; };
   const draw = () => { const [x, y] = swingPos(); str.setAttribute('d', `M${ANCHOR[0]} ${ANCHOR[1] - 8}L${x.toFixed(1)} ${(y - R).toFixed(1)}`); sw.innerHTML = ORANGE(x, y); return [x, y]; };
   const wobble = () => { const k = Math.min(1, miss * .25 + placed.reduce((s, p) => s + Math.abs(p.off), 0) / 60); return k; };
   mark(); draw(); st.progress(0, 7);
   st.say(`天公生，要在頂桌正中擺一座<b>柑塔</b>。橘子盪過來時<b>點一下</b>，讓它掉在<b>虛線圈圈</b>上。${hint}`, 'temple');
   // 動畫迴圈
   let last = performance.now();
-  const loop = (t) => { if (!st.alive || !running) return; time += Math.min(.05, (t - last) / 1000); last = t; if (!dropping) draw(); requestAnimationFrame(loop); };
+  const loop = (t) => { if (!st.alive || !running) return; const dt = Math.min(.05, (t - last) / 1000); time += dt; phase += dt * w * (1 + idx * .12); last = t; if (!dropping) draw(); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   const drop = () => {
     if (dropping || !running) return; dropping = true; tries++;
@@ -83,7 +83,7 @@ export function tgTower(st, o, next) {
     });
   };
   st.touch({ down() { drop(); } });
-  st.buttons([{ label: '放！', primary: true, on: drop }]);
+  // 不再有「放！」鈕：直接點畫面（點橘子或任何地方）
   function end() {
     running = false; st.buttons([]); st.sfx.chime(); st.burst('star', 180, 250, 20);
     const bestKey = 'fest-tg-tower-best', best = store.get(bestKey), rec = perfect > best; if (rec) store.set(bestKey, perfect);

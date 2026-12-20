@@ -108,7 +108,7 @@ export function circle(st, o, cfg, done) {
 // 條的速度忽快忽慢；成功一次，綠區就變窄一點；全部成功才算 ok。失誤太多就結束，結果是 ok:false。
 export function holdMeter(st, o, cfg, done) {
   const L = layer(st); const E = (h) => L.insertAdjacentHTML('beforeend', h);
-  const w = cfg.w || 240, x = cfg.x ?? 60, y = cfg.y ?? 520, base = cfg.zone ? cfg.zone[1] - cfg.zone[0] : .22, rounds = cfg.rounds ?? 2, maxMiss = cfg.maxTry ?? 4;
+  const w = cfg.w || 240, x = cfg.x ?? 60, y = cfg.y ?? 520, base = cfg.zone ? (cfg.zone[1] - cfg.zone[0]) * .85 : .19, rounds = cfg.rounds ?? 3, maxMiss = cfg.maxTry ?? 5; // 12/20：綠區縮小一點、要成功 3 次，不再亂按就過
   let za = 0, zb = 0, round = 0, miss = 0, hits = 0;
   const newZone = () => { const zw = clamp(base * (round ? .72 : 1) * rand(.85, 1.1), .12, .34), c = rand(.3 + zw / 2, .9 - zw / 2); za = c - zw / 2; zb = c + zw / 2; };
   newZone();

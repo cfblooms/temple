@@ -227,7 +227,13 @@ function say(text, who = 'temple') {
   // 知識層：<small class="know"> 裡的習俗補充不跟操作指令擠在一起，收進「了解習俗」按鈕，點了才用面板展開
   lastKnow = '';
   text = String(text).replace(/<br>\s*<small class="know">([\s\S]*?)<\/small>|<small class="know">([\s\S]*?)<\/small>/g, (_, a, b) => { lastKnow += (lastKnow ? '<br>' : '') + (a || b); return ''; });
-  const full = text + (lastKnow ? ' <button type="button" class="say-know">了解習俗</button>' : '');
+  // 手機上神明指引只留第一句（約 24 字內），其餘收進「看更多」，不再三四行蓋住神明列
+  let knowLabel = '了解習俗';
+  if (who === 'god' && SAY_FLOAT.matches && !$('#sceneWrap').classList.contains('festing')) {
+    const plain = text.replace(/<[^>]+>/g, ''), m = plain.match(/^[^。！？]{4,40}[。！？]/);
+    if (m && plain.length > m[0].length + 6 && !/<[a-z]/i.test(text)) { lastKnow = (plain.slice(m[0].length) + (lastKnow ? '<br>' + lastKnow : '')); text = m[0]; knowLabel = '看更多'; }
+  }
+  const full = text + (lastKnow ? ` <button type="button" class="say-know">${knowLabel}</button>` : '');
   const same = $('#sayText').innerHTML === full && !el.classList.contains('gone') && performance.now() - sayAt < 8000;
   w.textContent = WHO[who][0]; w.className = 'say-who ' + WHO[who][1];
   $('#sayText').innerHTML = full;
@@ -235,6 +241,9 @@ function say(text, who = 'temple') {
   if (!same) sayCount++;
   el.classList.toggle('short', sayCount > 1 && !$('#sceneWrap').classList.contains('festing'));
   clearTimeout(sayTimer);
+  // 左邊有「參拜 n/4」教學面板時，進殿招呼語不再重複一次（只留一層提示）
+  const riteOn = (() => { const r = $('.rite'); return !!(r && !r.hidden && r.offsetParent); })();
+  if (SAY_FLOAT.matches && performance.now() - sceneSince < 1500 && riteOn && who !== 'cat') { el.classList.add('gone'); sayFit(); return; }
   if (SAY_FLOAT.matches && performance.now() - sceneSince < 1500 && greetSeen($('#sayText').textContent)) { el.classList.add('gone'); sayFit(); return; }
   // 手指正按著畫面做動作：先不跳泡泡（不要在拖東西的時候擋住上面），放開手指再出來
   if (SAY_FLOAT.matches && $('#sceneWrap').classList.contains('touching')) { el.classList.add('gone'); sayPending = true; return; }
@@ -244,7 +253,7 @@ function say(text, who = 'temple') {
   sayFit();
   if (SAY_FLOAT.matches) {
     const n = $('#sayText').textContent.length; // 大約一秒讀 10 個字，最短 2.2 秒、最長 9 秒；手指一碰畫面任何地方就收
-    const cap = $('#sceneWrap').classList.contains('festing') ? 4500 : 9000; // 節慶小遊戲：說明最多留 4.5 秒，不要一直蓋在玩法上方
+    const cap = $('#sceneWrap').classList.contains('festing') ? 4500 : who === 'god' ? 4000 : 9000; // 節慶小遊戲：說明最多留 4.5 秒，不要一直蓋在玩法上方
     sayTimer = setTimeout(sayHide, Math.min(cap, Math.max(2200, 900 + n * 95)));
   }
 }
@@ -355,7 +364,7 @@ function paintAvatar() {
 }
 paintAvatar();
 
-function updateFish() { $('#fishCount').textContent = state.fish; }
+function updateFish() { $('#fishCount').textContent = state.fish; const f = $('.fish'); if (f) f.hidden = !state.fish && !(state.affection > 0); } // 還沒有小魚乾也沒餵過虎爺：先不顯示「虎爺 0」
 updateFish();
 
 /* ---------- 福氣幣（全廟共用的遊戲幣，見 wallet.js） ---------- */
@@ -389,6 +398,7 @@ function compactBars() {
     more.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="var(--red)"/><circle cx="17" cy="7" r="3" fill="var(--gold)"/><circle cx="7" cy="17" r="3" fill="var(--gold)"/><circle cx="17" cy="17" r="3" fill="var(--jade)"/></svg><span>更多</span><i hidden></i>`;
     pop.className = 'bar-pop'; pop.hidden = true; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', '更多動作');
     pop.append(...btns.slice(4));
+    const st = document.createElement('button'); st.type = 'button'; st.className = 'pop-set'; st.innerHTML = '<span aria-hidden="true">⚙️</span>設定'; st.addEventListener('click', () => openSound()); pop.append(st); // 音效鈕從頂欄移進「更多」
     nav.classList.add('has-more'); nav.append(more, pop);
     more.addEventListener('click', () => { closeAll(pop); pop.hidden = !pop.hidden; more.setAttribute('aria-expanded', String(!pop.hidden)); });
     pop.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => { pop.hidden = true; more.setAttribute('aria-expanded', 'false'); }); });
@@ -992,11 +1002,9 @@ function openDraw() {
   const body = openSheet(`向${hall === 'main' ? '神明' : SUB[hall].god}稟報`, `
     <p class="hint rp-line" id="rpLine" hidden>沿用上次：<b id="rpCat"></b>　<button type="button" class="link-btn" id="rpEdit">要改</button></p>
     <div id="rpFull">
-    <p class="hint">抽籤前先在心裡向神明稟報：<b>姓名、生日（多用農曆）、住在哪裡</b>，再說想問的事。一次問一件事，同一件事不要一直重抽。</p>
+    <p class="hint">心裡先向神明說：<b>姓名、生日、住哪裡</b>，再說想問的事。一次問一件事。</p>
     ${askT ? `<p class="hint">問事：<b>${askT.name}</b>${ask.q ? `「${esc(ask.q)}」` : ''}。抽到籤、擲出聖筊後，拿去廟埕給廟公解。</p>` : ''}
     ${hall === 'main' ? `<div class="field"><span>想問的方向</span>${chipGroup('cat', CATEGORIES, draft.cat)}</div>` : `<p class="hint">今天抽的是<b>${SUB[hall].qianName}</b>。</p>`}
-    <div class="set-row trad-row"><div><b>傳統模式</b><small>抽到籤後要<b>連續三個聖筊</b>才算，跟很多廟一樣（比較難）。關掉時一個聖筊就算。</small></div>
-      <button type="button" class="toggle" role="switch" id="tradToggle" aria-checked="${!!state.trad}" aria-label="傳統模式：連續三個聖筊"></button></div>
     </div>
     <button class="btn" id="goShake">稟報完畢，搖籤筒</button>`);
   bindChips(body, (_, v) => { draft.cat = v; });
@@ -1006,7 +1014,6 @@ function openDraw() {
     $('#rpFull', body).hidden = true; $('#rpLine', body).hidden = false; $('#rpCat', body).textContent = nm || '同上次';
     $('#rpEdit', body).addEventListener('click', () => { $('#rpFull', body).hidden = false; $('#rpLine', body).hidden = true; });
   }
-  $('#tradToggle', body).addEventListener('click', (e) => { state.trad = !state.trad; save(); e.currentTarget.setAttribute('aria-checked', String(state.trad)); sfx.knock(); });
   $('#goShake').addEventListener('click', () => {
     session.drawFails = 0; state.reportN = (state.reportN || 0) + 1; save();
     const perm = askMotion(); // iPhone 要在這次點按裡要求動作感應權限
@@ -1079,7 +1086,7 @@ async function shake() {
   if ($('#sheet').hidden) return;
   $('#stickNo', body).textContent = `第${cn(draft.no)}籤`;
   $('#shakeHint', body).innerHTML = state.trad ? '<b>還差一步：</b>傳統模式，要<b>連續擲出三個聖筊</b>才算數；中間出現笑筊或陰筊，就把籤放回去重新搖。'
-    : '<b>還差一步：</b>拿這支籤擲筊請示神明，擲出聖筊才算數。<br><small class="know">這裡擲到一個聖筊就算；不少廟宇的習慣是要連續三個聖筊（稟報時可以打開「傳統模式」），各廟規矩不同。</small>';
+    : '<b>還差一步：</b>拿這支籤擲筊請示神明，擲出聖筊才算數。<br><small class="know">這裡擲到一個聖筊就算；不少廟宇的習慣是要連續三個聖筊（設定›求籤可以打開「傳統模式」），各廟規矩不同。</small>';
   session.confirming = true; paintRite();
   daily?.hit('draw'); // 看到籤號就算完成，不看擲筊結果
   stats.draw();
@@ -1563,6 +1570,7 @@ function greetDeity() {
 
 /* ---------- 選角色 ---------- */
 const CHAR_CATS = [
+  ['推薦', ['shades', 'shorthair', 'hoodie', 'kid', 'mom', 'dad']],
   ['家庭', ['dad', 'mom', 'agong', 'ama', 'mama']],
   ['學生', ['kid', 'junior', 'senior', 'student']],
   ['職業', ['engineer', 'finance', 'lawyer', 'driver', 'boss', 'councilor']],
@@ -1572,6 +1580,7 @@ const CHAR_CATS = [
 function openAvatar() {
   let pick = charById(state.char).id;
   let cat = (CHAR_CATS.find(([, ids]) => ids.includes(pick)) || CHAR_CATS[0])[0];
+  let catsOpen = cat !== '推薦'; // 第一次只看 6 個推薦，其餘分類收在「更多角色」
   const gridHtml = () => (CHAR_CATS.find(([n]) => n === cat) || CHAR_CATS[0])[1].map((id) => charById(id)).map((c) => `
       <button type="button" class="char" data-id="${c.id}" role="radio" aria-checked="${c.id === pick}">
         <img src="${c.face}" alt="" loading="lazy"><span>${c.name}</span></button>`).join('');
@@ -1583,7 +1592,7 @@ function openAvatar() {
     </div>
     <section class="av-pane" data-pane="look">
       <div class="av-preview" aria-live="polite"><img id="avPrevImg" alt="" src="${charById(pick).kneel}"><b id="avPrevName">${esc(charById(pick).name)}</b></div>
-      <div class="av-cats" role="tablist" aria-label="角色分類">${CHAR_CATS.map(([n]) => `<button type="button" class="${n === cat ? 'on' : ''}" data-cat="${n}">${n}</button>`).join('')}</div>
+      <div class="av-cats${catsOpen ? '' : ' collapsed'}" role="tablist" aria-label="角色分類">${CHAR_CATS.map(([n]) => `<button type="button" class="${n === cat ? 'on' : ''}" data-cat="${n}">${n}</button>`).join('')}<button type="button" class="av-more" data-more="1">更多角色 ▾</button></div>
       <div class="char-grid" role="radiogroup" aria-label="角色">${gridHtml()}</div>
     </section>
     <section class="av-pane" data-pane="info" hidden>
@@ -1604,6 +1613,7 @@ function openAvatar() {
     body.querySelectorAll('.av-pane').forEach((x) => { x.hidden = x.dataset.pane !== t.dataset.tab; });
   });
   body.querySelector('.av-cats').addEventListener('click', (e) => {
+    if (e.target.closest('[data-more]')) { body.querySelector('.av-cats').classList.remove('collapsed'); return; }
     const t = e.target.closest('[data-cat]'); if (!t) return;
     cat = t.dataset.cat;
     body.querySelectorAll('.av-cats button').forEach((x) => x.classList.toggle('on', x === t));
@@ -1712,7 +1722,7 @@ function openSound() {
   const body = openSheet('設定', `<h3 class="set-h">聲音與震動</h3><div class="set-list">${main(SET_SOUND).map(row).join('')}</div>
     <h3 class="set-h">畫面效果</h3><div class="set-list">${main(SET_VIEW).map(row).join('')}</div>
     <h3 class="set-h">求籤</h3><div class="set-list">${row(['trad', '傳統模式（連續三個聖筊）', '抽到籤後要連續三個聖筊才算，跟很多廟一樣（比較難）。關掉時一個聖筊就算。'])}</div>
-    <details class="set-adv"><summary>進階（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
+    <details class="set-adv"><summary>更多設定（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
     <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div></details>
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>`);
   SET_HOOKS.paint?.(body);
@@ -1816,10 +1826,14 @@ const AREAS = [
 function buildMap() {
   const wrap = $('#mapWrap');
   $('#mapImg').src = mapUrl;
-  const html = AREAS.map((a) => `<button type="button" class="area${a.main ? ' main' : ''}${a.title ? ' title' : ''}${a.cls ? ` ${a.cls}` : ''}" data-area="${a.id}"
+  const CORE = new Set(['hall', 'wings', 'caishen', 'yuelao', 'jieqian', 'shop', 'banquet', 'gate']); // 先顯示 8 個主要地點，其餘標籤按「顯示全部標籤」
+  const html = AREAS.map((a) => `<button type="button" class="area${CORE.has(a.id) ? ' core' : ''}${a.main ? ' main' : ''}${a.title ? ' title' : ''}${a.cls ? ` ${a.cls}` : ''}" data-area="${a.id}"
     style="left:${a.x}%;top:${a.y}%;min-width:${a.w}%;${a.h ? `min-height:${a.h * 1.433}cqw;` : ''}">${esc(a.name)}</button>`).join('');
   $('#mapView').insertAdjacentHTML('afterbegin', '<div class="map-bar"><button type="button" class="map-rec" id="mapRec" hidden></button><button type="button" class="map-all" id="mapAll">全部地點</button></div>');
   $('#mapAll').addEventListener('click', openAllPlaces);
+  wrap.classList.add('few');
+  $('#mapAll').insertAdjacentHTML('afterend', '<button type="button" class="map-all" id="mapLabels">顯示全部標籤</button>');
+  $('#mapLabels').addEventListener('click', (e) => { const f = wrap.classList.toggle('few'); e.currentTarget.textContent = f ? '顯示全部標籤' : '只看主要地點'; });
   $('#mapView').insertAdjacentHTML('beforeend', '<div class="map-foot"><button type="button" class="map-home" id="mapHome">回正殿參拜</button></div>');
   $('#mapHome').addEventListener('click', () => go('fade', () => SHOW[HALLS[state.home] ? state.home : 'main']()));
   wrap.insertAdjacentHTML('beforeend', `<button type="button" class="hall-hit" data-area="hall" aria-label="進入正殿參拜"></button><div class="plaque">心靈大廟</div>${html}`);
@@ -1980,7 +1994,7 @@ function showMap() {
   if (!$('#mapNews')) { // 今日動態：點了才玩，地圖逛起來有目的
     const b = document.createElement('button'); b.type = 'button'; b.id = 'mapNews'; b.className = 'chip map-news'; b.textContent = '今日動態';
     b.addEventListener('click', () => { $('#sceneWrap').hidden = false; runMini('mapnews', { doneLabel: '回地圖' }, () => { $('#sceneWrap').hidden = true; }); });
-    $('#mapView').appendChild(b);
+    ($('.map-bar') || $('#mapView')).appendChild(b);
   }
   if (!routeDay()) { say(fn.line || '點<b>紅色標籤</b>就能進去逛。初一、十五和節日有<b>全廟巡禮</b>。'); return; }
   say(!r.done.length ? '今天有<b>全廟巡禮</b>！很多廟的習慣是先在廟口<b>天公爐</b>敬天公，再拜正殿主神和其他神明，最後化金紙。照下面的路線走，走完有加碼。'
@@ -1999,6 +2013,10 @@ function switchHall(h) {
   $('#hallBg').setAttribute('href', hallImg());
   $('#hallBg').setAttribute('transform', bgTransform(H));
   for (const id of ['#halo', '#deity']) document.querySelector(id)?.setAttribute('transform', bgTransform(H));
+  // 正殿新背景的媽祖放大了：光圈與點擊範圍跟著放大、上移（其他殿維持原本座標）
+  { const hl = $('#halo'), dt = $('#deity'), M = h === 'main';
+    if (hl) { hl.setAttribute('cy', M ? 285 : 300); hl.setAttribute('r', M ? 68 : 58); }
+    if (dt) { dt.setAttribute('x', M ? 142 : 150); dt.setAttribute('y', M ? 198 : 255); dt.setAttribute('width', M ? 76 : 65); dt.setAttribute('height', M ? 170 : 100); } }
   paintBlink();
   for (const id of ['mainOnlyA', 'mainOnlyB', 'mainOnlyC']) S(id).style.display = h === 'main' ? '' : 'none';
   S('avatarG').setAttribute('transform', `translate(0 ${dy})`); decor.paint();
@@ -2217,6 +2235,7 @@ document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('clic
 const shop = initShop({ state, save, openSheet, closeSheet, say, sfx, esc, hall: () => hall, godName: (h) => HALLS[h]?.god, onChange: () => { paintBasket(); if (offerUI) renderTray(); } });
 paintBasket();
 $('#btnFu').addEventListener('click', () => { if (offerUI) endOffer(0); shop.openShop(); });
+$('#basketBtn').insertAdjacentHTML('beforeend', '<em class="chip-cap">供品</em>');
 $('#basketBtn').addEventListener('click', () => act('offer'));
 const tg = initTiangong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, onJing: () => routeDone('tg') });
 const festMod = initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc, dayKey, updateFish, chars: { byId: charById, me: () => charById(state.char) }, goHall: (h) => (SHOW[h] || showHall)(),

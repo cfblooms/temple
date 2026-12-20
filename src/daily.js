@@ -148,7 +148,7 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
     state.qiyu[id] = (state.qiyu[id] || 0) + 1; save();
     if (first) wallet.earn(QIYU_FU, '奇遇');
     fx?.();
-    showToast(`<b>✦ 奇遇・${e.name}</b><br>${e.text}${first ? `<br>第一次遇到，收進奇遇圖鑑，福氣 +${QIYU_FU}` : ''}${shareQiyu ? `<br><button type="button" class="qiyu-share" data-qshare="${e.id}">分享這個奇遇</button>` : ''}`, shareQiyu ? 5200 : 2400);
+    showToast(`<span class="qiyu-line"><b>✦ 奇遇・${e.name}</b>${first ? `　福氣 +${QIYU_FU}` : ''}${shareQiyu ? `<button type="button" class="qiyu-share" data-qshare="${e.id}">分享</button>` : ''}</span>`, shareQiyu ? 4200 : 2400);
     return true;
   }
   const chance = (p) => Math.random() < (qiyuBoost ? Math.max(p, .5) : p); // 試玩模式可以調成很容易遇到
