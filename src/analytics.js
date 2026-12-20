@@ -6,6 +6,9 @@
 //   open          每次打開，data.day = 第一次來之後的第幾天（0 = 第一天）→ 算 D1／D7 回訪
 //   scene         進到一個殿或攤位，data.id = 場景代號，data.n = 這個人總共去過幾個不同場景
 //   draw          搖到一支籤（第一次另外送 first_draw）
+//   mini          小玩法：data.r = start／done／skip，data.id = 玩法代號（算哪些玩法玩完、哪些被跳過）
+//   share         按下分享（籤詩、平安符、祈福卡、成績單…）
+//   donate_open   打開香油錢箱
 //   rite          抽到的籤擲出聖筊＝完成一輪參拜（第一次另外送 first_rite，data.min = 從第一次打開到完成過了幾分鐘）
 const SRC = import.meta.env.VITE_UMAMI_SRC || '';
 const ID = import.meta.env.VITE_UMAMI_ID || '';

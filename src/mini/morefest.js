@@ -1,7 +1,6 @@
 // 「普通」節慶關卡的加碼：每關玩完再接一個 B／C 小玩法（隨機抽、不跟上次一樣）。
 // 原本的關卡就是固定的 A（不動），加碼讓每次玩不一樣：有選擇、有失誤、結果回應在神明的話裡。
-import { backdrop } from '../fest/games-1.js';
-import { art, hasArt } from '../fest/core.js';
+import { art, hasArt, backdrop } from '../fest/core.js';
 import { shells } from './recipes.js';
 import { pick, shuffle, mi, BG_FILL as FILL } from './kit.js';
 import { quiz, rush, hold, spin, shk, wob, line, seq, put, sort, grab, serve, item, emo, tell } from './factory.js';

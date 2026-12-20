@@ -1,0 +1,6 @@
+/* 上線前整理（12/20 第三輪試玩）：手指要按的地方至少 44px。畫面大小不變，只擴大可按範圍。 */
+.icon-btn.map-btn, #btnFu, #sheetClose, .rite-x { position: relative; }
+.icon-btn.map-btn::after, #btnFu::after, .fest-close::after, #sheetClose::after, .rite-x::after { content: ''; position: absolute; inset: -7px -4px; }
+.fest-close::after { inset: -5px; }
+.rite-x::after { inset: -11px; }
+.today-chip::before { inset: -8px -6px; }

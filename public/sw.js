@@ -86,3 +86,14 @@ self.addEventListener('fetch', (e) => {
   }
   // 其他（icon、manifest…）交給瀏覽器自己處理
 });
+
+// 提醒推播（初一十五、節慶當天早上）：伺服器送來 {title, body}，點通知就打開遊戲
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || '心靈大廟', { body: d.body || '今天來廟裡走走吧', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'temple-daily', data: { url: d.url || '/' } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => { const c = cs.find((x) => 'focus' in x); return c ? c.focus() : self.clients.openWindow(url); }));
+});

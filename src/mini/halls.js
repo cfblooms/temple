@@ -362,5 +362,5 @@ export const fantaisui = {
     }
   },
   B(st, o, next) { say2(st, '翻一張今年的<b>提醒卡</b>，三張選一張。', 'god'); const tips = sample(TIPS, 3); choose(st, o, { q: '三張背面朝上的卡，選一張', opts: tips.map((t, i) => ({ k: i, label: ['甲', '乙', '丙'][i], ok: true, say: `卡上寫：${t}` })) }, (r) => next(`提醒卡：${tips[r.k]}。`)); },
-  C(st, o, next) { const Y = lunarYear(), b = ((Y - 4) % 12 + 12) % 12; const ans = ZOD[(b + 6) % 12]; say2(st, '先猜猜：今年是' + ZOD[b] + '年，<b>誰會和太歲對沖</b>？', 'god'); const opts = shuffle([ans, ZOD[(b + 3) % 12], ZOD[(b + 4) % 12]]); choose(st, o, { q: `${ZOD[b]}年，誰對沖？`, opts: opts.map((z) => ({ k: z, label: `屬${z}`, ok: z === ans, hint: '再想想，相差六個生肖的才是對沖' })) }, () => next(`答對了，屬${ans}的人今年和太歲對沖，更要記得安太歲、放慢腳步。`)); },
+  C(st, o, next) { const Y = lunarYear(), b = ((Y - 4) % 12 + 12) % 12; const ans = ZOD[(b + 6) % 12]; say2(st, '先猜猜：今年是' + ZOD[b] + '年，<b>誰會和太歲對沖</b>？', 'god'); const opts = shuffle([ans, ZOD[(b + 3) % 12], ZOD[(b + 4) % 12]]); choose(st, o, { q: `${ZOD[b]}年，誰對沖？`, opts: opts.map((z) => ({ k: z, label: `屬${z}`, ok: z === ans, hint: '想想，差六個生肖' })) }, () => next(`答對了，屬${ans}的人今年和太歲對沖，更要記得安太歲、放慢腳步。`)); },
 };

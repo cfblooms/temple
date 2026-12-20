@@ -1,6 +1,5 @@
 // 節慶的 16 個玩法。A 固定、B/C 隨機（沒有 A 的是原本節慶遊戲裡已經直接改好 A，這裡只剩 B/C 當加碼）。
-import { backdrop } from '../fest/games-1.js';
-import { art, hasArt } from '../fest/core.js';
+import { art, hasArt, backdrop } from '../fest/core.js';
 import { emo } from './factory.js';
 import { BRUSH_SVG, BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR, sayShort } from './kit.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, guard, chain } from './recipes.js';
@@ -71,7 +70,7 @@ export const dingzhuo = {
 /* ====== 元宵・蜂炮穿護具（原遊戲加拖鞋短褲陷阱，這裡是加碼） ====== */
 export const hujv = {
   id: 'hujv', scene: bg('fengpao', { wall: ['#0E0E2A', '#3A1A30'], table: 600 }),
-  B(st, o, next) { say2(st, '幫朋友檢查：他哪裡<b>沒穿好</b>？點出來。', 'god'); const miss = pick([['安全帽', '頭'], ['毛巾', '脖子'], ['手套', '手']]); choose(st, o, { q: `朋友戴好安全帽、穿厚外套……\n但是${miss[1]}好像少了東西？`, qy: 150, opts: [['安全帽', '頭'], ['毛巾', '脖子'], ['手套', '手']].map((x) => ({ k: x[0], label: x[1], ok: x[0] === miss[0], hint: '這裡他有穿好' })) }, () => next(`${miss[0]}沒戴好，補上去了，朋友拍拍你的肩。`)); },
+  B(st, o, next) { say2(st, '幫朋友檢查：他哪裡<b>沒穿好</b>？點出來。', 'god'); const miss = pick([['安全帽', '頭'], ['毛巾', '脖子'], ['手套', '手']]); choose(st, o, { q: `朋友戴好安全帽、穿厚外套……\n但是${miss[1]}好像少了東西？`, qy: 150, opts: [['安全帽', '頭', 'fp-helmet'], ['毛巾', '脖子', 'fp-towel'], ['手套', '手', 'fp-gloves']].map((x) => ({ k: x[0], label: x[1], svg: art(x[2], 46, 46, ''), ok: x[0] === miss[0], hint: '這裡他有穿好' })) }, () => next(`${miss[0]}沒戴好，補上去了，朋友拍拍你的肩。`)); },
   C(st, o, next) { say2(st, '毛巾要<b>左右交叉綁在脖子上</b>：在脖子旁邊畫圈。', 'god'); circle(st, o, { cx: 180, cy: 360, turns: 1.5, hint: 92, label: '手指在黃色虛線圈上畫圈圈', svg: `<g transform="scale(1.1)">${faceH(o, o.me?.id || 'shades', 36)}</g>`, grow: .02 }, () => next('毛巾交叉綁好，脖子包得緊緊。')); },
 };
 
@@ -140,7 +139,7 @@ export const jiama = {
     const n = 1 + Math.floor(Math.random() * 3), xs = n === 1 ? [180] : n === 2 ? [110, 250] : [60, 180, 300];
     say2(st, `灶君要騎紙馬上天。先給<b>${n} 匹馬</b>準備<b>草料和清水</b>，馬吃飽才送進金爐。`, 'temple');
     const asks = []; xs.forEach((x, i) => { asks.push({ t: i, text: '草料', ok: ['hay'], bx: x - 36, by: 190, w: 70, thanks: '好吃' }); asks.push({ t: i, text: '清水', ok: ['water'], bx: x + 36, by: 190, w: 70, thanks: '好渴' }); });
-    order(st, o, { targets: xs.map((x, i) => ({ id: i, x, y: 330, r: 56, svg: art('ss-horse', 100, 88, '<ellipse rx="40" ry="26" fill="#C8A060"/>') })), asks, pool: [{ k: 'hay', name: '草料', svg: mi('hay', 60, 60, blob('#C8B050', '草')), w: 60 }, { k: 'water', name: '清水', svg: mi('water-bowl', 60, 50, blob('#7FB8D8', '水')), w: 60 }, { k: 'rock', name: '石頭', svg: blob('#8A8A8A', '石')(60, 50), w: 60 }, { k: 'tire', name: '輪胎', svg: blob('#3A3A3A', '胎')(60, 50), w: 60 }], trayY: 570, wrong: (it) => it.k === 'rock' ? '馬不吃石頭啦' : '這個不能給馬吃' }, () => {
+    order(st, o, { targets: xs.map((x, i) => ({ id: i, x, y: 330, r: 56, svg: art('ss-horse', 100, 88, '<ellipse rx="40" ry="26" fill="#C8A060"/>') })), asks, pool: [{ k: 'hay', name: '草料', svg: mi('hay', 60, 60, blob('#C8B050', '草')), w: 60 }, { k: 'water', name: '清水', svg: mi('water-bowl', 60, 50, blob('#7FB8D8', '水')), w: 60 }, { k: 'rock', name: '石頭', svg: mi('rock', 60, 60, blob('#8A8A8A', '石')), w: 60 }, { k: 'tire', name: '輪胎', svg: mi('tire', 60, 60, blob('#3A3A3A', '胎')), w: 60 }], trayY: 570, wrong: (it) => it.k === 'rock' ? '馬不吃石頭啦' : '這個不能給馬吃' }, () => {
       say2(st, '馬吃飽了。把<b>金爐的火搧到剛好</b>：按住搧，太大紙灰亂飛、太小燒不完。', 'temple');
       st.add(`<g id="fireG" transform="translate(180 500)"><path d="M-50 0h100l-12 34h-76z" fill="#B8892E" stroke="#7A5418" stroke-width="3"/><ellipse rx="50" ry="12" fill="#3A2A1A"/><path id="flm" d="M-20 -6 q10 -50 20 -64 q10 14 20 64z" fill="#FF9A2A" opacity=".9" transform="scale(.4)"/></g>`);
       holdMeter(st, o, { zone: [.45, .7], speed: .4, y: 570, label: '按住搧火，到綠色放手', onTick: (v) => st.$('#flm')?.setAttribute('transform', `scale(${.4 + v * 1.4})`), onMiss: (v, _L, z) => say2(st, z.early ? '火太小，紙還沒燒完。' : '火太大，紙灰亂飛！', 'god') }, () => { book(o, 'jiama', String(n)); st.burst('spark', 180, 470, 18, { color: '#FF8A2A' }); next(`${n} 匹馬都吃飽喝足，燒成煙騰雲上天，灶君騎著馬走了。`); });

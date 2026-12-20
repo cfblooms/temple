@@ -1,6 +1,6 @@
 // 第一批節慶小遊戲：冬至（搓湯圓、下鍋、拜神明祖先）、送神、除夕、春節（初一～初五）
 // 座標 360 × 645。道具有 Gemini 圖（src/assets/fest/<key>.webp）就用圖，沒有先用 SVG 手繪。
-import { art, hasArt, artUrl, sitImg, sitArt, clamp, rand, pick, place } from './core.js';
+import { art, hasArt, artUrl, sitImg, sitArt, clamp, rand, pick, place, backdrop } from './core.js';
 import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { songshenBefore } from './songshen2.js';
@@ -25,18 +25,7 @@ import tudiUrl from '../assets/gods/tudigong.webp';
 
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 // 背景：有 bg-<id> 圖就用，沒有就畫一面暖色牆＋木桌
-export function backdrop(id, { wall = ['#F8E1C4', '#EFC9A2'], table = 420, tableColor = ['#C98A55', '#9C5F33'], extra = '', over = '' } = {}) {
-  const key = `bg-${id}`;
-  const img = art(key, 360, 645, '');
-  // 有背景圖時 extra（程式畫的牆面裝飾）不畫，只疊 over（招牌字、遊戲要用到的 id）
-  if (img) return `<g transform="translate(180 322.5)">${img}</g>${over}`;
-  return `<defs><linearGradient id="wall-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wall[0]}"/><stop offset="1" stop-color="${wall[1]}"/></linearGradient>
-    <linearGradient id="tab-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tableColor[0]}"/><stop offset="1" stop-color="${tableColor[1]}"/></linearGradient></defs>
-    <rect width="360" height="645" fill="url(#wall-${id})"/>
-    <path d="M-20 0 L120 0 L40 ${table} L-20 ${table}z" fill="#FFF6D8" opacity=".25"/>
-    ${extra}
-    ${table < 645 ? `<rect y="${table}" width="360" height="${645 - table}" fill="url(#tab-${id})"/><rect y="${table}" width="360" height="7" fill="#E8B07A" opacity=".8"/>` : ''}`;
-}
+export { backdrop } from './core.js';
 // 平滑的封閉曲線（湯圓、麵糰）
 function blobPath(rs, cx = 0, cy = 0) {
   const n = rs.length, P = rs.map((r, i) => { const a = i / n * Math.PI * 2; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * .92]; });
