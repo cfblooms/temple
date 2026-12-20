@@ -268,6 +268,10 @@ function invites(st, o, c) {
     st.buttons([{ label: '幫我婉拒', on: () => reply(pick(EXC), true) }]); st.progress(i, N);
     // 每則邀約只有 5 秒：往左滑＝婉拒（自動回一句藉口），往右滑＝手滑答應，沒回就變成已讀不回被約出門
     t0 = performance.now(); card = st.$('#mg > g'); if (card) card.setAttribute('transform', 'translate(180 330)');
+    // 新訊息：叮一聲、手機震一下、訊息卡從上面掉進來；下面一直顯示往哪邊滑
+    st.sfx.chime(); try { navigator.vibrate?.([40, 40, 40]); } catch {}
+    st.$('#mg').insertAdjacentHTML('beforeend', '<text x="106" y="432" class="fest-small" style="font-size:13px;font-weight:900" fill="#9CE89C">← 滑開＝婉拒</text><text x="254" y="432" text-anchor="end" class="fest-small" style="font-size:13px;font-weight:900" fill="#FFB0A0">答應 →</text>');
+    if (card) st.tween(380, (k) => { if (!sx && !locked) { const e = 1 - Math.pow(1 - k, 3), sh = Math.sin(k * 30) * (1 - k) * 6; card.setAttribute('transform', `translate(${180 + sh} ${330 - 90 * (1 - e)})`); } });
     c.loop(100, () => { if (locked || i >= N) return false; const k = (performance.now() - t0) / 5000; st.$('#itb')?.setAttribute('width', Math.max(0, 156 * (1 - k)).toFixed(1)); if (k >= 1) { reply('', false, true); return false; } });
   };
   let t0 = 0, card = null, sx = null;

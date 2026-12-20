@@ -20,14 +20,15 @@ const SINS = [['noodle', '半夜偷吃泡麵'], ['scale', '說要減肥卻放棄
 function bubbles(st, o, next) {
   const pick4 = shuffle(SINS).slice(0, 4); let gone = 0, popped = 0, over = false;
   st.progress(0, 6);
-  st.set(`${room()}<g transform="translate(180 470)">${art('ss-zaojun', 110, 140, '<text y="10" text-anchor="middle" font-size="64">👴</text>')}</g><g id="bb"></g>${cnt('0 / 4')}${tip('點泡泡，把糗事戳破')}`);
+  st.set(`${room()}<g transform="translate(180 515)">${art('ss-zaojun', 110, 140, '<text y="10" text-anchor="middle" font-size="64">👴</text>')}</g><g id="bb"></g>${cnt('0 / 4')}${tip('點泡泡，把糗事戳破')}`);
   st.say('臘月二十四<b>送灶神</b>：灶君要上天庭報告你家這一年的事。糗事泡泡一個一個飄起來了，<b>快點破</b>，別讓牠們飄到天上！', 'temple');
   const fin = () => { if (over || gone < 4) return; over = true; st.buttons([]); st.progress(2, 6); st.say(popped >= 3 ? `戳破了 ${popped} 個，灶君報告的都是好話！` : `戳破 ${popped} 個，還有 ${4 - popped} 件糗事飄上去了…等一下用麥芽糖把灶君的嘴黏起來！`, 'temple'); st.later(1800, () => next(popped >= 3 ? '糗事泡泡幾乎都被戳破了。' : `飄走了 ${4 - popped} 件糗事。`)); };
+  const slots = shuffle([78, 146, 214, 282]);
   pick4.forEach(([id, txt], i) => st.later(i * 1300 + 400, () => {
-    if (over) return; const x = rand(70, 290), el = st.add(`<g class="fest-hit" data-nograb><circle r="44" fill="#FFF" opacity=".75" stroke="#C9A98A" stroke-width="2"/>${art('ss-sin-' + id, 56, 56, '<text y="10" text-anchor="middle" font-size="34">💭</text>')}<text y="62" text-anchor="middle" class="fest-small" fill="#5A2A10" stroke="#FFF" stroke-width="3" paint-order="stroke">${txt}</text></g>`);
+    if (over) return; const x = slots[i] + rand(-10, 10), el = st.add(`<g class="fest-hit" data-nograb><circle r="44" fill="#FFF" opacity=".75" stroke="#C9A98A" stroke-width="2"/>${art('ss-sin-' + id, 56, 56, '<text y="10" text-anchor="middle" font-size="34">💭</text>')}<text y="62" text-anchor="middle" class="fest-small" fill="#5A2A10" stroke="#FFF" stroke-width="3" paint-order="stroke">${txt}</text></g>`);
     st.$('#bb').appendChild(el); let dead = false; const dur = rand(5200, 6800);
     el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (dead) return; dead = true; popped++; gone++; st.$('#cnt').textContent = `${popped} / 4`; st.sfx.pop(); st.burst('star', x, el.getBoundingClientRect().top * 0 + 300, 6); st.floatText('破！', x, 300, '#C8382E'); el.remove(); st.progress(Math.min(2, Math.ceil(gone / 2)), 6); fin(); });
-    st.tween(dur, (k) => { if (!dead) place(el, x + Math.sin(k * 7) * 18, 420 - k * 340, .7 + k * .4); }, () => { if (!dead) { dead = true; gone++; st.floatText('飄走了…', x, 110, '#8A5430'); el.remove(); fin(); } });
+    st.tween(dur, (k) => { if (!dead) place(el, x + Math.sin(k * 7) * 18, 390 - k * 310, .7 + k * .4); }, () => { if (!dead) { dead = true; gone++; st.floatText('飄走了…', x, 110, '#8A5430'); el.remove(); fin(); } });
   }));
   st.buttons([{ label: '全部戳破', on: () => st.world.querySelectorAll('#bb > g').forEach((g) => g.dispatchEvent(new Event('pointerdown'))) }]);
 }
