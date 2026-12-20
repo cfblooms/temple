@@ -1230,6 +1230,7 @@ function showShareImage(body, c, { alt, filename, title, text, extra = '', back 
     <div class="row"><button class="btn ghost" id="shCopy">複製文字和網址</button>${back ? '<button class="btn ghost" id="shBack">回上一頁</button>' : ''}${extra}</div>`;
   const run = (mode) => async (e) => {
     const b = e.currentTarget, label = b.textContent; b.disabled = true;
+    stats.track('share', { mode, title: String(title || '').slice(0, 12) });
     const r = await shareCanvas(c, { filename, title, text, mode });
     b.disabled = false;
     if (r === 'cancel') return;
@@ -1717,6 +1718,15 @@ function hapticNote() {
   if (v >= 26.5) return 'iPhone 網頁只能「輕觸一下」，沒有長短節奏；iOS 26.5 起 Apple 又限制成只有手指點按時會震，所以點籤筒會震，擲筊落地、聖筊這種自動的可能不震。按右邊試試你的手機。';
   return 'iPhone 網頁只能「輕觸一下」，沒有長短節奏。要在「設定 › 聲音與觸覺」打開「系統觸覺回饋」，低耗電模式時也可能不震。按右邊試試。';
 }
+// 設定裡顯示雲端備份有沒有開（網站要綁 D1 才會備份；沒綁時進度只存在這支手機）
+async function cloudNote(el) {
+  if (!el) return;
+  if (!cloud.enabled) { el.textContent = '試玩模式不會備份。'; return; }
+  try {
+    const r = await fetch('/api/save', { headers: { 'x-temple-key': cloud.code() } });
+    el.textContent = r.status === 200 || r.status === 404 ? '已開：進度會悄悄備份，換手機用「復原碼」接回（在人偶頁）。' : r.status === 503 ? '還沒開：網站還沒綁資料庫，進度只存在這支手機，清除瀏覽器資料就會消失。' : `暫時連不上（${r.status}），進度先存在這支手機。`;
+  } catch { el.textContent = '目前沒有網路，進度先存在這支手機。'; }
+}
 const ADV = new Set(['bells', 'wx', 'fxWalk']); // 預設不用動的開關，收在「進階」
 function openSound() {
   const row = ([k, t, d]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small>${k === 'wx' ? '<small class="set-now" id="wxNow"></small>' : ''}</div>
@@ -1727,8 +1737,12 @@ function openSound() {
     <h3 class="set-h">求籤</h3><div class="set-list">${row(['trad', '傳統模式（連續三個聖筊）', '抽到籤後要連續三個聖筊才算，跟很多廟一樣（比較難）。關掉時一個聖筊就算。'])}</div>
     <details class="set-adv"><summary>更多設定（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
     <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div></details>
-    <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>`);
+    <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>
+    <h3 class="set-h">關於</h3>
+    <div class="set-list"><div class="set-row"><div><b>雲端備份</b><small id="cloudNow">檢查中……</small></div></div></div>
+    <p class="hint">心靈大廟的籤詩、運勢和神明畫面僅供娛樂與心靈安定，不代表任何宗教機構，也不保證預測結果。真的有重要的事，請找家人、朋友或專業的人談。</p>`);
   SET_HOOKS.paint?.(body);
+  cloudNote($('#cloudNow', body));
   const ht = $('#hapTest', body);
   sfx.tapHaptic(ht);
   ht.addEventListener('click', () => {
@@ -1869,7 +1883,7 @@ function buildMap() {
     if (PLACE[a.id]) { showStall(PLACE[a.id]); return; }
     if (a.id === 'wings') { pickHall(); return; }
     if (a.id === 'shop') { shop.openShop(); return; }
-    if (a.id === 'donate') { openDonate({ openSheet, sfx }); return; }
+    if (a.id === 'donate') { stats.track('donate_open'); openDonate({ openSheet, sfx }); return; }
     sfx.knock();
     say(`${a.info}這一區還在興建中。想拜拜可以點<b>兩廂專科殿堂</b>，十四位神明的殿都開了；廟埕的流水席辦桌、青衣阿嬤收驚、鵝頸橋打小人，還有後院的靜心閣、許願放生池、山門外的廟口夜市也開張了。`);
   }
@@ -2132,7 +2146,7 @@ $('#btnMap').addEventListener('click', () => go('fade', showMap));
 $('#routeBar').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) openStep(b.dataset.step); });
 const cai = initCaishen({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, lunar: () => L });
 const yue = initYuelao({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, chars: CHARS, me: () => charById(state.char) });
-initMini({ $, state, save, say, sfx, esc, chars: { byId: charById, me: () => charById(state.char) } });
+initMini({ $, state, save, say, sfx, esc, track: stats.track, chars: { byId: charById, me: () => charById(state.char) } });
 const tudi = initTudigong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });
 const wen = initWenchang({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });
 const ji = initJigong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });

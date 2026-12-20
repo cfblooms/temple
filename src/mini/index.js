@@ -67,7 +67,8 @@ export function playItem(id, st, o, next, only) {
   let stash = null;
   if (saved) { stash = document.createElementNS('http://www.w3.org/2000/svg', 'g'); stash.setAttribute('display', 'none'); stash.setAttribute('pointer-events', 'none'); st.svg.appendChild(stash); saved.forEach((n) => stash.appendChild(n)); st.reset?.(0); }
   let ended = false, cur = only || 'A';
-  const end = (t) => { if (ended) return; ended = true; reward(st, id, cur); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
+  ctx?.track?.('mini', { id, r: 'start' });
+  const end = (t) => { if (ended) return; ended = true; ctx?.track?.('mini', { id, v: cur, r: 'done' }); reward(st, id, cur); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
   // 玩過 3 次的老玩家：說明泡泡不再出現，底下的小提示 3 秒後淡掉（CSS .veteran）
   if (!only && countPlay(id) > 3) { st.veteran = true; st.svg.classList.add('veteran'); }
@@ -95,7 +96,7 @@ export function runMini(id, o = {}, done) {
   hidden.forEach((el) => { el.dataset.miniHid = '1'; el.hidden = true; });
   host.hidden = false; wrap.classList.add('festing');
   const close = () => { stage?.destroy(); stage = null; host.hidden = true; wrap.classList.remove('festing'); hidden.forEach((el) => { if (el.dataset.miniHid) { el.hidden = false; delete el.dataset.miniHid; } }); hidden = []; };
-  stage = makeStage(host, { sfx: ctx.sfx, say: ctx.say, onClose: () => { close(); done?.(''); } }); // ✕ = 不玩了，直接完成
+  stage = makeStage(host, { sfx: ctx.sfx, say: ctx.say, onClose: () => { ctx.track?.('mini', { id, r: 'skip' }); close(); done?.(''); } }); // ✕ = 不玩了，直接完成
   const full = { chars: ctx.chars, me: ctx.chars.me(), esc: ctx.esc, state: ctx.state, save: ctx.save, ...o };
   const st = stage;
   try {
