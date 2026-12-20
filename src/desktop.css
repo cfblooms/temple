@@ -1,0 +1,15 @@
+/* 電腦版（12/20 第三輪試玩 U1） */
+
+/* 桌機（≥900px）：背景用殿的模糊大圖，右欄加一張「用手機玩更方便」的說明卡，農曆字不被殿切到 */
+.desk-side { display: none; }
+@media (min-width: 900px) and (min-height: 560px) {
+  body { background-image: none; background-color: #F6E4D4; }
+  body::before { content: ''; position: fixed; inset: -40px; z-index: -2; background: url('./assets/hall-bg.webp') center 30% / cover; filter: blur(28px) saturate(.9); }
+  body::after { content: ''; position: fixed; inset: 0; z-index: -1; background: rgb(251 243 234 / .84); }
+  .app > :not(.stage) { margin-left: 20px; }
+  .app > .stage { border-radius: 22px; box-shadow: 0 18px 50px rgb(80 30 10 / .35), 0 0 0 4px rgb(232 178 74 / .85); overflow: hidden; }
+  .desk-side { display: block; padding: 14px 16px; border-radius: 16px; background: var(--paper); border: 1.5px solid var(--line); box-shadow: 0 4px 14px rgb(80 30 10 / .12); font-size: 14px; line-height: 1.7; color: var(--ink); }
+  .desk-side h3 { margin: 0 0 4px; font: 900 18px var(--font-serif); color: var(--red); }
+  .desk-side p { margin: 4px 0; }
+  .desk-side .desk-url { display: inline-block; margin-top: 4px; padding: 6px 10px; border-radius: 10px; background: var(--bg); border: 1px dashed var(--line); font-family: ui-monospace, monospace; font-size: 13px; user-select: all; word-break: break-all; }
+}
