@@ -66,10 +66,19 @@ export function playItem(id, st, o, next, only) {
   const saved = def.keep ? null : [...st.world.childNodes];
   let stash = null;
   if (saved) { stash = document.createElementNS('http://www.w3.org/2000/svg', 'g'); stash.setAttribute('display', 'none'); stash.setAttribute('pointer-events', 'none'); st.svg.appendChild(stash); saved.forEach((n) => stash.appendChild(n)); st.reset?.(0); }
-  let ended = false, cur = only || 'A';
+  let ended = false, skipped = false, cur = only || 'A';
   ctx?.track?.('mini', { id, r: 'start' });
-  const end = (t) => { if (ended) return; ended = true; ctx?.track?.('mini', { id, v: cur, r: 'done' }); reward(st, id, cur); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
+  const end = (t) => { if (ended) return; ended = true; if (!skipped) ctx?.track?.('mini', { id, v: cur, r: 'done' }); if (!skipped) reward(st, id, cur); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
+  // 卡關保險：40 秒還沒玩完，角落冒出「這關有點難？直接過關」（不給獎勵，原本的流程照走）
+  st.later(40000, () => {
+    if (ended || !st.alive) return;
+    const host = st.svg.parentElement; if (!host) return;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '這關有點難？直接過關';
+    b.style.cssText = 'position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);z-index:9;padding:9px 16px;border-radius:99px;border:1.5px solid #C99A3A;background:rgb(255 246 232 / .96);color:#5A2A0A;font-size:14px;font-weight:700;box-shadow:0 2px 8px rgb(0 0 0 / .3)';
+    b.addEventListener('click', () => { ctx?.track?.('mini', { id, v: cur, r: 'assist' }); skipped = true; b.remove(); end('先過關，下次再來挑戰！'); });
+    host.appendChild(b); st.onCleanup(() => b.remove());
+  });
   // 玩過 3 次的老玩家：說明泡泡不再出現，底下的小提示 3 秒後淡掉（CSS .veteran）
   if (!only && countPlay(id) > 3) { st.veteran = true; st.svg.classList.add('veteran'); }
   if (only) return def[only](st, o, end);
