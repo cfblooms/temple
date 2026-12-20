@@ -13,10 +13,28 @@ export const ITEMS = { ...H, ...F, ...M, ...MF };
 for (const k of Object.keys(ITEMS)) if (typeof ITEMS[k] !== 'object' || !(ITEMS[k].A || ITEMS[k].B)) delete ITEMS[k];
 
 let ctx = null, stage = null, hidden = [];
+// 「點一下就過」的玩法（單題三選一、對準點一下；機器人亂點 4 秒就過）：算「每日一問」，一天只給一次獎勵，連續 7 天有稱號。
+const QUICK = new Set(["amuletC", "ancabinetB", "ancabinetC", "bellyB", "bugsB", "cardB", "chunqiuC", "cjguessB", "cjguessC", "cjhideC", "cjinviteB", "cjlionB", "cjquiltB", "cjquiltC", "cjreportB", "cjsweepC", "cjtrafficB", "climbC", "cxcoupletB", "cxhotpotB", "cxvegB", "cxvegC", "cyclimbB", "cykiteB", "dingzhuoB", "dwboatB", "dwboatC", "dwwuduC", "dzrubB", "dzrubC", "dzstickyC", "fahuiworkC", "fantaisuiB", "fantaisuiC", "gatestepB", "hujvB", "hujvC", "incenseC", "ingotB", "ingotC", "jiamaC", "jingtianB", "jingtianC", "jiwineB", "jiwineC", "jossB", "lampB", "lampC", "lidanC", "lightsoutB", "lightsoutC", "loanC", "mapnewsB", "mochiC", "muyubeatB", "muyubeatC", "mzcrawlB", "paiweiC", "plaqueB", "plaqueC", "puduB", "puduC", "qgladderC", "qgtugC", "qmaskB", "qmaskC", "qmrollB", "qmrollC", "qxneedleC", "qxyanzhiB", "qxyanzhiC", "raojingstopB", "routeB", "sansnackC", "ssbubblesC", "sszaoB", "sszaoC", "studymateC", "sutralineB", "sutralineC", "touxiangB", "touxiangC", "treeB", "treeC", "tsoilB", "tudiwaterB", "waB", "wenbunsB", "wenbunsC", "wenvegC", "wheelB", "wushuiB", "wyspinB", "wyspinC", "wytoastB", "yuecandyB", "yuecandyC", "yxlanternB", "yxlanternC", "yxstrollB", "zqpomeloB", "zqqieB", "zqqieC", "zuoshiliuB", "zuoshiliuC", "zyboatC"]);
 
+
+/** 每日一問：今天第一次玩「點一下就過」的玩法才給獎勵；連續 7 天有稱號。回傳 true = 今天已經領過（這次不給） */
+function dailyQ(st) {
+  try {
+    const s = ctx.state, today = new Date().toDateString(), q = (s.dailyq ||= { d: '', streak: 0, last: '' });
+    if (q.d === today) return true;
+    const y = new Date(Date.now() - 864e5).toDateString();
+    q.streak = q.last === y ? q.streak + 1 : 1; q.d = today; q.last = today;
+    wallet.earn(2, 'dailyq'); st.floatText?.('每日一問 +2', 180, 250, '#FFE29A');
+    if (q.streak % 7 === 0) { wallet.earn(20, 'dailyq-week'); ctx.say?.(`「每日一問」連續 ${q.streak} 天，廟公送你「靈光達人」稱號和 20 福氣！`, 'god'); }
+    ctx.save?.();
+  } catch { /* 沒有錢包也不影響玩 */ }
+  return false;
+}
+function quickDone() { try { return ctx.state.dailyq?.d === new Date().toDateString(); } catch { return false; } }
 /** 玩完給福氣幣：每個加碼 +2，一天最多 12 枚；連續 7 天都玩過加碼，再給 20 枚和一句稱號 */
-function reward(st, id) {
+function reward(st, id, v) {
   if (!ctx) return;
+  if (QUICK.has(id + v)) { dailyQ(st); return; }
   try {
     const s = ctx.state, today = new Date().toDateString(), r = (s.minirw ||= { d: '', n: 0, days: [] });
     if (r.d !== today) { r.d = today; r.n = 0; }
@@ -48,13 +66,16 @@ export function playItem(id, st, o, next, only) {
   const saved = def.keep ? null : [...st.world.childNodes];
   let stash = null;
   if (saved) { stash = document.createElementNS('http://www.w3.org/2000/svg', 'g'); stash.setAttribute('display', 'none'); stash.setAttribute('pointer-events', 'none'); st.svg.appendChild(stash); saved.forEach((n) => stash.appendChild(n)); st.reset?.(0); }
-  let ended = false;
-  const end = (t) => { if (ended) return; ended = true; reward(st, id); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
+  let ended = false, cur = only || 'A';
+  const end = (t) => { if (ended) return; ended = true; reward(st, id, cur); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
   // 玩過 3 次的老玩家：說明泡泡不再出現，底下的小提示 3 秒後淡掉（CSS .veteran）
   if (!only && countPlay(id) > 3) { st.veteran = true; st.svg.classList.add('veteran'); }
   if (only) return def[only](st, o, end);
-  const extra = (t1) => { const v = pickBC(id); st.later(250, () => { st.buttons([]); def.scene?.(st, o); /* 上一關的家具、掃把、按鈕清掉，不要疊在下一關上 */ def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　'))); }); };
+  const extra = (t1) => { let v = pickBC(id); const alt = v === 'B' ? 'C' : 'B';
+    // 今天的「每日一問」已經玩過了：點一下就過的加碼換成另一個；兩個都是的話今天就不再出加碼
+    if (QUICK.has(id + v) && quickDone()) { if (def[alt] && !QUICK.has(id + alt)) v = alt; else return end(t1); }
+    cur = v; st.later(250, () => { st.buttons([]); def.scene?.(st, o); /* 上一關的家具、掃把、按鈕清掉，不要疊在下一關上 */ def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　'))); }); };
   if (!def.A) return extra('');
   def.A(st, o, extra);
 }
@@ -68,6 +89,7 @@ export function withExtras(id, st, o) {
 export function runMini(id, o = {}, done) {
   if (!ctx || !ITEMS[id] || localStorage.getItem('mini-off') === '1') { done?.(''); return; }
   if (stage) return;
+  { const d = ITEMS[id]; if (!o.only && !d.A && ['B', 'C'].every((v) => !d[v] || QUICK.has(id + v)) && quickDone()) { done?.(''); return; } } // 今天的每日一問玩過了，這種單題加碼不再開
   const wrap = ctx.$('#sceneWrap'), host = ctx.$('#miniHost');
   hidden = [...document.querySelectorAll('nav.bar:not([hidden]), #godBar, #festBtn, #questBtn')];
   hidden.forEach((el) => { el.dataset.miniHid = '1'; el.hidden = true; });
