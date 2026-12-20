@@ -54,6 +54,7 @@ import { initTiangong } from './tiangong.js';
 import { tossJiao } from './jiaotoss.js';
 import { initToday } from './today.js'; // 「今日」膠囊：節慶倒數＋每日小任務合成一顆
 import { initAnalytics } from './analytics.js'; // Umami 使用數據（沒設定就不載入）
+import { pushConfigured, pushState, enablePush, disablePush } from './push.js'; // 提醒推播（初一十五、節慶）
 import { initCloud } from './cloud.js'; // 匿名雲端存檔＋復原碼
 import { initGuide } from './guide.js'; // 參拜流程進度條（新手引導）
 import { initAmulet, AMULETS } from './amulet.js';
@@ -1727,6 +1728,19 @@ async function cloudNote(el) {
     el.textContent = r.status === 200 || r.status === 404 ? '已開：進度會悄悄備份，換手機用「復原碼」接回（在人偶頁）。' : r.status === 503 ? '還沒開：網站還沒綁資料庫，進度只存在這支手機，清除瀏覽器資料就會消失。' : `暫時連不上（${r.status}），進度先存在這支手機。`;
   } catch { el.textContent = '目前沒有網路，進度先存在這支手機。'; }
 }
+async function pushRow(note, btn) {
+  const T = { 'need-install': ['iPhone 要先把遊戲「加入主畫面」，再從主畫面打開，才能開提醒（iOS 16.4 以上）。'], unsupported: ['這個瀏覽器不支援提醒。'], denied: ['通知被關掉了，要到手機的設定裡打開這個網站的通知。'], off: ['只在初一、十五和節慶當天早上 8 點提醒一次，不會天天吵你。', '開啟提醒'], on: ['已開啟：初一、十五和節慶當天早上 8 點會提醒你。', '關閉提醒'] };
+  const paint = async () => { const st = await pushState(), t = T[st] || ['提醒暫時不能用。']; note.textContent = t[0]; btn.hidden = !t[1]; btn.textContent = t[1] || ''; btn.dataset.s = st; };
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      if (btn.dataset.s === 'on') await disablePush();
+      else { const r = await enablePush(); if (r === 'no-server') note.textContent = '網站還沒準備好提醒功能，過一陣子再試。'; else if (r === 'error' || r === 'denied') { await paint(); btn.disabled = false; return; } }
+    } catch { /* 失敗就維持原狀 */ }
+    btn.disabled = false; paint();
+  });
+  paint();
+}
 const ADV = new Set(['bells', 'wx', 'fxWalk']); // 預設不用動的開關，收在「進階」
 function openSound() {
   const row = ([k, t, d]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small>${k === 'wx' ? '<small class="set-now" id="wxNow"></small>' : ''}</div>
@@ -1738,11 +1752,13 @@ function openSound() {
     <details class="set-adv"><summary>更多設定（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
     <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div></details>
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>
+    ${pushConfigured() ? '<h3 class="set-h">提醒</h3><div class="set-list"><div class="set-row"><div><b>初一、十五和節慶提醒</b><small id="pushNote">檢查中……</small></div><button type="button" class="btn" id="pushBtn" hidden></button></div></div>' : ''}
     <h3 class="set-h">關於</h3>
     <div class="set-list"><div class="set-row"><div><b>雲端備份</b><small id="cloudNow">檢查中……</small></div></div></div>
     <p class="hint">心靈大廟的籤詩、運勢和神明畫面僅供娛樂與心靈安定，不代表任何宗教機構，也不保證預測結果。真的有重要的事，請找家人、朋友或專業的人談。</p>`);
   SET_HOOKS.paint?.(body);
   cloudNote($('#cloudNow', body));
+  if (pushConfigured()) pushRow($('#pushNote', body), $('#pushBtn', body));
   const ht = $('#hapTest', body);
   sfx.tapHaptic(ht);
   ht.addEventListener('click', () => {
