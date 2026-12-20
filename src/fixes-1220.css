@@ -37,3 +37,13 @@
 /* 右上兩顆圖示加上字（今日、供品） */
 .chip-cap { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); display: block !important; font-style: normal; font-size: 10.5px; line-height: 12px; color: #fff; text-shadow: 0 0 3px #3a160f, 0 0 3px #3a160f, 0 0 2px #3a160f; white-space: nowrap; pointer-events: none; }
 .today-chip span.chip-cap, .today-chip em { display: block !important; }
+
+/* ---- 4-4 人偶編輯：先看 6 個推薦，其餘分類收在「更多角色」 ---- */
+.av-cats.collapsed button[data-cat]:not([data-cat="推薦"]) { display: none; }
+.av-cats:not(.collapsed) .av-more { display: none; }
+.av-more { border: 1.5px dashed #C99A3A; background: transparent; color: #8E2A1E; border-radius: 99px; padding: 4px 12px; font: inherit; font-size: 13px; }
+
+/* ---- 4-2 地圖：先只顯示主要地點標籤（有待辦／直播中的照樣顯示） ---- */
+.map-wrap.few .area:not(.core):not(.due):not(.live):not(.donate) { display: none; }
+.map-bar { flex-wrap: wrap; }
+.map-bar .map-news { position: static !important; }
