@@ -48,7 +48,7 @@ const tiangong = {
       <rect x="66" y="300" width="228" height="10" fill="#E8B060" opacity=".6"/>
       <rect x="90" y="388" width="180" height="10" fill="#E0443E"/><rect x="40" y="430" width="280" height="16" fill="#A8402A"/>
       <text x="300" y="296" class="fest-small" fill="#FFE29A">頂桌</text><text x="276" y="426" class="fest-small" fill="#FFE29A">下桌</text>`, over: `${hasArt('tg-seat') ? '' : '<text x="180" y="96" text-anchor="middle" class="fest-sign">天公</text>'}<g pointer-events="none"><rect x="158" y="299" width="44" height="19" rx="9.5" fill="#3A1A14" opacity=".78"/><text x="180" y="313" text-anchor="middle" class="fest-small" fill="#FFE29A">頂桌</text></g><g pointer-events="none"><rect x="158" y="415" width="44" height="19" rx="9.5" fill="#3A1A14" opacity=".78"/><text x="180" y="429" text-anchor="middle" class="fest-small" fill="#FFE29A">下桌</text></g>` })}
-      ${hasArt('tg-seat') ? `<g pointer-events="none" transform="translate(180 293)">${sitArt('tg-seat', 78, 124, '', .3)}</g>` : ''}<!-- 天公座：頂桌正中後方 -->
+      ${hasArt('tg-seat') ? `<g pointer-events="none" transform="translate(180 282)">${sitArt('tg-seat', 124, 197, '', .3)}</g>` : ''}<!-- 天公座：頂桌正中後方 -->
       <g pointer-events="none">${towerSvg}</g>
       ${TOP.map(([x, y], i) => `<ellipse id="ts${i}" cx="${x}" cy="${y - 1}" rx="18" ry="4.5" fill="rgb(255 244 216 / .15)" stroke="#FFF4D8" stroke-width="1.8" stroke-dasharray="4 3"/>`).join('')}
       ${LOW.map(([x, y], i) => `<ellipse id="ls${i}" cx="${x}" cy="${y - 1}" rx="26" ry="6" fill="rgb(255 244 216 / .15)" stroke="#FFF4D8" stroke-width="2" stroke-dasharray="5 4"/>`).join('')}

@@ -268,6 +268,8 @@ function ask(st, o, next) {
 function askSurname(st, o, go) {
   SUR = surnameOf(o.state);
   if (o.state.surname != null || SUR) { go(); return; }
+  // 12/20：不再一進來先填表。先當作「歷代祖先」玩，想寫姓氏可到「選我的人偶 › 稱呼資料」
+  o.state.surname = ''; SUR = ''; o.save?.(); go(); return;
   st.set(hill());
   const form = document.createElement('div'); form.className = 'fest-form';
   form.innerHTML = '<b class="fest-form-h">墓碑上寫哪個姓？</b><label class="field"><span>祖先的姓氏（可不填）</span><input type="text" id="qSur" maxlength="2" placeholder="例如：王" autocomplete="off"></label><p class="fest-form-pv">碑上會寫：<b id="qPv">歷代祖先</b></p><button type="button" class="fest-btn primary" id="qOk">寫好了</button><button type="button" class="fest-btn" id="qSkip">先不寫姓</button>';
