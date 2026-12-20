@@ -34,10 +34,20 @@ function climb(st, o, next) {
   st.touch({ down() { walking = true; }, up() { walking = false; } });
   st.buttons([{ label: '按住牽阿嬤（點一下走一步）', on: () => { d = Math.min(TOT, d + TOT * .06); stamina = Math.max(0, stamina - 5); } }]);
   const stops = [TOT * rand(.3, .45), TOT * rand(.6, .75)]; let stopped = 0, stopT = 0;
+  // 落葉：路上會有 3 片落葉掉到阿嬤面前，要點掉；沒點掉阿嬤會滑一下，體力少 15
+  const leafAt = [TOT * rand(.12, .22), TOT * rand(.48, .58), TOT * rand(.82, .9)]; let leafN = 0;
+  function leaf() {
+    const [lx, ly] = at(d), x = clamp(lx + rand(-40, 40), 30, 330), y = ly - 80; let hit = false;
+    const g = st.add(`<g class="fest-hit" data-nograb transform="translate(${x} ${y})"><circle r="34" fill="#000" opacity="0"/><path d="M0-18C16-10 16 10 0 18C-16 10-16-10 0-18Z" fill="#D8742A" stroke="#7A3A10" stroke-width="2"/><path d="M0-14V16" stroke="#7A3A10" stroke-width="1.5"/></g>`);
+    st.floatText('落葉！點掉', x, y - 34, '#FFE29A');
+    g.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (hit) return; hit = true; st.sfx.pop(); st.burst('spark', x, y, 6, { color: '#D8742A' }); g.remove(); });
+    st.tween(1900, (k) => place(g, x, y + k * 70), () => { if (!hit) { g.remove(); stamina = Math.max(0, stamina - 15); st.floatText('阿嬤差點滑一下', x, y + 80, '#FFB0A0'); } });
+  }
   let last = performance.now();
   const loop = (now) => {
     if (!st.alive || over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     if (stopT > 0) { stopT -= dt; walking = false; if (stopT <= 0) st.say('看夠了，繼續走吧。', 'temple'); } else if (stopped < 2 && d >= stops[stopped]) { stopped++; stopT = 1.6; st.floatText('阿嬤：「風景真好～」', 180, 230, '#FFE29A'); st.say('阿嬤停下來看風景，<b>先等她一下</b>，不要硬拉。', 'temple'); }
+    if (leafN < 3 && d >= leafAt[leafN]) { leafN++; leaf(); }
     if (walking && !winded && stopT <= 0) { d = Math.min(TOT, d + TOT / 16 * dt); stamina = Math.max(0, stamina - 15 * dt); if (stamina <= 0) { winded = true; st.floatText('阿嬤：「喘…喘一下」', 180, 230, '#FFB0A0'); } } else { stamina = Math.min(100, stamina + (walking ? (winded ? 10 : 0) : 24) * dt); if (winded && stamina > 35) winded = false; }
     setPose(winded || stopT > 0 ? 'rest' : 'walk');
     const [x, y] = at(d); place(am, x, y, .8 + (1 - y / 645) * -.2); sb.setAttribute('width', (stamina * 1.96).toFixed(1)); sb.setAttribute('fill', stamina > 40 ? '#9AE06A' : stamina > 15 ? '#F3C64A' : '#E0443E');
