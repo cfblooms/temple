@@ -6,6 +6,7 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
   const chip = document.createElement('button');
   chip.type = 'button'; chip.className = 'today-chip'; chip.id = 'todayBtn';
   chip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.4"/><path d="M3.5 9.5h17" stroke="#C2372B" stroke-width="2"/><path d="M8 3v4M16 3v4" stroke="#8A5A32" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="15" r="2.6" fill="#E0443E"/></svg><b>今日</b><span id="todayTxt"></span>';
+  chip.insertAdjacentHTML('beforeend', '<em class="chip-cap">今日</em>');
   wrap.appendChild(chip);
 
   const festTxt = () => $('#festTxt')?.textContent || '節慶';
