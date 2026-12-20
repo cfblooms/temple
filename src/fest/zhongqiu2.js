@@ -20,6 +20,9 @@ function grill(st, o, next) {
   const kinds = shuffle(SK), SLOT = [[112, 356], [180, 366], [248, 356]], TRAY = [[52, 520], [118, 528], [184, 520]];
   const sk = kinds.map(([id, name], i) => ({ id, name, i, on: false, side: [0, 0], down: 0, taken: false, score: 0 }));
   let fan = 0, lx = null, served = 0, good = 0;
+  // 分步教學：第一次玩只有一種食材、兩個動作（放上烤架、金黃時盛起來），完成後才解鎖「翻面」和「搧風」＋另外兩種食材。玩過一次就一次全開。
+  let learned = false; try { learned = localStorage.getItem('zq-grill-learned') === '1'; } catch { /* 無痕模式 */ }
+  let unlocked = learned;
   st.progress(0, 4);
   const img = (k, s) => art(`zq-sk-${k}-${s}`, 40, 100, `<rect x="-14" y="-40" width="28" height="80" rx="8" fill="${s === 'raw' ? '#E8B0B0' : s === 'done' ? '#B8602A' : '#2A1A14'}"/>`);
   st.set(`${room()}
@@ -30,14 +33,17 @@ function grill(st, o, next) {
     <text id="tip" x="180" y="318" text-anchor="middle" class="fest-sign" fill="#FFF4D8" stroke="#3A1A08" stroke-width="4" paint-order="stroke" style="font-size:15px">點下面的食材，放上烤架</text>
     <g id="fanHit" class="fest-hit" data-nograb transform="translate(276 462)"><circle r="62" fill="#fff" opacity=".001"/><text y="76" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#3A1A08" stroke-width="3" paint-order="stroke">搧子：點一下搧火</text></g>`);
   const fanEl = st.$('#fanHit'); let fanCool = 0;
+  if (!unlocked) { [1, 2].forEach((i) => { st.$('#sk' + i).style.display = 'none'; }); fanEl.style.display = 'none'; st.$('#tip').textContent = `第 1／2 步：點「${sk[0].name}」放上烤架`; st.goal(`第 1／2 步：點${sk[0].name}放上烤架`); }
+  else st.goal('烤 3 串：翻面、搧風，金黃時盛起來');
   fanEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); fan = 1.4; st.sfx.pop?.(); st.tween(260, (k) => fanEl.setAttribute('transform', `translate(276 462) rotate(${(Math.sin(k * Math.PI * 4) * 14).toFixed(1)} 0 50)`)); for (let n = 0; n < 5; n++) st.emit('spark', rand(110, 250), 410, { vy: -60, vx: rand(-15, 15), color: '#FF8A2A', life: .8, g: -20 }); });
-  st.say('中秋烤肉！點食材放上烤架，<b>點一下翻面</b>，<b>左右搖手指搧風</b>讓火變旺。兩面都烤熟會冒金光，這時再點它盛起來，烤太久會焦。', 'temple');
+  st.say(unlocked ? '中秋烤肉！點食材放上烤架，<b>點一下翻面</b>，<b>左右搖手指搧風</b>讓火變旺。兩面都烤熟會冒金光，這時再點它盛起來，烤太久會焦。' : `中秋烤肉，先學最簡單的：<b>點${sk[0].name}</b>放上烤架，烤到金黃冒金光，再點它盛起來。就這兩步！`, 'temple');
   const el = (s) => st.$('#sk' + s.i);
   const stage = (s) => { const mx = Math.max(...s.side), mn = Math.min(...s.side); return mx >= 1 ? 'burnt' : mn >= .45 ? 'done' : 'raw'; };
   const act = (s) => {
     if (s.taken) return;
-    if (!s.on) { s.on = true; const [x, y] = SLOT[s.i]; st.sfx.pop(); st.tween(400, (k, e) => place(el(s), TRAY[s.i][0] + (x - TRAY[s.i][0]) * e, TRAY[s.i][1] + (y - TRAY[s.i][1]) * e - Math.sin(k * Math.PI) * 30, .9, 80 * e)); st.$(`#skb${s.i}`).style.display = ''; st.$(`#skl${s.i}`).style.display = 'none'; st.$('#tip').textContent = '點食材翻面，金黃了再點盛起來'; return; }
+    if (!s.on) { s.on = true; const [x, y] = SLOT[s.i]; st.sfx.pop(); st.tween(400, (k, e) => place(el(s), TRAY[s.i][0] + (x - TRAY[s.i][0]) * e, TRAY[s.i][1] + (y - TRAY[s.i][1]) * e - Math.sin(k * Math.PI) * 30, .9, 80 * e)); st.$(`#skb${s.i}`).style.display = ''; st.$(`#skl${s.i}`).style.display = 'none'; st.$('#tip').textContent = unlocked ? '點食材翻面，金黃了再點盛起來' : '烤到金黃冒金光，再點它盛起來'; if (!unlocked) { st.goal('第 2／2 步：金黃冒金光時點它盛起來'); st.say('烤架上冒煙了，等它變<b>金黃</b>、冒金光，再點它盛起來。', 'temple'); } return; }
     const g = stage(s);
+    if (g === 'raw' && !unlocked) { st.floatText('還沒熟，再等一下', SLOT[s.i][0], SLOT[s.i][1] - 70, '#FFE29A'); return; }
     if (g === 'raw') { s.down = 1 - s.down; st.sfx.pop(); st.tween(300, (k) => place(el(s), SLOT[s.i][0], SLOT[s.i][1] - Math.sin(k * Math.PI) * 24, .9, 80 + k * 360 * 0)); st.floatText('翻面！', SLOT[s.i][0], SLOT[s.i][1] - 70, '#FFE29A'); return; }
     take(s, g);
   };
@@ -48,6 +54,16 @@ function grill(st, o, next) {
     st.burst(g === 'done' ? 'star' : 'smoke', SLOT[s.i][0], SLOT[s.i][1], 10);
     st.tween(500, (k, e) => place(el(s), SLOT[s.i][0], SLOT[s.i][1] + (560 - SLOT[s.i][1]) * e, .9 - .2 * e, 80 - 80 * e));
     st.progress(Math.min(3, served), 4); st.$(`#skb${s.i}`).style.display = 'none';
+    if (!unlocked) { // 教學完成：解鎖翻面、搧風和另外兩種食材
+      unlocked = true; try { localStorage.setItem('zq-grill-learned', '1'); } catch { /* 無痕模式 */ }
+      st.later(700, () => {
+        [1, 2].forEach((i) => { const e = st.$('#sk' + i); e.style.display = ''; e.setAttribute('opacity', '0'); st.tween(400, (k) => e.setAttribute('opacity', k)); }); fanEl.style.display = '';
+        st.goal('再烤 2 串：翻面、搧風，金黃時盛起來'); st.$('#tip').textContent = '點食材放上烤架';
+        st.floatText('解鎖：翻面＋搧風', 180, 250, '#FFE29A'); st.sfx.chime?.();
+        st.say('學會了！現在<b>解鎖兩個新動作</b>：烤的時候<b>點一下翻面</b>（兩面都要烤熟），<b>左右搖手指搧風</b>讓火變旺。再烤 2 串！', 'temple');
+      });
+      return;
+    }
     if (served >= 3) st.later(900, () => { st.progress(4, 4); next(good === 3 ? '三串烤得剛剛好，全家搶著吃！' : good === 0 ? '烤焦了一堆，不過烤肉最重要的是氣氛！' : `烤出 ${good} 串剛剛好的，其他有點焦，還是很好吃。`); });
   }
   let last = performance.now();
@@ -57,7 +73,7 @@ function grill(st, o, next) {
     const mul = 1 + clamp(fan, 0, 1.4);
     sk.forEach((s) => {
       if (!s.on || s.taken) return;
-      s.side[s.down] += dt * .11 * mul; s.side[1 - s.down] += dt * .015;
+      if (unlocked) { s.side[s.down] += dt * .11 * mul; s.side[1 - s.down] += dt * .015; } else { s.side[0] += dt * .075; s.side[1] += dt * .075; } // 教學：兩面一起慢慢熟，不用翻面
       const g = stage(s), A = clamp((s.side[0] + s.side[1]) / .9, 0, 1), Bn = clamp((Math.max(...s.side) - .75) / .25, 0, 1), key = `${Math.round(A * 20)}-${Math.round(Bn * 20)}`;
       if (s.key !== key) { s.key = key; st.$(`#ski${s.i}`).innerHTML = `${img(s.id, 'raw')}<g opacity="${A.toFixed(2)}">${img(s.id, 'done')}</g><g opacity="${Bn.toFixed(2)}">${img(s.id, 'burnt')}</g>`; }
       st.$(`#skb${s.i}a`).setAttribute('width', (clamp(s.side[0] / .85, 0, 1) * 36).toFixed(1));
@@ -71,7 +87,7 @@ function grill(st, o, next) {
   requestAnimationFrame(loop);
   st.touch({
     down(p) { lx = p.x; }, up() { lx = null; },
-    move(p) { if (lx === null) return; if (p.y > 330 && p.y < 520) { fan = Math.min(1.4, fan + Math.abs(p.x - lx) / 140); } lx = p.x; },
+    move(p) { if (lx === null || !unlocked) return; if (p.y > 330 && p.y < 520) { fan = Math.min(1.4, fan + Math.abs(p.x - lx) / 140); } lx = p.x; },
   });
   st.buttons([{ label: '幫我烤熟', on: () => {
     sk.filter((s) => !s.taken).forEach((s) => { if (!s.on) act(s); });

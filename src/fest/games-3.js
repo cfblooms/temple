@@ -301,24 +301,29 @@ const qixi = {
     st.$('#bcnt').textContent = `喜鵲 ${N - GAPS.length} / ${N}`;
     place(nl, ...NL); place(zn, ...ZN);
     st.progress(0, N + 3);
-    st.say('七夕，牛郎和織女隔著銀河一年才見一次。天上飛過的<b>喜鵲</b>，<b>點一下</b>牠就會飛去搭橋。搭滿七隻，鵲橋就通了！', 'temple');
+    const gaps = GAPS.length; let caughtN = 0; // 分步教學：第 1 步只要點一隻喜鵲（牠飛得慢、圈起來）；會了才補其他缺口
+    st.goal('第 1 步：點一隻飛過的喜鵲');
+    st.$('#btip').textContent = '點一下飛過的喜鵲（有金圈那隻）';
+    st.say(`七夕，牛郎和織女隔著銀河一年才見一次。先學一個動作：天上飛過的<b>喜鵲</b>，<b>點一下</b>牠就會飛去補橋。先點<b>有金圈的那隻</b>！橋還缺 ${gaps} 隻，補滿就通了。`, 'temple');
     // 喜鵲一群一群從兩邊飛過，點到的飛去橋上
     const birds = [], layer = st.$('#birds');
     let spawn = .3;
     const spawnBird = () => {
       const fromL = Math.random() < .5, y = rand(150, 560), sp = rand(60, 110) * (fromL ? 1 : -1);
-      layer.insertAdjacentHTML('beforeend', `<g class="fest-hit" data-nograb>${art('qx-magpie', 52, 40, magpie)}</g>`);
-      const el = layer.lastElementChild, b = { el, x: fromL ? -30 : 390, y, vx: sp, ph: rand(0, 6), free: true };
+      const first = caughtN === 0; // 第一隻教學鳥：慢、圈起來、在好點的高度
+      layer.insertAdjacentHTML('beforeend', `<g class="fest-hit" data-nograb><circle r="36" fill="#fff" opacity=".001"/>${first ? '<circle r="32" fill="none" stroke="#FFE29A" stroke-width="3" stroke-dasharray="6 5"><animate attributeName="r" values="28;36;28" dur="1.1s" repeatCount="indefinite"/></circle>' : ''}${art('qx-magpie', 52, 40, magpie)}</g>`);
+      const el = layer.lastElementChild, b = { el, x: fromL ? -30 : 390, y: first ? rand(300, 460) : y, vx: first ? sp * .55 : sp, ph: rand(0, 6), free: true };
       el.addEventListener('pointerdown', (e) => { e.stopPropagation(); catchBird(b); });
       birds.push(b);
     };
     function catchBird(b) {
       if (!b.free || phase !== 'bridge' || filled >= N) return;
-      b.free = false; b.el.dataset.caught = '1'; const idx = SLOT_ORDER[filled], s = SLOTS[idx], from = [b.x, b.y], i = filled++;
+      b.free = false; b.el.dataset.caught = '1'; caughtN++; const idx = SLOT_ORDER[filled], s = SLOTS[idx], from = [b.x, b.y], i = filled++;
       st.sfx.pop(); st.burst('star', b.x, b.y, 6, { color: '#FFE0F0' });
       st.tween(500, (k, e) => place(b.el, from[0] + (s[0] - from[0]) * e, from[1] + (s[1] - from[1]) * e - Math.sin(k * Math.PI) * 30, 1 - .2 * e, 0), () => {
         st.$('#qs' + idx).setAttribute('opacity', '0'); st.$('#bcnt').textContent = `喜鵲 ${i + 1} / ${N}`;
-        if (i === N - GAPS.length) st.$('#btip').textContent = '很好！繼續點飛過的喜鵲，補滿缺口';
+        if (i === N - GAPS.length) { st.$('#btip').textContent = '很好！繼續點飛過的喜鵲，補滿缺口'; st.say(`學會了！橋還缺 <b>${N - i - 1}</b> 隻，繼續點飛過的喜鵲補上缺口。`, 'temple'); }
+        if (i + 1 < N) st.goal(`第 2 步：補橋缺口，還差 ${N - i - 1} 隻`); else st.goal('橋通了！');
         st.$('#bridge').insertAdjacentHTML('beforeend', `<ellipse cx="${s[0]}" cy="${s[1] + 10}" rx="26" ry="7" fill="#FFF4D8" opacity=".25"/>`);
         st.progress(i + 1, N + 3);
         if (i + 1 === N) { st.buttons([]); birds.forEach((q) => { if (q.free) { q.free = false; q.el.remove(); } }); ['#btip', '#btip2'].forEach((k) => st.$(k).textContent = ''); playItem('bridge', st, o, () => meet()); }

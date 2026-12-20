@@ -133,7 +133,7 @@ const dongzhi = {
     st.buttons([]);
 
     /* ---------- 1. 搓湯圓 ---------- */
-    st.world.addEventListener('click', (e) => {
+    st.world.addEventListener('pointerdown', (e) => { // pointerdown：電腦滑鼠按下去時舞台會抓住指標，click 會被改送到畫面，點麵糰沒反應
       const g = e.target.closest('[data-c]');
       if (!g || phase !== 'pick') return;
       color = g.dataset.c; jit = Array.from({ length: 10 }, () => rand(-.38, .38)); acc = 0; lastA = null;
@@ -145,7 +145,19 @@ const dongzhi = {
       st.zoom(180, 392, 250);
       st.say(`手指在湯圓<b>下面</b>的圈圈裡畫圈，麵糰就會被搓圓。${made === 0 ? '搓兩圈' : '一圈半'}就好，畫大畫小都可以，看圓圈會慢慢填滿。`, 'temple');
       st.buttons([{ label: '幫我搓圓', on: () => { acc = 99; rubbed(); } }]);
+      st.goal(`第 ${made + 1}／${N} 顆：在圈圈裡畫圈搓圓`);
+      if (made < 2) demoFinger(); // 前兩顆：手指示範怎麼畫圈，一開始畫就消失
     });
+    // 手指示範：一根半透明的手指沿著圈圈繞，玩家一開始畫圈就收掉（有 ui-finger 圖用圖，沒有就用光點）
+    function demoFinger() {
+      st.$('#demoF')?.remove();
+      const d = st.add(`<g id="demoF" pointer-events="none" opacity="0">${art('ui-finger', 56, 56, '<circle r="17" fill="#FFFFFF" opacity=".85" stroke="#7A3A1A" stroke-width="3"/><circle r="6" fill="#E0443E"/>')}</g>`);
+      const R = 44, once = () => {
+        if (!st.alive || phase !== 'rub' || acc > .8) { d.remove(); return; }
+        st.tween(1700, (k) => { const a = -Math.PI / 2 + k * Math.PI * 2; place(d, PAD[0] + Math.cos(a) * R, PAD[1] + Math.sin(a) * R); d.setAttribute('opacity', (Math.min(1, k * 6, (1 - k) * 6) * .95).toFixed(2)); }, () => st.later(500, once));
+      };
+      once();
+    }
     function rubbed() {
       if (phase !== 'rub') return;
       phase = 'carry'; shape(1); place(ball, ...BOARD); padOn(false);

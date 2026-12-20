@@ -114,7 +114,7 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
   let curOff = 0;
   let makeupId = null;
   const canStamp = (id, real) => real && state.festStamps[id] !== dayKey() && ((META[id]?.days && curOff === 0) || !stamped(id) || makeupId === id);
-  if (import.meta.env.DEV) window.__fest = { start: (...a) => start(...a), stage: () => stage }; // 測試用：直接開某個節慶某一天
+  if (import.meta.env.DEV) window.__fest = { start: (...a) => start(...a), stage: () => stage, games: () => GAMES, finish: (id, t) => finish(festById(id), true, t), skip: (id) => skipCard(festById(id), id, {}) }; // 測試用：直接開某個節慶某一天
   function start(id, opt = {}) {
     if (GAMES) return startNow(id, opt);
     if (!PLAYABLE.has(id)) return;
@@ -130,7 +130,7 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     hidden = [...document.querySelectorAll('nav.bar:not([hidden]), #godBar, #festBtn, #questBtn')];
     hidden.forEach((el) => { el.dataset.festHid = '1'; el.hidden = true; });
     host.hidden = false; wrap.classList.add('festing');
-    stage = makeStage(host, { sfx, say, onClose: () => stop() });
+    stage = makeStage(host, { sfx, say, title: `${f.name}・${f.game}`, goal: real ? '玩完蓋節慶章' : '試玩（不蓋章）', onClose: () => skipCard(f, id, { real, day, L: festL, off }) });
     const L = festL || lunarOf(new Date()); // 補玩時用節日那天的農曆（春節第幾天、中元哪一天）
     sfx.chime();
     game.play(stage, {
@@ -140,24 +140,32 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
       done: (text) => finish(f, real, text),
     });
   }
+  // 跳過：同一張結果卡，說清楚沒蓋章、沒獎勵，並給下一步
+  function skipCard(f, id, opt) {
+    if (!stage) return;
+    const st = stage;
+    st.result({ status: 'skip', title: `先不玩「${f.game}」`, say: '沒關係，節日前後三天都還能再來玩。', got: [], next: opt.real ? '這次沒有蓋章、也沒有獎勵。' : '試玩本來就不蓋章。',
+      buttons: [{ label: '再玩一次', primary: true, on: () => start(id, opt) }, { label: '回正殿', on: () => stop() }, { label: '看節慶冊', on: () => { stop(true); openAlbum(); } }] });
+  }
   function finish(f, real, text) {
-    let extra = '';
+    const got = []; let note = '';
     // 好幾天的節慶（春節、中元）在正日每天都能蓋；其他節慶前後三天裡蓋一次就好
     const can = canStamp(f.id, real);
-    if (real && !can) extra = '<br>這個節慶的章已經蓋過了，玩得開心！';
+    if (real && !can) note = '這個節慶的章已經蓋過了，玩得開心！';
     if (can) {
       const first = !stamped(f.id);
       state.festStamps[f.id] = dayKey(); state.fish += 6; save(); updateFish?.();
-      extra = first ? `<br>節慶印章冊蓋上「${f.name}」，虎爺叼來小魚乾 ×6。` : '<br>虎爺叼來小魚乾 ×6，明天再來。';
-      if (FU[f.id] && wallet) { wallet.earn(FU[f.id], f.name); extra += `福氣幣 +${FU[f.id]}。`; }
+      got.push(first ? `節慶印章「${f.name}」` : '節慶印章（今天的）', '小魚乾 ×6');
+      if (FU[f.id] && wallet) { wallet.earn(FU[f.id], f.name); got.push(`福氣幣 +${FU[f.id]}`); }
       makeupId = null;
       const yr = new Date().getFullYear();
-      if (FESTIVALS.filter((x) => playable(x.id)).every((x) => stamped(x.id)) && state.festYear !== yr) { state.festYear = yr; save(); extra += '<br>印章冊集滿了！年度擺飾已經送到。'; onYearDone?.(yr); }
-    } else if (!real) extra = `<br>（這是試玩，節日當天和前後 ${FEST_SPAN} 天來玩才會蓋章。）`;
-    say(`${text}${extra}`, 'god');
+      if (FESTIVALS.filter((x) => playable(x.id)).every((x) => stamped(x.id)) && state.festYear !== yr) { state.festYear = yr; save(); got.push('年度擺飾'); onYearDone?.(yr); }
+    } else if (!real) note = `這是試玩，節日當天和前後 ${FEST_SPAN} 天來玩才會蓋章。`;
     sfx.chime(); sfx.buzz?.([20, 50, 30]);
-    stage?.buttons([{ label: '回到殿裡', primary: true, on: () => stop() }, { label: '印章冊', on: () => { stop(); openAlbum(); } }]);
     paintChip();
+    const st = stage; if (!st) return;
+    st.result({ status: 'done', title: `${f.name}・${f.game}`, say: text, got, next: note || '明天再來，還有新的小任務。',
+      buttons: [{ label: '回正殿', primary: true, on: () => stop() }, { label: '看節慶冊', on: () => { stop(true); openAlbum(); } }] });
   }
   function stop(quiet) {
     stage?.destroy(); stage = null;

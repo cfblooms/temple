@@ -2,6 +2,7 @@
 // 每個小遊戲是一個 { id, play(stage, opt) }，在 games-*.js 裡。
 // 手勢規則：拿起來的東西浮在手指上方（手指不會擋住），做動作時鏡頭拉近那一塊。
 import { installFit } from './fit.js';
+import { focus } from '../focus.js';
 const ART = import.meta.glob('../assets/fest/*.webp', { eager: true, import: 'default' });
 
 /* ---------- 美術：有 Gemini 圖就用圖，沒有先用手繪 SVG 代替 ---------- */
@@ -121,7 +122,8 @@ export function nextDates() {
 
 /* ---------- 舞台 ---------- */
 const VW = 360, VH = 645, LIFT = 74;
-export function makeStage(host, { sfx, say, onClose }) {
+export function makeStage(host, { sfx, say, onClose, title = '', goal = '' }) {
+  focus.on(title || '小遊戲', goal);
   host.innerHTML = `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="節慶小遊戲">
     <defs>
       <radialGradient id="fGlow"><stop offset="0" stop-color="#FFF3B0" stop-opacity=".95"/><stop offset="1" stop-color="#FFC94A" stop-opacity="0"/></radialGradient>
@@ -257,11 +259,23 @@ export function makeStage(host, { sfx, say, onClose }) {
     if (list.some(isHelp)) later(HELP_AFTER, () => { if (run !== btnRun) return; actions.querySelectorAll('button[hidden]').forEach((x) => { x.hidden = false; x.classList.add('help-in'); }); });
   }
   function progress(n, total) {
+    focus.step(n, total);
     steps.innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   }
 
+  // 統一結果卡：完成／跳過／直接過關／失敗都用同一張：做了什麼、拿到什麼、下一步
+  const STATUS = { done: '完成', skip: '已跳過', assist: '直接過關', fail: '這次沒過' };
+  function result({ status = 'done', title: t = '', say: text = '', got = [], next = '', buttons: btns = [] }) {
+    host.querySelector('.res-card')?.remove(); host.querySelector('.res-back')?.remove();
+    buttons([]); host.querySelector('.fest-close').hidden = true;
+    const gotHtml = got.length ? got.map((g) => `<span>${g}</span>`).join('') : `<span class="none">${status === 'done' ? '這次沒有額外獎勵' : '沒有獎勵'}</span>`;
+    host.insertAdjacentHTML('beforeend', `<div class="res-back"></div><div class="res-card ${status}" role="dialog" aria-label="結果"><span class="res-badge">${STATUS[status] || STATUS.done}</span><h3>${t}</h3>${text ? `<p class="res-say">${text}</p>` : ''}<div class="res-got" aria-label="拿到的東西">${gotHtml}</div>${next ? `<p class="res-next">${next}</p>` : ''}<div class="res-btns">${btns.map((b, i) => `<button type="button" class="${b.primary ? 'primary' : ''}" data-r="${i}">${b.label}</button>`).join('')}</div></div>`);
+    host.querySelector('.res-btns').onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) btns[+b.dataset.r].on(); };
+    focus.goal(STATUS[status] || '');
+  }
+
   const stage = {
-    svg, world, $, pt, lift, emit, burst, floatText, later, tween, hold, touch, buttons, progress, sfx, say,
+    result, goal: (t) => focus.goal(t), svg, world, $, pt, lift, emit, burst, floatText, later, tween, hold, touch, buttons, progress, sfx, say,
     W: VW, H: VH,
     set(html) { world.innerHTML = html; },
     add(html) { world.insertAdjacentHTML('beforeend', html); return world.lastElementChild; },
@@ -270,7 +284,7 @@ export function makeStage(host, { sfx, say, onClose }) {
     onCleanup(fn) { cleanups.push(fn); },
     get alive() { return alive; },
     destroy() {
-      alive = false; camRun++; fitMo.disconnect(); clearTimeout(fitT);
+      focus.off(); alive = false; camRun++; fitMo.disconnect(); clearTimeout(fitT);
       timers.forEach(clearTimeout); cleanups.forEach((f) => f());
       parts.length = 0; host.innerHTML = '';
     },
