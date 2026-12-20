@@ -1,0 +1,23 @@
+/* 12/20 試玩修正：地圖頁、節慶畫面、教學句 */
+/* 地圖頁：廟公泡泡回到文件流（不再浮在地圖按鈕上），地圖從頂端排，底下放「回正殿」 */
+.app:has(#mapView:not([hidden])) .say {
+  position: static !important; transform: none !important; width: auto !important; margin: 0 10px !important;
+  max-width: none; pointer-events: auto;
+}
+.map-wrap { margin-block: 2px 0 !important; }
+.map-foot { width: min(100%, 420px); padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.map-home {
+  width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: #B3261E; color: #fff;
+  font: inherit; font-size: 16px; font-weight: 700; box-shadow: 0 4px 12px rgb(120 20 10 / .3);
+}
+.map-home small { display: block; font-size: 12px; font-weight: 400; opacity: .9; }
+/* 節慶畫面：卡片下方多出的條紋用同色底補滿，不再露出米色空白 */
+.app:has(#sceneWrap.festing) .stage { background: #2A1810; }
+/* 教學進度面板放大 */
+.rite { padding: 8px 6px 8px 12px; }
+.rite-h { font-size: 14px !important; line-height: 1.4; }
+.rite-dots li { width: 14px; height: 6px; }
+.fest-more { margin: 6px 0; font-size: 13px; }
+.fest-more summary { cursor: pointer; color: #8E2A1E; padding: 4px 0; }
+/* 重陽等亮背景：提示字描邊加粗 */
+.fest-host .fest-tip { stroke: rgb(30 10 4 / .92); stroke-width: 5px; stroke-linejoin: round; }

@@ -4,7 +4,8 @@ import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按
 import './onboard-ux.css'; // 外部審核改善：人物分頁、供品推薦
 import './readable.css'; // 文字可讀性：紅底白字加深、照片上的小字加描邊
 import './review.css'; // 1216 審查：泡泡縮小、小徽章、說明字底色
-import './hall-top.css'; // 手機殿內上方：神明列收合、小按鈕排一列，不擋神像
+import './hall-top.css';
+import './fixes-1220.css'; // 12/20 試玩修正 // 手機殿內上方：神明列收合、小按鈕排一列，不擋神像
 import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';
@@ -243,7 +244,8 @@ function say(text, who = 'temple') {
   sayFit();
   if (SAY_FLOAT.matches) {
     const n = $('#sayText').textContent.length; // 大約一秒讀 10 個字，最短 2.2 秒、最長 9 秒；手指一碰畫面任何地方就收
-    sayTimer = setTimeout(sayHide, Math.min(9000, Math.max(2200, 900 + n * 95)));
+    const cap = $('#sceneWrap').classList.contains('festing') ? 4500 : 9000; // 節慶小遊戲：說明最多留 4.5 秒，不要一直蓋在玩法上方
+    sayTimer = setTimeout(sayHide, Math.min(cap, Math.max(2200, 900 + n * 95)));
   }
 }
 // 廟公只佔兩行，話太長就出現 ▾，點一下展開（蓋在場景上，場景不會被推下去）
@@ -980,6 +982,13 @@ function openDraw() {
   if (session.incenseUntil < Date.now() && !session.lit) say('通常會先點燭、上香再抽籤，不過心誠最重要，直接來也可以。');
   // 先抽再說：抽籤前不用填資料，心裡默念就好；抽到籤以後才邀請寫下心願（showFortune）
   if (!askT) draft.wish = '';
+  // 稟報面板只在第一次、或廟公叫你問事時出現；之後心裡默念就好，直接搖籤（傳統模式移到設定）
+  if (!askT && (state.reportN || 0) >= 1) {
+    session.drawFails = 0; state.reportN = (state.reportN || 0) + 1; save();
+    const perm = askMotion();
+    if (session.permit === `${hall}|${dayKey()}`) { perm.finally(shake); return; }
+    askPermit(perm); return;
+  }
   const body = openSheet(`向${hall === 'main' ? '神明' : SUB[hall].god}稟報`, `
     <p class="hint rp-line" id="rpLine" hidden>沿用上次：<b id="rpCat"></b>　<button type="button" class="link-btn" id="rpEdit">要改</button></p>
     <div id="rpFull">
@@ -1684,7 +1693,7 @@ const SET_VIEW = [
   ['fxWalk', '香客走動', '殿裡的其他香客會走進來、上香、擲筊，拜完離開'],
   ['wx', '真實天氣', '跟你那裡的天氣一樣：下雨屋簷滴水、颱風天提醒在家拜。要允許手機「位置」；只用大概位置（約 10 公里）查天氣，不會存下來，也不會給其他人'],
 ];
-const SET_DEFAULT_OFF = new Set(['muted', 'wx']); // 天氣要用到位置，預設關、玩家自己打開
+const SET_DEFAULT_OFF = new Set(['trad', 'muted', 'wx']); // 天氣要用到位置，預設關、玩家自己打開
 const setOn = (k) => (k === 'muted' ? !state.muted : SET_DEFAULT_OFF.has(k) ? !!state[k] : state[k] !== false);
 const SET_HOOKS = {}; // 各功能自己掛：開關切換後要做的事
 // 震動說明：誠實告訴玩家這支手機能震到什麼程度
@@ -1702,6 +1711,7 @@ function openSound() {
   const main = (a) => a.filter((r) => !ADV.has(r[0])), adv = (a) => a.filter((r) => ADV.has(r[0]));
   const body = openSheet('設定', `<h3 class="set-h">聲音與震動</h3><div class="set-list">${main(SET_SOUND).map(row).join('')}</div>
     <h3 class="set-h">畫面效果</h3><div class="set-list">${main(SET_VIEW).map(row).join('')}</div>
+    <h3 class="set-h">求籤</h3><div class="set-list">${row(['trad', '傳統模式（連續三個聖筊）', '抽到籤後要連續三個聖筊才算，跟很多廟一樣（比較難）。關掉時一個聖筊就算。'])}</div>
     <details class="set-adv"><summary>進階（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
     <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div></details>
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>`);
@@ -1752,7 +1762,7 @@ sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && ses
 // 一進來的招呼
 if (state.fortune && state.fortune.date !== dayKey()) state.fortune = null;
 function greet() {
-if (state.lastCheckin !== dayKey()) say(`歡迎來參拜${state.name !== '香客' ? '，' + esc(state.name) : ''}。第一步：點下面的「點燭」。${isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : ''}`);
+if (state.lastCheckin !== dayKey()) say(`歡迎來參拜！先點下面「點燭」。${isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : ''}`);
 else say('又見面了。今天想問什麼？擲筊可以隨時問神明。');
 const fl = festMod.greetLine(); if (fl) say(`${$('#sayText').innerHTML}<br>${fl}`);
 const tl = timeLine(light.phase()); if (tl && !fl) say(`${$('#sayText').innerHTML}<br>${tl}`);
@@ -1810,6 +1820,8 @@ function buildMap() {
     style="left:${a.x}%;top:${a.y}%;min-width:${a.w}%;${a.h ? `min-height:${a.h * 1.433}cqw;` : ''}">${esc(a.name)}</button>`).join('');
   $('#mapView').insertAdjacentHTML('afterbegin', '<div class="map-bar"><button type="button" class="map-rec" id="mapRec" hidden></button><button type="button" class="map-all" id="mapAll">全部地點</button></div>');
   $('#mapAll').addEventListener('click', openAllPlaces);
+  $('#mapView').insertAdjacentHTML('beforeend', '<div class="map-foot"><button type="button" class="map-home" id="mapHome">回正殿參拜</button></div>');
+  $('#mapHome').addEventListener('click', () => go('fade', () => SHOW[HALLS[state.home] ? state.home : 'main']()));
   wrap.insertAdjacentHTML('beforeend', `<button type="button" class="hall-hit" data-area="hall" aria-label="進入正殿參拜"></button><div class="plaque">心靈大廟</div>${html}`);
   $('#mapRec').addEventListener('click', (e) => { wrap.querySelector(`.area[data-area="${e.currentTarget.dataset.area}"]`)?.click(); });
   wrap.addEventListener('click', (e) => {

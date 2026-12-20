@@ -120,9 +120,10 @@ function writeTablet(st, o, next) {
   const by = (state.name && state.name !== '香客') ? state.name : '';
   form.innerHTML = `<b class="fest-form-h">寫牌位</b>
     <div class="fest-form-chips">${NAME_CHIPS.map(([n, d], i) => `<button type="button" class="chip${i === 0 ? ' on' : ''}" data-k="${i}" title="${d}">${n}</button>`).join('')}</div>
-    <label class="field" data-f="sur"><span>姓氏（可不填）</span><input type="text" id="zSur" maxlength="2" placeholder="例如：王" value="${escX(surnameOf(state))}"></label>
     <label class="field" data-f="own" hidden><span>稱呼和名字</span><input type="text" id="zOwn" maxlength="8" placeholder="例如：先父王大明、愛犬小黑"></label>
-    <label class="field"><span>陽上（寫牌位的人）</span><input type="text" id="zBy" maxlength="6" placeholder="你的名字" value="${escX(by)}"></label>
+    <details class="fest-more"><summary>改姓氏／署名（可不改）</summary>
+    <label class="field" data-f="sur"><span>姓氏（可不填）</span><input type="text" id="zSur" maxlength="2" placeholder="例如：王" value="${escX(surnameOf(state))}"></label>
+    <label class="field"><span>陽上（寫牌位的人）</span><input type="text" id="zBy" maxlength="6" placeholder="你的名字" value="${escX(by)}"></label></details>
     <p class="fest-form-pv">牌位上會寫：<b id="zPv"></b></p>
     <button type="button" class="fest-btn primary" id="zOk">寫好了</button>`;
   host.appendChild(form);
