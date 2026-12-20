@@ -6,6 +6,7 @@ import './readable.css'; // 文字可讀性：紅底白字加深、照片上的�
 import './review.css'; // 1216 審查：泡泡縮小、小徽章、說明字底色
 import './hall-top.css';
 import './fixes-1220.css'; // 12/20 試玩修正 // 手機殿內上方：神明列收合、小按鈕排一列，不擋神像
+import './launch.css'; // 上線前整理：觸控範圍
 import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
 import { CHARS, DEFAULT_CHAR, charById, AV_W, AV_H } from './chars.js';

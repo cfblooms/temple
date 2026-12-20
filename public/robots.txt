@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://temple-2nq.pages.dev/sitemap.xml
