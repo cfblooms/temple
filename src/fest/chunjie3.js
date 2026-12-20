@@ -259,7 +259,7 @@ const INVITES = [['大學同學群組', '今晚唱歌！你來吧？'], ['阿姨
 const EXC = ['今天赤狗日不出門', '我在幫虎爺蓋被', '改天再約！', '想早點睡了', '過年想在家休息'];
 function invites(st, o, c) {
   const N = 5, qs = shuffle(INVITES).slice(0, N); let i = 0, ok = 0, slip = 0, locked = false;
-  st.set(`${bg('chunjie-night', '#3A3456', '#262040', .1)}${miniUrl('phone') ? `<image href="${miniUrl('phone')}" x="76" y="160" width="208" height="400" preserveAspectRatio="xMidYMid meet"/>` : '<rect x="70" y="170" width="220" height="340" rx="28" fill="#1E1E28" stroke="#555" stroke-width="4"/><rect x="82" y="196" width="196" height="290" rx="12" fill="#2C2C3C"/>'}${pill('ip', 180, 134, 230, '推掉 0 / 5')}<g id="mg"></g>`);
+  st.set(`${bg('chunjie-living', '#3A3456', '#262040', 0)}${hasArt('bg-chunjie-living') ? '<text x="73" y="164" text-anchor="middle" class="fest-small" style="font-size:40px;font-weight:900;font-family:var(--font-serif)" fill="#F6D77A" transform="rotate(-45 73 150) rotate(45 73 150)">春</text>' : ''}${miniUrl('phone') ? `<image href="${miniUrl('phone')}" x="76" y="160" width="208" height="400" preserveAspectRatio="xMidYMid meet"/>` : '<rect x="70" y="170" width="220" height="340" rx="28" fill="#1E1E28" stroke="#555" stroke-width="4"/><rect x="82" y="196" width="196" height="290" rx="12" fill="#2C2C3C"/>'}${pill('ip', 200, 132, 170, '推掉 0 / 5')}<g id="mg"></g>`);
   st.say('赤狗日<b>不出門、避免口角</b>，偏偏手機一直跳邀約！每則邀約只有 5 秒：<b>把訊息往左滑婉拒</b>，往右滑就是答應了。', 'temple');
   const show = () => {
     if (i >= N) { st.buttons([]); st.sfx.chime(); st.floatText(`推掉 ${ok} 個邀約`, 180, 260, '#FFE08A'); return st.later(1400, c.go); }
@@ -270,7 +270,7 @@ function invites(st, o, c) {
     t0 = performance.now(); card = st.$('#mg > g'); if (card) card.setAttribute('transform', 'translate(180 330)');
     // 新訊息：叮一聲、手機震一下、訊息卡從上面掉進來；下面一直顯示往哪邊滑
     st.sfx.chime(); try { navigator.vibrate?.([40, 40, 40]); } catch {}
-    st.$('#mg').insertAdjacentHTML('beforeend', '<text x="106" y="432" class="fest-small" style="font-size:13px;font-weight:900" fill="#9CE89C">← 滑開＝婉拒</text><text x="254" y="432" text-anchor="end" class="fest-small" style="font-size:13px;font-weight:900" fill="#FFB0A0">答應 →</text>');
+    st.$('#mg').insertAdjacentHTML('beforeend', '<text x="106" y="432" class="fest-small" style="font-size:13px;font-weight:900" fill="#1F7A3A">← 滑開＝婉拒</text><text x="254" y="432" text-anchor="end" class="fest-small" style="font-size:13px;font-weight:900" fill="#B3261E">答應 →</text>');
     if (card) st.tween(380, (k) => { if (!sx && !locked) { const e = 1 - Math.pow(1 - k, 3), sh = Math.sin(k * 30) * (1 - k) * 6; card.setAttribute('transform', `translate(${180 + sh} ${330 - 90 * (1 - e)})`); } });
     c.loop(100, () => { if (locked || i >= N) return false; const k = (performance.now() - t0) / 5000; st.$('#itb')?.setAttribute('width', Math.max(0, 156 * (1 - k)).toFixed(1)); if (k >= 1) { reply('', false, true); return false; } });
   };
