@@ -355,7 +355,7 @@ function paintAvatar() {
 }
 paintAvatar();
 
-function updateFish() { $('#fishCount').textContent = state.fish; }
+function updateFish() { $('#fishCount').textContent = state.fish; const f = $('.fish'); if (f) f.hidden = !state.fish && !(state.affection > 0); } // 還沒有小魚乾也沒餵過虎爺：先不顯示「虎爺 0」
 updateFish();
 
 /* ---------- 福氣幣（全廟共用的遊戲幣，見 wallet.js） ---------- */
@@ -389,6 +389,7 @@ function compactBars() {
     more.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="var(--red)"/><circle cx="17" cy="7" r="3" fill="var(--gold)"/><circle cx="7" cy="17" r="3" fill="var(--gold)"/><circle cx="17" cy="17" r="3" fill="var(--jade)"/></svg><span>更多</span><i hidden></i>`;
     pop.className = 'bar-pop'; pop.hidden = true; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', '更多動作');
     pop.append(...btns.slice(4));
+    const st = document.createElement('button'); st.type = 'button'; st.className = 'pop-set'; st.innerHTML = '<span aria-hidden="true">⚙️</span>設定'; st.addEventListener('click', () => openSound()); pop.append(st); // 音效鈕從頂欄移進「更多」
     nav.classList.add('has-more'); nav.append(more, pop);
     more.addEventListener('click', () => { closeAll(pop); pop.hidden = !pop.hidden; more.setAttribute('aria-expanded', String(!pop.hidden)); });
     pop.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => { pop.hidden = true; more.setAttribute('aria-expanded', 'false'); }); });
@@ -1712,7 +1713,7 @@ function openSound() {
   const body = openSheet('設定', `<h3 class="set-h">聲音與震動</h3><div class="set-list">${main(SET_SOUND).map(row).join('')}</div>
     <h3 class="set-h">畫面效果</h3><div class="set-list">${main(SET_VIEW).map(row).join('')}</div>
     <h3 class="set-h">求籤</h3><div class="set-list">${row(['trad', '傳統模式（連續三個聖筊）', '抽到籤後要連續三個聖筊才算，跟很多廟一樣（比較難）。關掉時一個聖筊就算。'])}</div>
-    <details class="set-adv"><summary>進階（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
+    <details class="set-adv"><summary>更多設定（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
     <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div></details>
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>`);
   SET_HOOKS.paint?.(body);
@@ -2217,6 +2218,7 @@ document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('clic
 const shop = initShop({ state, save, openSheet, closeSheet, say, sfx, esc, hall: () => hall, godName: (h) => HALLS[h]?.god, onChange: () => { paintBasket(); if (offerUI) renderTray(); } });
 paintBasket();
 $('#btnFu').addEventListener('click', () => { if (offerUI) endOffer(0); shop.openShop(); });
+$('#basketBtn').insertAdjacentHTML('beforeend', '<em class="chip-cap">供品</em>');
 $('#basketBtn').addEventListener('click', () => act('offer'));
 const tg = initTiangong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, onJing: () => routeDone('tg') });
 const festMod = initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc, dayKey, updateFish, chars: { byId: charById, me: () => charById(state.char) }, goHall: (h) => (SHOW[h] || showHall)(),
