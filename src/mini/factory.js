@@ -41,7 +41,7 @@ const incenseSvg = (n, s) => {
 export const emo = (ch, s = 34) => {
   if (ch === '香' || ch === '三香') { // 有圖（mini/xiang-1、mini/xiang-3）就用圖；沒有才用程式畫的簡單替身
     const u = assetUrl(ch === '香' ? 'mini/xiang-1' : 'mini/xiang-3');
-    if (u) return img(u, Math.round(s * 1.25), Math.round(s * 1.25 * 1.7));
+    if (u) return img(u, Math.round(s * 1.5), Math.round(s * 3));
     return incenseSvg(ch === '香' ? 1 : 3, s);
   }
   if (ch.startsWith('art:')) { const u = assetUrl(ch.slice(4)); if (u) { const z = Math.round(s * 1.5); return img(u, z, z); } return ''; }
