@@ -1564,6 +1564,7 @@ function greetDeity() {
 
 /* ---------- 選角色 ---------- */
 const CHAR_CATS = [
+  ['推薦', ['shades', 'shorthair', 'hoodie', 'kid', 'mom', 'dad']],
   ['家庭', ['dad', 'mom', 'agong', 'ama', 'mama']],
   ['學生', ['kid', 'junior', 'senior', 'student']],
   ['職業', ['engineer', 'finance', 'lawyer', 'driver', 'boss', 'councilor']],
@@ -1573,6 +1574,7 @@ const CHAR_CATS = [
 function openAvatar() {
   let pick = charById(state.char).id;
   let cat = (CHAR_CATS.find(([, ids]) => ids.includes(pick)) || CHAR_CATS[0])[0];
+  let catsOpen = cat !== '推薦'; // 第一次只看 6 個推薦，其餘分類收在「更多角色」
   const gridHtml = () => (CHAR_CATS.find(([n]) => n === cat) || CHAR_CATS[0])[1].map((id) => charById(id)).map((c) => `
       <button type="button" class="char" data-id="${c.id}" role="radio" aria-checked="${c.id === pick}">
         <img src="${c.face}" alt="" loading="lazy"><span>${c.name}</span></button>`).join('');
@@ -1584,7 +1586,7 @@ function openAvatar() {
     </div>
     <section class="av-pane" data-pane="look">
       <div class="av-preview" aria-live="polite"><img id="avPrevImg" alt="" src="${charById(pick).kneel}"><b id="avPrevName">${esc(charById(pick).name)}</b></div>
-      <div class="av-cats" role="tablist" aria-label="角色分類">${CHAR_CATS.map(([n]) => `<button type="button" class="${n === cat ? 'on' : ''}" data-cat="${n}">${n}</button>`).join('')}</div>
+      <div class="av-cats${catsOpen ? '' : ' collapsed'}" role="tablist" aria-label="角色分類">${CHAR_CATS.map(([n]) => `<button type="button" class="${n === cat ? 'on' : ''}" data-cat="${n}">${n}</button>`).join('')}<button type="button" class="av-more" data-more="1">更多角色 ▾</button></div>
       <div class="char-grid" role="radiogroup" aria-label="角色">${gridHtml()}</div>
     </section>
     <section class="av-pane" data-pane="info" hidden>
@@ -1605,6 +1607,7 @@ function openAvatar() {
     body.querySelectorAll('.av-pane').forEach((x) => { x.hidden = x.dataset.pane !== t.dataset.tab; });
   });
   body.querySelector('.av-cats').addEventListener('click', (e) => {
+    if (e.target.closest('[data-more]')) { body.querySelector('.av-cats').classList.remove('collapsed'); return; }
     const t = e.target.closest('[data-cat]'); if (!t) return;
     cat = t.dataset.cat;
     body.querySelectorAll('.av-cats button').forEach((x) => x.classList.toggle('on', x === t));
@@ -1817,10 +1820,14 @@ const AREAS = [
 function buildMap() {
   const wrap = $('#mapWrap');
   $('#mapImg').src = mapUrl;
-  const html = AREAS.map((a) => `<button type="button" class="area${a.main ? ' main' : ''}${a.title ? ' title' : ''}${a.cls ? ` ${a.cls}` : ''}" data-area="${a.id}"
+  const CORE = new Set(['hall', 'wings', 'caishen', 'yuelao', 'jieqian', 'shop', 'banquet', 'gate']); // 先顯示 8 個主要地點，其餘標籤按「顯示全部標籤」
+  const html = AREAS.map((a) => `<button type="button" class="area${CORE.has(a.id) ? ' core' : ''}${a.main ? ' main' : ''}${a.title ? ' title' : ''}${a.cls ? ` ${a.cls}` : ''}" data-area="${a.id}"
     style="left:${a.x}%;top:${a.y}%;min-width:${a.w}%;${a.h ? `min-height:${a.h * 1.433}cqw;` : ''}">${esc(a.name)}</button>`).join('');
   $('#mapView').insertAdjacentHTML('afterbegin', '<div class="map-bar"><button type="button" class="map-rec" id="mapRec" hidden></button><button type="button" class="map-all" id="mapAll">全部地點</button></div>');
   $('#mapAll').addEventListener('click', openAllPlaces);
+  wrap.classList.add('few');
+  $('#mapAll').insertAdjacentHTML('afterend', '<button type="button" class="map-all" id="mapLabels">顯示全部標籤</button>');
+  $('#mapLabels').addEventListener('click', (e) => { const f = wrap.classList.toggle('few'); e.currentTarget.textContent = f ? '顯示全部標籤' : '只看主要地點'; });
   $('#mapView').insertAdjacentHTML('beforeend', '<div class="map-foot"><button type="button" class="map-home" id="mapHome">回正殿參拜</button></div>');
   $('#mapHome').addEventListener('click', () => go('fade', () => SHOW[HALLS[state.home] ? state.home : 'main']()));
   wrap.insertAdjacentHTML('beforeend', `<button type="button" class="hall-hit" data-area="hall" aria-label="進入正殿參拜"></button><div class="plaque">心靈大廟</div>${html}`);
@@ -1981,7 +1988,7 @@ function showMap() {
   if (!$('#mapNews')) { // 今日動態：點了才玩，地圖逛起來有目的
     const b = document.createElement('button'); b.type = 'button'; b.id = 'mapNews'; b.className = 'chip map-news'; b.textContent = '今日動態';
     b.addEventListener('click', () => { $('#sceneWrap').hidden = false; runMini('mapnews', { doneLabel: '回地圖' }, () => { $('#sceneWrap').hidden = true; }); });
-    $('#mapView').appendChild(b);
+    ($('.map-bar') || $('#mapView')).appendChild(b);
   }
   if (!routeDay()) { say(fn.line || '點<b>紅色標籤</b>就能進去逛。初一、十五和節日有<b>全廟巡禮</b>。'); return; }
   say(!r.done.length ? '今天有<b>全廟巡禮</b>！很多廟的習慣是先在廟口<b>天公爐</b>敬天公，再拜正殿主神和其他神明，最後化金紙。照下面的路線走，走完有加碼。'
