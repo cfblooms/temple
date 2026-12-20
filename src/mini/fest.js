@@ -1,6 +1,5 @@
 // 節慶的 16 個玩法。A 固定、B/C 隨機（沒有 A 的是原本節慶遊戲裡已經直接改好 A，這裡只剩 B/C 當加碼）。
-import { backdrop } from '../fest/games-1.js';
-import { art, hasArt } from '../fest/core.js';
+import { art, hasArt, backdrop } from '../fest/core.js';
 import { emo } from './factory.js';
 import { BRUSH_SVG, BG_FILL, miniUrl, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, sign, setText, draggable, D, STAR, sayShort } from './kit.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, guard, chain } from './recipes.js';

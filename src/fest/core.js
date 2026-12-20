@@ -11,6 +11,19 @@ export function art(key, w, h, fallback) {
   if (url) return `<image href="${url}" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
   return typeof fallback === 'function' ? fallback(w, h) : fallback;
 }
+// 小遊戲背景：有 bg-<id> 圖就用圖，沒有用牆面＋桌面色塊（放在 core，mini 也要用，不必載入整包節慶遊戲）
+export function backdrop(id, { wall = ['#F8E1C4', '#EFC9A2'], table = 420, tableColor = ['#C98A55', '#9C5F33'], extra = '', over = '' } = {}) {
+  const key = `bg-${id}`;
+  const img = art(key, 360, 645, '');
+  // 有背景圖時 extra（程式畫的牆面裝飾）不畫，只疊 over（招牌字、遊戲要用到的 id）
+  if (img) return `<g transform="translate(180 322.5)">${img}</g>${over}`;
+  return `<defs><linearGradient id="wall-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wall[0]}"/><stop offset="1" stop-color="${wall[1]}"/></linearGradient>
+    <linearGradient id="tab-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tableColor[0]}"/><stop offset="1" stop-color="${tableColor[1]}"/></linearGradient></defs>
+    <rect width="360" height="645" fill="url(#wall-${id})"/>
+    <path d="M-20 0 L120 0 L40 ${table} L-20 ${table}z" fill="#FFF6D8" opacity=".25"/>
+    ${extra}
+    ${table < 645 ? `<rect y="${table}" width="360" height="${645 - table}" fill="url(#tab-${id})"/><rect y="${table}" width="360" height="7" fill="#E8B07A" opacity=".8"/>` : ''}`;
+}
 // 放在桌面上的東西：圖片「底部」對齊原點（y=0 就是桌面），再加一圈貼地陰影，才不會浮在桌上。
 // 圖片比例和框不同時，xMidYMax 讓圖靠底，不會因為置中而懸空。
 export const sitImg = (url, w, h, sh = .36) => `${sh ? `<ellipse cy="-1.5" rx="${(w * sh).toFixed(1)}" ry="${Math.max(2.5, w * .07).toFixed(1)}" fill="#2A0E04" opacity=".32"/>` : ''}<image href="${url}" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`;

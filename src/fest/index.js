@@ -1,20 +1,22 @@
 // 節慶入口：場景左上角的燈籠按鈕 → 節慶印章冊；節日前後三天都可以玩那個節慶的小遊戲並蓋章。
 // 平常日也能「試玩」（不蓋章），方便預覽。
 import { FESTIVALS, festById, nearFests, nextDates, makeStage, lunarOf, FEST_SPAN } from './core.js';
-import { GAMES as G1 } from './games-1.js';
-import { GAMES as G2 } from './games-2.js';
-import { GAMES as G3 } from './games-3.js';
-import { GAMES as GW } from './weiya.js';
-import { GAMES as GFP } from './games-fengpao.js';
-import { mazu as raojing } from './raojing.js';
-import { GAMES as G4 } from './games-4.js';
-import { GAMES as GZ } from './zhongyuan.js';
 
-const GAMES = { ...G1, ...G2, ...G3, ...GW, ...GFP, mazu: raojing, ...G4, ...GZ }; // 媽祖生改成完整的小遶境
+// 節慶小遊戲的程式很大，不放第一包。日曆、印章冊要用到的「哪天玩什麼」先放在這裡（要跟遊戲檔的 days 一致），
+// 真正的遊戲在 games-all.js，閒置幾秒後或按下開始時才載入。
+const META = {
+  chunjie: { days: ['搶頭香', '回娘家發紅包', '赤狗日早早睡', '接神擺四果', '開工放鞭炮'] },
+  zhongyuan: { days: ['寫牌位・放水燈', '普渡・燒法船'], dayLabels: ['十四', '十五'], dayOf: (L) => Math.min(2, Math.max(1, (L?.day || 14) - 13)) },
+};
+const PLAYABLE = new Set(['dongzhi', 'songshen', 'chuxi', 'chunjie', 'tiangong', 'yuanxiao', 'qingming', 'duanwu', 'qixi', 'zhongqiu', 'chongyang', 'weiya', 'fengpao', 'qigui', 'qianggu', 'zhongyuan', 'mazu']);
+let GAMES = null, gamesP = null;
+const loadGames = () => (gamesP ||= import('./games-all.js').then((m) => { GAMES = m.GAMES; return GAMES; }));
+const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2500));
+idle(() => setTimeout(loadGames, 3000)); // 第一畫面出來、安靜幾秒後先在背景載好
 // 好幾天的節慶（春節初一～初五、中元十四～十五）：今天是第幾天、每天的標籤
 const CN = '一二三四五';
-const dayOf = (id, L) => { const g = GAMES[id]; if (!g?.days) return 1; return g.dayOf ? g.dayOf(L) : Math.min(g.days.length, Math.max(1, L?.day || 1)); };
-const dayLabel = (id, i) => GAMES[id].dayLabels?.[i] ?? `初${CN[i]}`;
+const dayOf = (id, L) => { const g = META[id]; if (!g?.days) return 1; return g.dayOf ? g.dayOf(L) : Math.min(g.days.length, Math.max(1, L?.day || 1)); };
+const dayLabel = (id, i) => META[id].dayLabels?.[i] ?? `初${CN[i]}`;
 const STAMP_DAYS = 330;
 const MAKEUP_FU = 80; // 節慶過了、這年還沒蓋章，花福氣幣補玩一次 // 一年內蓋過的章算「今年已蓋」
 // 福氣幣：每個節慶每天第一次正式玩完就給，越費工的給越多。蜂炮（看旺度）、遶境（平安符）遊戲裡自己會給，這裡不重複給。
@@ -33,7 +35,7 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     const [y, m, d] = s.split('-').map(Number);
     return (Date.now() - new Date(y, m - 1, d).getTime()) / 864e5 < STAMP_DAYS;
   };
-  const playable = (id) => !!GAMES[id];
+  const playable = (id) => PLAYABLE.has(id);
   // 今天可以玩的節慶（同一天可能不只一個）
   const todayList = () => nearFests().filter((x) => playable(x.f.id));
   const when = (x) => (x.off === 0 ? '今天' : x.off > 0 ? `${x.off}天前` : `${-x.off}天後`);
@@ -42,7 +44,7 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     const ts = todayList(), t = ts[0];
     if (t) {
       btn.classList.add('today');
-      const g = GAMES[t.f.id], di = dayOf(t.f.id, t.L) - 1;
+      const g = META[t.f.id] || {}, di = dayOf(t.f.id, t.L) - 1;
       $('#festTxt').textContent = t.off === 0 && g.days && t.L ? `${dayLabel(t.f.id, di)}・${g.days[di]}` : t.off === 0 ? `今天${t.f.name}${ts.length > 1 ? `＋${ts.length - 1}` : ''}` : `${t.f.name}${t.off > 0 ? '・還能補' : `・${-t.off}天後`}`;
       btn.setAttribute('aria-label', `${ts.map((x) => `${when(x)}是${x.f.name}`).join('、')}，來玩${ts.map((x) => x.f.game).join('、')}`);
       return;
@@ -75,16 +77,16 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     body.addEventListener('click', async (e) => {
       if (e.target.closest('#bookShare')) { shareBook?.(await renderBook()); return; }
       const mk = e.target.closest('[data-makeup]');
-      if (mk) { if (!wallet?.spend(MAKEUP_FU, `補玩${festById(mk.dataset.makeup).name}`)) return; makeupId = mk.dataset.makeup; closeSheet(); start(makeupId, { real: true, day: GAMES[makeupId]?.days ? 1 : undefined }); return; }
+      if (mk) { if (!wallet?.spend(MAKEUP_FU, `補玩${festById(mk.dataset.makeup).name}`)) return; makeupId = mk.dataset.makeup; closeSheet(); start(makeupId, { real: true, day: META[makeupId]?.days ? 1 : undefined }); return; }
       const b = e.target.closest('[data-go],[data-try]'); if (!b) return;
       const id = b.dataset.go || b.dataset.try;
-      if (GAMES[id]?.days && !isToday(id)) { pickDay(id); return; }
+      if (META[id]?.days && !isToday(id)) { pickDay(id); return; }
       closeSheet(); start(id, { real: isToday(id), L: nearOf(id)?.L, off: nearOf(id)?.off });
     });
   }
   // 好幾天的節慶試玩：選哪一天
   function pickDay(id) {
-    const f = festById(id), g = GAMES[id];
+    const f = festById(id), g = META[id];
     const body = openSheet(`${f.name}試玩：選一天`, `<p>${f.name}每天的小遊戲都不一樣。</p>
       <div class="day-list">${g.days.map((d, i) => `<button type="button" class="day-btn" data-d="${i + 1}"><b>${dayLabel(id, i)}</b><span>${d}</span></button>`).join('')}</div>`);
     body.addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; closeSheet(); start(id, { real: false, day: +b.dataset.d }); });
@@ -111,9 +113,15 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
   let stage = null, hidden = [];
   let curOff = 0;
   let makeupId = null;
-  const canStamp = (id, real) => real && state.festStamps[id] !== dayKey() && ((GAMES[id]?.days && curOff === 0) || !stamped(id) || makeupId === id);
+  const canStamp = (id, real) => real && state.festStamps[id] !== dayKey() && ((META[id]?.days && curOff === 0) || !stamped(id) || makeupId === id);
   if (import.meta.env.DEV) window.__fest = { start: (...a) => start(...a), stage: () => stage }; // 測試用：直接開某個節慶某一天
-  function start(id, { real = false, day, L: festL, off = 0 } = {}) {
+  function start(id, opt = {}) {
+    if (GAMES) return startNow(id, opt);
+    if (!PLAYABLE.has(id)) return;
+    say('節慶準備中，等一下下…', 'temple'); // 第一次點開時才下載遊戲，通常不到一秒
+    loadGames().then(() => startNow(id, opt)).catch(() => say('節慶遊戲載入失敗，網路穩一點再試一次。', 'temple'));
+  }
+  function startNow(id, { real = false, day, L: festL, off = 0 } = {}) {
     curOff = off;
     const f = festById(id), game = GAMES[id];
     if (!game) return;
