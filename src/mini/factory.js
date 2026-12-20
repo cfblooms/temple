@@ -32,7 +32,18 @@ const EMO_ART = {
   '👵': 'chars/ama-head', '👴': 'chars/agong-head', '👨': 'chars/dad-head', '👩': 'chars/mama-head', '🧒': 'chars/kid-head', '👧': 'chars/student-head', '🧑': 'chars/shorthair-head',
   '☀️': 'mini/ic-sun', '🌙': 'mini/ic-moon', '🌧️': 'mini/ic-rain', '☁️': 'mini/ic-overcast', '🌫️': 'mini/ic-mist', '💨': 'mini/ic-wind',
 };
+/** 暫時的替身（正式圖見 生圖清單/72）。香：細細一支（紅棕色香身、底端紅色香腳、頂端一點橘紅火光、淡淡的煙）。'香' = 一支，'三香' = 三炷 */
+const incenseSvg = (n, s) => {
+  const h = s * 2.3, k = h / 100, xs = n === 3 ? [-9, 0, 9] : [0];
+  const one = (dx) => `<path d="M${dx * 1.6} 50 L${dx * 0.3} -50" stroke="#7A3A24" stroke-width="5" stroke-linecap="round"/><path d="M${dx * 1.6} 50 L${dx * 1.25} 26" stroke="#E0302A" stroke-width="5" stroke-linecap="round"/><circle cx="${dx * 0.3}" cy="-50" r="4.6" fill="#FF8A3A"/><circle cx="${dx * 0.3}" cy="-50" r="2" fill="#FFE2A0"/><path d="M${dx * 0.3} -54 q-4 -9 0 -16 t0 -16" stroke="#E8E0D8" stroke-width="1.6" fill="none" opacity=".45" stroke-linecap="round"/>`;
+  return `<g transform="scale(${k.toFixed(3)})">${xs.map(one).join('')}</g>`;
+};
 export const emo = (ch, s = 34) => {
+  if (ch === '香' || ch === '三香') { // 有圖（mini/xiang-1、mini/xiang-3）就用圖；沒有才用程式畫的簡單替身
+    const u = assetUrl(ch === '香' ? 'mini/xiang-1' : 'mini/xiang-3');
+    if (u) return img(u, Math.round(s * 1.25), Math.round(s * 1.25 * 1.7));
+    return incenseSvg(ch === '香' ? 1 : 3, s);
+  }
   if (ch.startsWith('art:')) { const u = assetUrl(ch.slice(4)); if (u) { const z = Math.round(s * 1.5); return img(u, z, z); } return ''; }
   const k = EMO_ART[ch], key = typeof k === 'function' ? k(s) : k, u = key && assetUrl(key);
   if (u) { const z = Math.round(s * 1.25); return img(u, z, z); }
