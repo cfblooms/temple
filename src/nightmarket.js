@@ -520,6 +520,8 @@ export function initNightMarket(api) {
   }
 
   /* ===================== 點心攤 ===================== */
+  const FU_DAILY = 2; // 彩券換福氣幣每天最多 2 次，其餘的彩券換點心
+  const fuLeft = () => { const k = dayKey(); return !ys.fuEx || ys.fuEx.d !== k ? FU_DAILY : Math.max(0, FU_DAILY - ys.fuEx.n); };
   function openSnacks() {
     sfx.knock();
     const draw = () => `
@@ -530,16 +532,17 @@ export function initNightMarket(api) {
         return `<div class="ys-snack"><img src="${s.img}" alt=""><b>${s.name}</b><small>${s.mean}${favs.length ? `・${favs.join('、')}最愛` : ''}</small>
           <button type="button" class="btn" data-sn="${s.id}" ${ys.tix < s.tix ? 'disabled' : ''}>${s.tix} 張</button>${ys.snacks[s.id] ? `<i>換過 ${ys.snacks[s.id]}</i>` : ''}</div>`;
       }).join('')}</div>
-      <div class="row"><button type="button" class="btn ghost" data-sn="fu" ${ys.tix < 10 ? 'disabled' : ''}>10 張換 30 福氣幣</button></div>
+      <div class="row"><button type="button" class="btn ghost" data-sn="fu" ${ys.tix < 10 || fuLeft() < 1 ? 'disabled' : ''}>10 張換 30 福氣幣（今天還能換 ${fuLeft()} 次）</button></div>
       <p class="hint">點心圖鑑 ${SNACKS.filter((s) => ys.snacks[s.id]).length} / ${SNACKS.length}</p>`;
     const body = openSheet('廟口點心攤', `<div class="ys-shop">${draw()}</div>`);
     const root = body.querySelector('.ys-shop');
     root.addEventListener('click', (e) => {
       const b = e.target.closest('[data-sn]'); if (!b || b.disabled) return;
       if (b.dataset.sn === 'fu') {
-        if (ys.tix < 10) return;
+        if (ys.tix < 10 || fuLeft() < 1) return;
+        const k = dayKey(); ys.fuEx = ys.fuEx?.d === k ? ys.fuEx : { d: k, n: 0 }; ys.fuEx.n++;
         ys.tix -= 10; save(); wallet.earn(30, '夜市彩券換福氣幣');
-        sfx.chime(); say('十張彩券換了 30 福氣幣，可以拿去供品店買供品，或再玩幾輪。');
+        sfx.chime(); say(`十張彩券換了 30 福氣幣。今天還能換 ${fuLeft()} 次，多的彩券可以換點心。`);
       } else {
         const s = SNACKS.find((x) => x.id === b.dataset.sn); if (!s || ys.tix < s.tix) return;
         const first = !ys.snacks[s.id];

@@ -31,7 +31,7 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
     sfx?.knock?.();
     const body = openSheet('今日', `
       <p class="today-lunar">${($('#lunar')?.innerHTML || '').replace(/<br>/g, '・').replace(/<[^>]+>/g, '')}</p>
-      <p class="hint">今天有什麼，都在這裡。不用每天全做，漏掉的日子也不會清空。</p>
+      <p class="hint">今天有什麼，都在這裡。小任務不用每天全做，漏掉的不會清空。連續上香每週有一次虎爺守護，漏一天也不歸零。</p>
       <div class="today-list">${(() => { const e = extras?.(); return e ? `
         <div class="today-row${e.challengeDone ? '' : ' hot'}" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFB43A" stroke="#8A5A32" stroke-width="1.2"/></svg><span><b>今日挑戰</b><small>${e.challenge}<br>值日神明：${e.god}</small></span></div>` : ''; })()}
         <button type="button" class="today-row${questReady() ? ' hot' : ''}" data-go="quest">

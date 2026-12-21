@@ -267,6 +267,7 @@ export function initFahui(api) {
     S('fhTabs').innerHTML = FAHUI.map((x, i) => {
       const on = x.id === fh.cur, r = fh.reg[x.id], wa = windowAt(x);
       return `<g class="fh-tab${on ? ' on' : ''}" data-fh="${x.id}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${x.name}" transform="translate(${x0 + i * (w + gap)} 100)">
+        <rect x="-4" y="-10" width="${w + 8}" height="44" fill="transparent"/>
         <rect width="${w}" height="24" rx="12" fill="url(#${on ? 'fhPillOn' : 'fhPillOff'})" stroke="${on ? '#F6D27A' : '#D9B676'}" stroke-width="${on ? 1.6 : 1}"/>
         <rect x="2.5" y="2.5" width="${w - 5}" height="19" rx="9.5" fill="none" stroke="${on ? '#FFE7A6' : '#FFFFFF'}" stroke-width=".7" opacity="${on ? .55 : .9}"/>
         <text x="${w / 2}" y="16.2" text-anchor="middle" class="fh-tab-t${on ? ' on' : ''}">${x.name}</text>
