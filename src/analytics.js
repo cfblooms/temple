@@ -9,6 +9,11 @@
 //   mini          小玩法：data.r = start／done／skip，data.id = 玩法代號（算哪些玩法玩完、哪些被跳過）
 //   share         按下分享（籤詩、平安符、祈福卡、成績單…）
 //   donate_open   打開香油錢箱
+//   checkin       每天第一次上香，data.streak = 連續天數（看連續天數分布、哪天最容易斷）
+//   streak_save / streak_lost  補香券接上／放棄（data.paid = 用福氣幣買）
+//   tiger_gift    離開 6 小時以上回來領虎爺禮物，data.h = 離開幾小時
+//   shop_open / shop_buy / decor_open / decor_buy  供品店、擺飾店（看付費外觀之前，大家會不會逛商店）
+//   其他模組用 dispatchEvent(new CustomEvent('temple:track', { detail: { name, data } })) 送事件，不用把 track 一路傳進去
 //   rite          抽到的籤擲出聖筊＝完成一輪參拜（第一次另外送 first_rite，data.min = 從第一次打開到完成過了幾分鐘）
 const SRC = import.meta.env.VITE_UMAMI_SRC || '';
 const ID = import.meta.env.VITE_UMAMI_ID || '';
@@ -34,6 +39,7 @@ export function initAnalytics({ state, save, enabled = true }) {
   if (!m.first) { m.first = now; save(); }
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const firstDay = new Date(m.first); firstDay.setHours(0, 0, 0, 0);
+  addEventListener('temple:track', (e) => track(e.detail?.name, e.detail?.data));
   track('open', { day: Math.round((today - firstDay) / 864e5) });
 
   return {
