@@ -19,7 +19,7 @@ const EMO_ART = {
   '📜': 'fest/cx-couplet', '🛏': 'fest/cj-quilt', '🛏️': 'fest/cj-quilt', '🧾': 'fest/cj-bill-100', '🗑️': 'fest/cj-bin-general', '🧙': 'fest/cj-poorghost',
   '🙏': 'mini/ic-pray', '💰': 'mini/ic-ingot', '🧧': 'mini/ic-hongbao', '👝': 'mini/ic-pouch', '📖': 'mini/ic-book', '🪷': 'mini/ic-lotus', '🌸': 'mini/ic-lotus',
   '🧿': 'mini/ic-amulet', '🍑': 'mini/ic-peach', '🐱': 'mini/ic-cat', '🐕': 'mini/ic-dog', '🐶': 'mini/ic-dog', '🕊️': 'mini/ic-dove', '🐢': 'mini/ic-turtle', '🐟': 'mini/ic-koi',
-    '🍊': 'mini/ic-orange', '🍎': 'mini/ic-apple', '🍏': 'mini/ic-apple-green', '🍌': 'mini/ic-banana', '🍋': 'mini/ic-lemon', '🍰': 'mini/ic-cake', '🧁': 'mini/ic-cake',
+    '🍊': 'mini/ic-orange', '🍎': 'mini/ic-apple', '🍍': 'mini/ic-pineapple', '🍏': 'mini/ic-apple-green', '🍌': 'mini/ic-banana', '🍋': 'mini/ic-lemon', '🍰': 'mini/ic-cake', '🧁': 'mini/ic-cake',
   '🍪': 'mini/ic-cookie', '🍞': 'mini/ic-toast', '🥟': 'mini/ic-dumpling', '🌶️': 'mini/ic-chili', '🍚': 'mini/ic-rice', '🍢': 'mini/ic-skewer',
   '🥩': 'mini/ic-meat', '🍖': 'mini/ic-meat', '🍗': 'mini/ic-drumstick', '🍲': 'mini/ic-hotpot', '🥬': 'mini/ic-bokchoy', '🥕': 'mini/ic-carrot', '🍄': 'mini/ic-mushroom',
   '🍵': 'mini/ic-teacup', '🥤': 'mini/ic-soda', '☕': 'mini/ic-coffee', '📰': 'mini/ic-newspaper', '🥢': 'mini/ic-chopsticks', '🕯️': 'mini/ic-candle', '🕯': 'mini/ic-candle',

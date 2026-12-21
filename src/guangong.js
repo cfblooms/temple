@@ -118,7 +118,7 @@ export function initGuangong(api) {
         gg.badges.push(b.n); save();
         wallet.earn(b.fu, `關公徽章・${b.name}`, 180, 250);
         burst('spark', 180, 290, reduce ? 6 : 30); sfx.chime(); setTimeout(() => sfx.chime(), 240);
-        out = `<br>🏅 得到「<b>${b.name}</b>」徽章！${b.line}福氣 +${b.fu}。`;
+        out = `<br>得到「<b>${b.name}</b>」徽章！${b.line}福氣 +${b.fu}。`;
       }
     }
     return out;

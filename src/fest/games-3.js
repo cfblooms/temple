@@ -1,7 +1,7 @@
 // 第三批節慶小遊戲：端午、七夕、中元、中秋、重陽
 import { art, artUrl, hasArt, clamp, rand, pick, place } from './core.js';
 import { playItem, withExtras, withExtrasAny } from '../mini/index.js';
-import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
+import { draggable as mDrag, mi as mMi, blob as mBlob, miniUrl } from '../mini/kit.js';
 import { qixiBefore } from './qixi2.js';
 import { chongyangBefore } from './chongyang2.js';
 import { duanwuBefore } from './duanwu2.js';
@@ -46,7 +46,7 @@ const duanwu = {
           <rect x="-130" y="-22" width="260" height="44" rx="22" fill="#FFF8E6" opacity=".88" stroke="#C8A878" stroke-width="2"/>
           <path d="M-112 0 l10 -8 v16z M112 0 l-10 -8 v16z" fill="#C8A878"/>
           <line x1="-96" x2="96" stroke="#E2D2B4" stroke-width="3" stroke-dasharray="6 6"/>
-          <g id="knob"><circle r="17" fill="#F3C64A" stroke="#B8860B" stroke-width="2"/><text y="6" text-anchor="middle" style="font-size:17px">👆</text></g>
+          <g id="knob"><circle r="17" fill="#F3C64A" stroke="#B8860B" stroke-width="2"/>${miniUrl('ic-handup') ? `<image href="${miniUrl('ic-handup')}" x="-14" y="-15" width="28" height="28"/>` : ''}</g>
         </g>
         <text x="180" y="588" text-anchor="middle" class="fest-tip">手指按住這條，左右移來扶蛋</text>
       </g>
