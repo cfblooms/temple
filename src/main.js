@@ -18,10 +18,13 @@ import { FORTUNES, CATEGORIES, DAILY, cn } from './fortunes.js';
 import { QIAN_LISTS } from './qian-more.js';
 import { HIDDEN_NO, lineFor, TITLE } from './rewards.js';
 import { createQianBook } from './qianbook.js';
-import { createDecor } from './decor.js';
+import { createDecor, DECOR } from './decor.js';
 import { createRetention } from './retention.js';
 import { createRegulars } from './regulars.js'; // 籤詩加量（各殿 24 首、心安籤 36 首）
-import { initDaily } from './daily.js'; // 每日輕任務、奇遇、香火
+import { initDaily, QIYU } from './daily.js';
+import { createAtlas } from './atlas.js';
+import { createRhythm } from './rhythm.js';
+import { initSocial } from './social.js'; // 一起拜：人數、祈福牆、好友點燈、邀請碼、全家廟（D1） // 今日小規則、晨鐘暮鼓、虎爺今日心情 // 廟宇圖鑑總覽＋每月主題 // 每日輕任務、奇遇、香火
 import { initNpc } from './npc.js'; // 殿裡的其他香客
 import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js';
 import * as sfx from './audio.js';
@@ -156,7 +159,7 @@ wallet.bind(state, save, { emit });
 const stats = initAnalytics({ state, save, enabled: KEY === REAL_KEY && window.top === window.self });
 // 只在這次參拜有效的狀態
 const session = { lit: false, incenseUntil: 0, xiaoRun: 0, busy: false, drawFails: 0, shengRun: 0, confirming: false };
-let daily = null, npc = null, vows = null; // 最後面才建立（要等各殿、攤位都準備好）
+let daily = null, npc = null, vows = null, rhythm = null, social = null; // 最後面才建立（要等各殿、攤位都準備好）
 let weather = null; // 真實天氣（real/weather.js），沒開就是 null
 const wxSmoke = () => weather?.smokeOpts() || {}; // 冷天香煙比較濃
 
@@ -735,7 +738,8 @@ function plantIncense() {
   // 每座殿當天第一次上香，福氣幣 +5（鼓勵到各殿走走）
   if (!state.fuHalls || state.fuHalls.date !== dayKey()) state.fuHalls = { date: dayKey(), list: [] };
   if (!state.fuHalls.list.includes(hall)) { state.fuHalls.list.push(hall); save(); wallet.earn(EARN.hall, `${HALLS[hall].god}上香`, 182, 290 + HALLS[hall].burnerDy); }
-  const gain = checkin(); // 不管拜哪位神明，上完香就算今天參拜，連續天數 +1
+  const gain = checkin(); if (gain) social?.pray(); // 一起拜：記今天有來
+  // 不管拜哪位神明，上完香就算今天參拜，連續天數 +1
   afterIncense(gain); ret.onIncense(hall); ret.maybeA2HS();
   if (gain) setTimeout(() => { burst('fish', 182, 470, Math.min(gain, 5)); say(`今天的參拜完成！已連續參拜 <b>${state.streak}</b> 天，虎爺叼來開運小魚乾 ×${gain}，還有福氣幣 +${checkin.fu}。${state.streak % 7 === 0 ? '連續七天，加碼！' : ''}福氣幣可以到<b>廟口供品店</b>買供品。`, 'cat'); }, 1900);
   if (gain) setTimeout(() => ret.showPreview(hall), 8500);
@@ -1339,6 +1343,7 @@ function checkin() {
 function tigerMark(kind) {
   const d = (state.tigerDay = state.tigerDay && state.tigerDay.date === dayKey() ? state.tigerDay : { date: dayKey(), pet: 0, feed: 0 });
   d[kind] = (d[kind] || 0) + 1; save();
+  rhythm?.tigerDid(kind);
   if (d.pet && d.feed && !d.marked) {
     d.marked = 1; (state.tigerMarks ||= []).push(dayKey()); save();
     setTimeout(() => { burst('heart', 130, 400, 8); wallet.earn(3, '虎爺印記', 130, 380); daily?.showToast(`<b>虎爺印記 +1</b><br>今天陪虎爺玩過了，已收集 ${state.tigerMarks.length} 個`); }, 700);
@@ -1365,6 +1370,7 @@ function openTiger() {
     const days = done ? ((state.streak - 1) % 7) + 1 : 0;
     return `
       <p class="hint">下壇將軍虎爺，鎮守神桌下，招財、防小人。每天來摸摸祂，就能領開運小魚乾。</p>
+      ${rhythm ? (() => { const m = rhythm.mood(); return `<p class="t-mood${m.done ? ' done' : ''}">${m.done ? '虎爺今天心情大好！' : `虎爺今天想要：<b>${m.text}</b>（做到了福氣幣 +8）`}</p>`; })() : ''}
       <div class="cat-panel">
         <div class="stat"><small>開運小魚乾</small><b>${state.fish}</b></div>
         <div class="stat"><small>虎爺印記${state.tigerDay?.date === dayKey() && state.tigerDay.marked ? '（今天蓋好了）' : '（摸＋餵）'}</small><b>${(state.tigerMarks || []).length}</b></div>
@@ -2342,8 +2348,23 @@ vows.open.onYear = async () => {
   showShareImage(body, c, { alt: '心願回顧卡', filename: 'temple-year.png', title: `${GAME}・心願回顧`, text: `這一年我在${GAME}許了 ${vows.list().filter((v) => v.date.startsWith(String(new Date().getFullYear()))).length} 個願。` });
 };
 if (!TEST) vows.boot();
-initToday({ $, unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
-  extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼` }; },
+rhythm = createRhythm({ state, save, dayKey, toast: (h) => daily.showToast(h), sfx, burst, wrap: $('#sceneWrap'), say });
+{ const hit0 = daily.hit; daily.hit = (k, ...a) => { rhythm.hit(k); return hit0(k, ...a); }; }
+if (!TEST) rhythm.boot();
+social = initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), sfx, track: (n, d) => stats.track(n, d), dayKey, shareUrl: (q) => siteUrl() + q });
+if (!TEST) setTimeout(() => social.boot(), 6000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !TEST) setTimeout(() => social.inbox(), 2000); });
+const atlas = createAtlas({ state, save, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), decor: () => decor, cats: [
+  { id: 'qian', name: '籤詩', have: () => qbook.sum(), total: () => qbook.all(), open: () => qbook.open(hall), month: 6, hint: '各殿抽籤' },
+  { id: 'regs', name: '香客', have: () => CHARS.filter((c) => state.regs?.[c.id]).length, total: () => CHARS.length, open: () => regs.open(), month: 3, hint: '點香客聊天' },
+  { id: 'xh', name: '香火等級', have: () => Object.keys(HALLS).reduce((n, h) => n + (daily.xh(h).lv || 0), 0), total: () => Object.keys(HALLS).length * 8, open: () => daily.chip.click(), month: 3, hint: '每殿上香會升級' },
+  { id: 'decor', name: '廟宇擺飾', have: () => state.decor?.own?.length || 0, total: () => DECOR.length, open: () => decor.open(), month: 1, hint: '擺飾店、升級獎勵' },
+  { id: 'fest', name: '節慶印章', have: () => Object.keys(state.festStamps || {}).length, total: () => new Set(FESTIVALS.map((f) => f.id)).size, open: () => $('#festBtn')?.click(), month: 1, hint: '節慶當天玩' },
+  { id: 'qiyu', name: '隱藏奇遇', have: () => QIYU.filter((e) => state.qiyu?.[e.id]).length, total: () => QIYU.length, open: () => daily.chip.click(), month: 1, hint: '沒遇過的是？？？' },
+] });
+setTimeout(() => atlas.check(), 15000);
+initToday({ $, social: () => social.open(), socialOn: () => social.avail, socialN: () => social.count(), atlas: () => atlas.open(), atlasPct: () => atlas.pct(), unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
+  extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { rule: rhythm?.ruleLine(), challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼` }; },
   vows: () => vows.open(), vowCount: () => vows.openCount(),
   report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });
 // 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）
