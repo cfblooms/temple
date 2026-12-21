@@ -571,7 +571,12 @@ export function initShoujing(api) {
 
   /* ----- 6. 收驚符、平安茶 ----- */
   function finish(look, mean) {
-    const first = daily(sj, dayKey(), yesterdayKey()); save();
+    const first = daily(sj, dayKey(), yesterdayKey());
+    sj.rice = sj.rice || {};
+    sj.rice[riceKey] = (sj.rice[riceKey] || 0) + 1;
+    sj.who = sj.who || {};
+    sj.who[draft.who] = (sj.who[draft.who] || 0) + 1;
+    save();
     if (first) addFish(1);
     phase = 'done'; cam?.reset();
     const tip = pick(TIPS);
@@ -583,7 +588,7 @@ export function initShoujing(api) {
         <h3>米卦</h3><p>${look}：${mean}</p>
         <h3>阿嬤交代</h3><p>${tip}</p>
       </div>
-      <p class="hint">${first ? `今天安神了，虎爺叼來小魚乾 ×1。已經連續 ${sj.streak} 天來安神。` : '今天已經安過神了，想再來隨時都可以。'}</p>
+      <p class="hint">${first ? `今天安神了，虎爺叼來小魚乾 ×1。已經連續 ${sj.streak} 天來安神。` : '今天已經安過神了，想再來隨時都可以。'} 米卦安神簿已記下「${RICE[riceKey][0]}」。</p>
       <p class="hint">如果一直睡不好、心慌好幾週，記得看醫生或打 1925 安心專線。</p>`);
     sfx.bowl();
     S('sjShirt').style.display = 'none';
@@ -603,7 +608,14 @@ export function initShoujing(api) {
       else if (phase === 'fuBowl') fuB.auto();
       else if (phase === 'wipe') { rubbed = WIPE_NEED; spotDone(); }
       else say('收完驚，阿嬤才會拿米卦杯出來。'); }
-    else if (a === 'log') openSheet('安神紀錄', `<p>一共收驚 <b>${sj.total || 0}</b> 次${sj.streak > 1 ? `，連續 ${sj.streak} 天` : ''}。</p><p>${pick(TIPS)}</p><p class="hint">收驚是讓心安定下來的老習俗。身體不舒服還是要看醫生。</p>`);
+    else if (a === 'log') {
+      const riceRows = Object.entries(sj.rice || {}).map(([k, n]) => `<li>${RICE[k]?.[0] || k}・${n} 次</li>`).join('');
+      const whoRows = Object.entries(sj.who || {}).map(([k, n]) => `<li>${WHO.find((w) => w[0] === k)?.[1] || k}・${n} 次</li>`).join('');
+      openSheet('安神紀錄', `<p>一共收驚 <b>${sj.total || 0}</b> 次${sj.streak > 1 ? `，連續 ${sj.streak} 天` : ''}。</p>
+        <p><b>米卦安神簿</b></p>${riceRows ? `<ul class="ts-list">${riceRows}</ul>` : '<p class="hint">完成一次收驚後，米卦結果會留在這裡。</p>'}
+        <p><b>為誰安神</b></p>${whoRows ? `<ul class="ts-list">${whoRows}</ul>` : '<p class="hint">還沒有對象紀錄。</p>'}
+        <p>${pick(TIPS)}</p><p class="hint">收驚是讓心安定下來的老習俗。身體不舒服還是要看醫生。</p>`);
+    }
   });
 
   return {
