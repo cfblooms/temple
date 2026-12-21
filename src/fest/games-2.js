@@ -159,7 +159,7 @@ const yuanxiao = {
     function showChoices(i, opts) {
       const r = qs[i];
       st.buttons([...opts.map((x) => ({ label: x, on: () => answer(i, x) })), ...(hints > 0 ? [{ label: `請燈官提示（剩 ${hints} 次）`, on: () => {
-        hints--; const wrong = opts.find((x) => x !== r.a); st.say(`燈官小聲提醒：答案是「${r.a[0]}」開頭，先把「${wrong}」排除。`, 'temple'); showChoices(i, opts.filter((x) => x !== wrong));
+      hints--; const wrong = opts.find((x) => x !== r.a); st.say(`燈官小聲提醒：答案是「${r.a[0]}」開頭，先把「${wrong}」排除。`, 'temple'); showChoices(i, opts.filter((x) => x !== wrong));
       } }] : [])]);
     }
     st.world.addEventListener('click', (e) => { const g = e.target.closest('[data-i]'); if (g) ask(+g.dataset.i); });
@@ -196,7 +196,7 @@ const yuanxiao = {
           const y = from[1] - e * (from[1] + 120), x = from[0] + Math.sin(k * 6) * 14;
           place(sky, x, y, 1 - e * .7);
           if (Math.random() < .3) st.emit('spark', x, y + 60 * (1 - e * .7), { vy: 30, vx: rand(-8, 8), life: .6, color: '#FFC94A' });
-        }, () => { st.progress(4, 4); const tag = streak >= 3 ? '燈謎王・三題連對' : `燈謎完成・錯 ${mistakes} 次${reveals ? `・揭謎 ${reveals} 題` : ''}`; o.done(`${pre}${streak >= 3 ? '三題全部一次答對，燈謎王！' : ''}天燈帶著「${wish}」飛上天了。元宵記得吃湯圓，團團圓圓。`, { tag, text: `選了「${wish}」的天燈，${tag}。` }); });
+        }, () => { st.progress(4, 4); const tag = streak >= 3 ? '燈謎王・三題連對' : `燈謎完成・錯 ${mistakes} 次${reveals ? `・揭謎 ${reveals} 題` : ''}`; const badges = []; if (hints === 2 && mistakes === 0) badges.push('元宵・無提示完成'); if (streak >= 3) badges.push('元宵・燈謎王'); o.done(`${pre}${streak >= 3 ? '三題全部一次答對，燈謎王！' : ''}天燈帶著「${wish}」飛上天了。元宵記得吃湯圓，團團圓圓。`, { tag, badges, text: `選了「${wish}」的天燈，${tag}。` }); });
       }
     }
   },
@@ -390,7 +390,7 @@ const runbing = {
       const record = score > best;
       if (o.state) { o.state.qmBest = Math.max(best, score); o.save?.(); }
       st.burst('star', 180, 200, 24);
-      st.later(600, () => o.done(`${pre}回到家，${all ? (fam.length > 1 ? '三捲都包得剛剛好，全家吃得好開心！' : '包得剛剛好，全家吃得好開心！') : `包了 ${fam.length} 捲，${score} 捲剛好合家人的口味。`}${record ? '口味簿寫下新紀錄！' : o.state?.qmBest ? `目前口味簿最佳是 ${o.state.qmBest} 捲。` : ''}清明慎終追遠，吃潤餅的時候，可以跟家人聊聊阿公阿嬤以前的故事。`, { tag: all ? `潤餅大師・全家合口味${record ? '・口味簿新紀錄' : ''}` : `潤餅記憶・${score}/${fam.length} 捲合口味`, text: `今年和家人一起包了 ${fam.length} 捲潤餅，${score} 捲符合家人口味${record ? '，寫下口味簿新紀錄' : ''}。` }));
+      st.later(600, () => o.done(`${pre}回到家，${all ? (fam.length > 1 ? '三捲都包得剛剛好，全家吃得好開心！' : '包得剛剛好，全家吃得好開心！') : `包了 ${fam.length} 捲，${score} 捲剛好合家人的口味。`}${record ? '口味簿寫下新紀錄！' : o.state?.qmBest ? `目前口味簿最佳是 ${o.state.qmBest} 捲。` : ''}清明慎終追遠，吃潤餅的時候，可以跟家人聊聊阿公阿嬤以前的故事。`, { tag: all ? `潤餅大師・全家合口味${record ? '・口味簿新紀錄' : ''}` : `潤餅記憶・${score}/${fam.length} 捲合口味`, badges: fam.map((f) => `清明・家人・${f.id}`), text: `今年和家人一起包了 ${fam.length} 捲潤餅，${score} 捲符合家人口味${record ? '，寫下口味簿新紀錄' : ''}。` }));
     }
     showOrder();
   },

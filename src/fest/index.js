@@ -36,7 +36,7 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
   const progress = (id) => state.festProgress[id] || (state.festProgress[id] = { plays: 0, days: [] });
   const memoryText = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
   const remember = (f, text, memory) => {
-    state.festivalMemories.push({ id: f.id, y: new Date().getFullYear(), day: dayKey(), title: f.name, tag: memory?.tag || '完成參拜', text: memoryText(memory?.text || text) });
+    state.festivalMemories.push({ id: f.id, y: new Date().getFullYear(), day: dayKey(), title: f.name, tag: memory?.tag || '完成參拜', badges: memory?.badges || [], text: memoryText(memory?.text || text) });
     state.festivalMemories = state.festivalMemories.slice(-40);
   };
   const progressLabel = (id) => {
@@ -52,10 +52,19 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
       if (branches.size >= 2) return '天公生雙支線已收齊：兩段參拜足跡都在香客簿';
       if (branches.size === 1) return `天公生支線 1/2：再訪完成另一條${branches.has('天公生・子時敬天') ? '甘蔗園避難' : '子時敬天'}`;
     }
+    if (f.id === 'qingming') {
+      const family = new Set(memories.flatMap((m) => m.badges || []).filter((b) => b.startsWith('清明・家人・')));
+      if (family.size >= 5) return `全家五種口味都收齊，口味簿最佳 ${state.qmBest || family.size} 捲`;
+      return `家人口味簿 ${family.size}/5：再來服務${['阿公', '阿嬤', '小朋友', '爸爸', '媽媽'].filter((_, i) => !family.has(`清明・家人・${['agong', 'ama', 'kid', 'dad', 'mom'][i]}`)).slice(0, 2).join('、') || '其他家人'}`;
+    }
+    if (f.id === 'yuanxiao') {
+      const badges = new Set(memories.flatMap((m) => m.badges || []));
+      if (badges.has('元宵・無提示完成') && badges.has('元宵・燈謎王')) return '元宵兩枚燈謎徽記都收齊：還能回來挑戰不同題庫';
+      if (badges.has('元宵・無提示完成')) return '無提示完成已收集：再挑戰一次成為燈謎王';
+      if (badges.has('元宵・燈謎王')) return '燈謎王足跡已留下：再挑戰一次無提示完成';
+    }
     if (p.plays === 1) return '再來一次：看看能不能留下更漂亮的成果';
     if (p.plays === 3) return '熟練已解鎖：可以挑戰自己的最佳紀錄';
-    if (f.id === 'qingming' && state.qmBest) return `口味簿最佳 ${state.qmBest} 捲：換一批家人再試試`;
-    if (f.id === 'yuanxiao' && memories.some((m) => m.tag?.includes('燈謎王'))) return '燈謎王足跡已留下：還能回來挑戰不同題庫';
     if (f.id === 'tiangong' && p.plays < 3) return '天公生支線還可再走一次，留下另一段參拜回憶';
     return '再訪廟裡，留下不同的一段節慶回憶';
   };
