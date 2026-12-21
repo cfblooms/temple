@@ -80,6 +80,12 @@ export const pantry = {
 export function initShop(ctx) {
   st = ctx.state; persist = ctx.save;
   const { openSheet, say, sfx } = ctx;
+  st.offeringBook ||= [];
+  const OFFER_GOALS = [5, 10, 20];
+  const offeringGoal = () => OFFER_GOALS.find((n) => st.offeringBook.length < n) || ITEMS.length;
+  const offeringHint = () => st.offeringBook.length >= ITEMS.length
+    ? '供品圖鑑已集滿，這間廟的心意你都認得了。'
+    : `供品圖鑑 ${st.offeringBook.length}/${ITEMS.length}・再收集 ${offeringGoal() - st.offeringBook.length} 種可領收藏福氣`;
 
   function openShop(opts = {}) {
     dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'shop_open' } }));
@@ -110,6 +116,7 @@ export function initShop(ctx) {
       // 這殿神明最愛的排最前面
       const rest = [...ITEMS].filter((x) => !rec.some((r) => r.it === x)).sort((a, b) => (b.fav.includes(here) ? 1 : 0) - (a.fav.includes(here) ? 1 : 0));
       return `<div class="shop-head"><span class="shop-bal"><i class="fu-coin" aria-hidden="true">福</i><b>${wallet.balance()}</b> 福氣幣</span><span class="shop-bag">供品籃 ${pantry.total()} 樣</span></div>
+        <p class="shop-tip"><b>供品圖鑑</b>・${offeringHint()}</p>
         <p class="shop-tip">買好的供品放在供品籃，進殿點<b>供品</b>擺上桌，擺給祂最愛的，神明會回禮。</p>
         <h4 class="shop-sec">今天推薦</h4>
         <div class="shop-grid">${rec.map((r) => card(r.it, r.why)).join('')}</div>
@@ -126,9 +133,17 @@ export function initShop(ctx) {
       const it = itemById(b.dataset.buy);
       if (!wallet.spend(it.price, `買${it.name}`)) return;
       dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'shop_buy', data: { id: it.id } } }));
+      const firstOffering = !st.offeringBook.includes(it.id);
+      if (firstOffering) st.offeringBook.push(it.id);
       pantry.add(it.id); sfx.pop(); sfx.buzz(10);
+      if (firstOffering && OFFER_GOALS.includes(st.offeringBook.length)) {
+        const reward = st.offeringBook.length === 5 ? 50 : st.offeringBook.length === 10 ? 100 : 200;
+        wallet.earn(reward, `供品圖鑑 ${st.offeringBook.length} 種`);
+        say(`供品圖鑑收錄${it.name}！已集滿 ${st.offeringBook.length} 種，收藏福氣 +${reward}。`, 'temple');
+      }
+      ctx.save();
       const top = body.scrollTop; root.innerHTML = draw(); body.scrollTop = top;
-      say(`買了一份${it.name}（${it.mean}），放進供品籃了。${it.fav.length ? `${it.fav.map((h) => ctx.godName(h)).join('、')}最愛這個。` : ''}`, 'temple');
+      if (!firstOffering || !OFFER_GOALS.includes(st.offeringBook.length)) say(`買了一份${it.name}（${it.mean}），放進供品籃了。${it.fav.length ? `${it.fav.map((h) => ctx.godName(h)).join('、')}最愛這個。` : ''}`, 'temple');
       ctx.onChange && ctx.onChange();
     });
     say(opts.line || '廟口供品店開門囉！老闆娘說：「要拜哪位神明？挑祂愛吃的，心意最到。」', 'temple');
