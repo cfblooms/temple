@@ -143,7 +143,7 @@ const yuanxiao = {
     const seen = o.state ? (o.state.yxSeen ||= []) : [];
     const qs = pickRiddles(3, seen); if (seen.length > 400) seen.splice(0, seen.length - 400); o.save?.();
     const AT = [[80, 190], [180, 160], [280, 190]];
-    let solved = 0, cur = -1, streak = 0, wrongs = 0;
+    let solved = 0, cur = -1, streak = 0, wrongs = 0, mistakes = 0;
     st.set(`${backdrop('yuanxiao', { wall: ['#1E1A40', '#3A2050'], table: 560, tableColor: ['#4A3A30', '#2A1E18'], extra: `<path d="M0 100 Q180 150 360 100" stroke="#5A3A2A" stroke-width="3" fill="none"/>${Array.from({ length: 30 }, () => `<circle cx="${rand(0, 360)}" cy="${rand(0, 500)}" r="${rand(.6, 1.6)}" fill="#FFF8D8" opacity="${rand(.3, .9)}"/>`).join('')}` })}
       ${AT.map(([x, y], i) => `<g id="lan${i}" class="fest-hit" data-i="${i}" transform="translate(${x} ${y})">${lantern(false)}<text y="7" text-anchor="middle" class="fest-small" fill="#FFE29A">謎</text></g>`).join('')}
       <g id="sky" style="display:none"></g>`);
@@ -159,7 +159,7 @@ const yuanxiao = {
     function answer(i, x) {
       if (cur !== i) return;
       const r = qs[i];
-      if (x !== r.a) { wrongs++; streak = 0; st.say(`不是「${x}」喔，再想想：${r.q}`, 'temple'); st.sfx.knock(); return; }
+      if (x !== r.a) { wrongs++; mistakes++; streak = 0; st.say(`不是「${x}」喔，再想想：${r.q}`, 'temple'); st.sfx.knock(); return; }
       const g = st.$('#lan' + i); g.dataset.done = '1'; g.innerHTML = `${lantern(true)}<text y="7" text-anchor="middle" class="fest-small" fill="#FFF4D0">${r.a}</text>`;
       streak = wrongs === 0 ? streak + 1 : 0; wrongs = 0; solved++; st.progress(solved, 4); st.sfx.chime(); st.burst('star', ...AT[i], 14); if (streak >= 2) st.floatText(`連對 ×${streak}！`, 180, 110, '#FFE29A');
       st.buttons([]); cur = -1;
@@ -189,7 +189,7 @@ const yuanxiao = {
           const y = from[1] - e * (from[1] + 120), x = from[0] + Math.sin(k * 6) * 14;
           place(sky, x, y, 1 - e * .7);
           if (Math.random() < .3) st.emit('spark', x, y + 60 * (1 - e * .7), { vy: 30, vx: rand(-8, 8), life: .6, color: '#FFC94A' });
-        }, () => { st.progress(4, 4); o.done(`${pre}${streak >= 3 ? '三題全部一次答對，燈謎王！' : ''}天燈帶著「${wish}」飛上天了。元宵記得吃湯圓，團團圓圓。`); });
+        }, () => { st.progress(4, 4); const tag = streak >= 3 ? '燈謎王・三題連對' : `燈謎完成・錯 ${mistakes} 次`; o.done(`${pre}${streak >= 3 ? '三題全部一次答對，燈謎王！' : ''}天燈帶著「${wish}」飛上天了。元宵記得吃湯圓，團團圓圓。`, { tag, text: `選了「${wish}」的天燈，${tag}。` }); });
       }
     }
   },
@@ -380,7 +380,7 @@ const runbing = {
       st.buttons([]); st.$('#order').innerHTML = '';
       const all = score === fam.length;
       st.burst('star', 180, 200, 24);
-      st.later(600, () => o.done(`${pre}回到家，${all ? (fam.length > 1 ? '三捲都包得剛剛好，全家吃得好開心！' : '包得剛剛好，全家吃得好開心！') : `包了 ${fam.length} 捲，${score} 捲剛好合家人的口味。`}清明慎終追遠，吃潤餅的時候，可以跟家人聊聊阿公阿嬤以前的故事。`));
+      st.later(600, () => o.done(`${pre}回到家，${all ? (fam.length > 1 ? '三捲都包得剛剛好，全家吃得好開心！' : '包得剛剛好，全家吃得好開心！') : `包了 ${fam.length} 捲，${score} 捲剛好合家人的口味。`}清明慎終追遠，吃潤餅的時候，可以跟家人聊聊阿公阿嬤以前的故事。`, { tag: all ? '潤餅大師・全家合口味' : `潤餅記憶・${score}/${fam.length} 捲合口味`, text: `今年和家人一起包了 ${fam.length} 捲潤餅，${score} 捲符合家人口味。` }));
     }
     showOrder();
   },

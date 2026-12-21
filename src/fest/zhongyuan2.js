@@ -26,11 +26,15 @@ export function tabooQuiz(st, o, next) {
   st.say('可愛的好兄弟丟來幾張<b>七月習俗牌</b>：是真的習俗，往右滑；不用在意，往左滑。', 'temple');
   sorter(st, o, {
     cy: 400, left: '不用在意', right: '真的習俗',
-    cards: qs.map(([q, a2]) => ({ svg: '', label: q, dir: a2 ? 'R' : 'L', hint: '再想一想，是另一邊' })),
+    cards: qs.map(([q, a2, explain]) => ({ svg: '', label: q, explain, dir: a2 ? 'R' : 'L', hint: '再想一想，是另一邊' })),
   }, (r) => {
     st.floatText(r.miss ? `判斷錯 ${r.miss} 次` : '全對！', 180, 300, r.miss ? '#FFB0A0' : '#FFE29A'); st.sfx.chime?.();
-    const why = qs.slice(0, 2).map((x) => x[2]).join('');
-    st.say(`${r.miss ? '有幾張判斷錯了，沒關係。' : '全部答對！'}${why}`, 'temple');
+    // 只解釋玩家真的答錯的牌；原本固定取前兩題，會讓說明和錯題對不上。
+    const wrong = r.wrong || [], wrongLabels = [...new Set(wrong.map((x) => x.label))];
+    const why = wrong.filter((x, i, a) => a.findIndex((y) => y.label === x.label) === i).map((x) => `${x.label}：${x.explain || ''}`).join(' ');
+    const quiz = { y: new Date().getFullYear(), right: qs.length - wrongLabels.length, miss: r.miss, wrong: wrongLabels };
+    o.state.zyQuiz = [...(o.state.zyQuiz || []), quiz].slice(-20); o.save?.();
+    st.say(`${r.miss ? '有幾張判斷錯了，沒關係。' : '全部答對！'}${why || '這次習俗牌都答對了，恭喜你完成七月習俗冊。'}`, 'temple');
     st.later(3200, next);
   });
 }

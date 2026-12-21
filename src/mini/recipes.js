@@ -224,15 +224,15 @@ export function choose(st, o, cfg, done) {
 // cfg: cards[{svg,label,dir:'L'|'R'}], left, right, cy
 export function sorter(st, o, cfg, done) {
   const L = layer(st); const E = (h) => L.insertAdjacentHTML('beforeend', h);
-  let i = 0, miss = 0; const cy = cfg.cy ?? 380;
+  let i = 0, miss = 0; const wrong = []; const cy = cfg.cy ?? 380;
   E(`<text x="40" y="${cy + 120}" class="fest-tip" fill="${STAR}" text-anchor="start">← ${esc(cfg.left)}</text><text x="320" y="${cy + 120}" class="fest-tip" fill="${STAR}" text-anchor="end">${esc(cfg.right)} →</text><g id="scard"></g>${sign('sc', `1 / ${cfg.cards.length}`, 130)}`);
   const holder = L.querySelector('#scard'); const show = () => { const c = cfg.cards[i]; holder.setAttribute('transform', `translate(180 ${cy})`); const lb = String(c.label || ''), two = !c.svg && lb.length > 14, cut = Math.ceil(lb.length / 2);
     holder.innerHTML = c.svg ? `<g>${c.svg}</g><text y="70" text-anchor="middle" class="fest-tip" font-size="17" font-weight="800">${esc(lb)}</text>`
       : `<rect x="-140" y="${two ? -40 : -26}" width="280" height="${two ? 80 : 52}" rx="12" fill="#FFF8E8" stroke="#8A5A2B" stroke-width="3"/>${(two ? [lb.slice(0, cut), lb.slice(cut)] : [lb]).map((t, k, a) => `<text y="${(a.length === 1 ? 6 : -6 + k * 24)}" text-anchor="middle" font-size="16" font-weight="800" fill="#4A2A14">${esc(t)}</text>`).join('')}`; setText(st, 'sc', `${i + 1} / ${cfg.cards.length}`); };
   const choose2 = (d) => {
     const c = cfg.cards[i]; if (!c) return;
-    if (c.dir === d) { st.sfx.pop(); const fr = d === 'L' ? -260 : 260; st.tween(220, (k, e) => holder.setAttribute('transform', `translate(${180 + fr * e} ${cy}) rotate(${fr * e * .1})`), () => { i++; if (i >= cfg.cards.length) { st.buttons([]); L.remove(); done({ miss }); } else show(); }); }
-    else { miss++; st.sfx.pop(); st.floatText(c.hint || '想一想，是另一邊', 180, cy - 90, '#FFD0B0'); st.tween(260, (k) => holder.setAttribute('transform', `translate(${180 + Math.sin(k * 24) * 8 * (1 - k)} ${cy})`)); }
+    if (c.dir === d) { st.sfx.pop(); const fr = d === 'L' ? -260 : 260; st.tween(220, (k, e) => holder.setAttribute('transform', `translate(${180 + fr * e} ${cy}) rotate(${fr * e * .1})`), () => { i++; if (i >= cfg.cards.length) { st.buttons([]); L.remove(); done({ miss, wrong }); } else show(); }); }
+    else { miss++; wrong.push(c); st.sfx.pop(); st.floatText(c.hint || '想一想，是另一邊', 180, cy - 90, '#FFD0B0'); st.tween(260, (k) => holder.setAttribute('transform', `translate(${180 + Math.sin(k * 24) * 8 * (1 - k)} ${cy})`)); }
   };
   show(); st.buttons([{ label: `← ${cfg.left}`, on: () => choose2('L') }, { label: `${cfg.right} →`, on: () => choose2('R') }]);
   let sx = 0;
