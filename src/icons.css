@@ -19,3 +19,4 @@ svg.ic { overflow: visible; }
 /* 深色模式：外框加一圈淡淡的亮邊，深底上輪廓才不會糊掉 */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) svg.ic { filter: drop-shadow(0 0 .6px rgb(255 236 200 / .55)); } }
 :root[data-theme="dark"] svg.ic { filter: drop-shadow(0 0 .6px rgb(255 236 200 / .55)); }
+.ic-3d { overflow: visible; } .ic-3d image { filter: drop-shadow(0 .6px .6px rgb(60 20 10 / .35)); }
