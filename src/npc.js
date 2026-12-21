@@ -47,6 +47,27 @@ const ONLY = {
 };
 const fits = (t, hall) => !ONLY[t] || ONLY[t].includes(hall);
 
+// 年齡層：許願句不是每個人都能說（國小生不會求國考、阿公不會說論文）
+const GROUP = { kid: 'child', junior: 'child', senior: 'teen', student: 'teen', agong: 'elder', ama: 'elder', pilgrim2: 'elder', mama: 'mom' };
+const groupOf = (id) => GROUP[id] || 'adult';
+const A = ['teen', 'adult', 'elder', 'mom'], AD = ['adult', 'elder', 'mom'], STU = ['child', 'teen'];
+const WHO = {
+  '求家人身體健康': A, '媽祖保佑我媽開刀順利': A, '這個月業績拜託了': AD, '想開一間小店，來問問': AD, '求年終多一點': AD, '樂透只差一個號碼…': AD,
+  '求一個對的人': ['teen', 'adult', 'mom'], '想問他是不是正緣': ['teen', 'adult', 'mom'], '單身好久了，來報到': ['adult', 'mom'], '來替好朋友求紅線': ['teen', 'adult', 'mom'], '我們下個月結婚，來謝月老': ['adult', 'mom'],
+  '求國考上榜': ['adult', 'teen'], '幫孩子求考運': ['adult', 'elder', 'mom'], '論文快寫不完了…': ['teen', 'adult'], '下禮拜段考，拜託了': STU,
+  '來發誓戒菸': AD, '求工作順利、不遇小人': ['teen', 'adult', 'elder', 'mom'], '求寶寶健康': ['adult', 'elder', 'mom'], '來還願，孩子滿月了': ['adult', 'mom'], '帶虎頭鞋來': ['adult', 'elder', 'mom'], '幫女兒求好孕': ['adult', 'elder'],
+  '帶孩子來拜三太子': AD, '孩子最近很皮…': AD, '求開車平安': ['teen', 'adult', 'elder', 'mom'], '明天比賽，求衝勁': ['child', 'teen', 'adult'],
+  '今年犯太歲，來安一下': ['teen', 'adult', 'elder', 'mom'], '每天上班前都會來': AD, '新家入厝前來拜拜': AD, '想家了': ['teen', 'adult', 'elder', 'mom'],
+};
+// 小孩專屬的話（每殿幾句）
+const KID = {
+  main: ['媽祖婆保佑我平安長大', '我有乖乖喔'], cai: ['我想要新玩具', '這個元寶好大'], yue: ['這條紅線好漂亮', '爸爸媽媽要永遠在一起'], tudi: ['土地公公好像爺爺', '我有帶糖果'],
+  wen: ['我要考一百分！', '考試不要寫錯字'], ji: ['濟公好好笑', '我也想要那把扇子'], san: ['我也想要風火輪', '三太子跟我一樣大'], gy: ['觀音媽媽好漂亮', '希望阿嬤不要生病'],
+  gg: ['關公叔叔好高', '我不會說謊'], zs: ['我要當哥哥姐姐了', '弟弟妹妹快出來'], ts: ['這些燈好漂亮', '我屬什麼啊'], tg: ['天公伯仔好大', '我有跟著拜'],
+  mu: ['母娘好溫柔', '我想要抱抱'], ml: ['彌勒佛的肚子好大', '我也想摸摸看'],
+};
+const okFor = (t, id) => !WHO[t] || WHO[t].includes(groupOf(id));
+
 function seedRand(str) {
   let h = 2166136261;
   for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
@@ -63,7 +84,9 @@ export function initNpc({ svg, chars, me, halls, dayKey, sfx, hit, emit, onTalk,
   function lineFor(p) {
     const r = Math.random(), own = (SELF[p.c.id] || []).filter((t) => fits(t, hall));
     if (own.length && r < 0.4) return own[Math.floor(Math.random() * own.length)];
-    const list = WISH[hall] || WISH.main;
+    let list = (WISH[hall] || WISH.main).filter((t) => okFor(t, p.c.id));
+    if (groupOf(p.c.id) === 'child') list = [...(KID[hall] || KID.main), ...(KID[hall] || KID.main), ...list];
+    if (!list.length) list = WISH.main.filter((t) => okFor(t, p.c.id));
     return list[Math.floor(Math.random() * list.length)];
   }
   function bubble(p, text) {

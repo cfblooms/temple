@@ -1310,7 +1310,13 @@ function checkin() {
   const k = dayKey();
   if (state.lastCheckin === k) return 0;
   const y = new Date(); y.setDate(y.getDate() - 1);
-  state.streak = state.lastCheckin === dayKey(y) ? state.streak + 1 : 1;
+  // 虎爺守護：每週有一次，漏掉「一天」不歸零（隔天回來照樣接著算）
+  const y2 = new Date(); y2.setDate(y2.getDate() - 2);
+  const wk = (() => { const m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return dayKey(m); })();
+  checkin.guarded = false;
+  if (state.lastCheckin === dayKey(y)) state.streak += 1;
+  else if (state.streak >= 2 && state.lastCheckin === dayKey(y2) && state.guardWeek !== wk) { state.streak += 1; state.guardWeek = wk; checkin.guarded = true; }
+  else state.streak = 1;
   state.lastCheckin = k;
   let gain = state.streak % 7 === 0 ? 5 : 1;
   if (isYa) gain *= 2;
@@ -1318,6 +1324,7 @@ function checkin() {
   ret.milestone(state.streak);
   checkin.fu = EARN.checkin + (state.streak % 7 === 0 ? EARN.week : 0);
   wallet.earn(checkin.fu, '每日上香');
+  if (checkin.guarded) setTimeout(() => daily?.showToast?.('<b>虎爺守護了你的連續天數</b><br>昨天沒來，虎爺幫你顧了一天。每週只有一次喔。'), 2500);
   return gain;
 }
 
@@ -2237,6 +2244,15 @@ document.addEventListener('load', (e) => {
 }, true);
 const retryFailed = () => { for (const el of failedImgs) { failedImgs.delete(el); if (el.isConnected) { el.dataset.retry = 0; retryImg(el); } } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(retryFailed, 300); });
+// 跨午夜：農曆、節慶、做牙都是開機時算一次。App 放過夜後換日了，等沒在玩的時候重整一次（存檔都在 localStorage，不會丟）
+const BOOT_DAY = dayKey();
+const dayRolled = () => {
+  if (dayKey() === BOOT_DAY) return;
+  if ($('#sceneWrap')?.classList.contains('festing') || document.querySelector('.jt:not([hidden])') || document.querySelector('#sheet:not([hidden])')) return; // 正在玩或開著面板，下次再查
+  location.reload();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) dayRolled(); });
+setInterval(dayRolled, 60000);
 addEventListener('online', retryFailed);
 addEventListener('pageshow', (e) => { if (e.persisted) retryFailed(); });
 if (import.meta.env.DEV) window.__go = { hall: (h) => SHOW[h](), stall: (k) => showStall(k), map: () => showMap(), fest: (id, o) => festMod.start(id, o || {}), fortune: () => showFortune(), lit: () => lightCandlesNow(), offer: () => ['flowers', 'fruit', 'tea', 'cakes'].forEach((id) => placeOffer(id)), incense: () => incenseNow() }; // 測試用
