@@ -43,6 +43,17 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     const p = progress(id), target = META[id]?.days?.length || 3;
     return `${Math.min(p.plays, 99)} 次${META[id]?.days ? `・${p.days.length}/${target} 日` : ''}`;
   };
+  const currentYear = () => new Date().getFullYear();
+  const yearMemories = () => state.festivalMemories.filter((m) => m.y === currentYear());
+  const replayLine = (f, p, memories) => {
+    if (!p.plays) return '第一次參拜：來留下今年的第一枚足跡';
+    if (p.plays === 1) return '再來一次：看看能不能留下更漂亮的成果';
+    if (p.plays === 3) return '熟練已解鎖：可以挑戰自己的最佳紀錄';
+    if (f.id === 'qingming' && state.qmBest) return `口味簿最佳 ${state.qmBest} 捲：換一批家人再試試`;
+    if (f.id === 'yuanxiao' && memories.some((m) => m.tag?.includes('燈謎王'))) return '燈謎王足跡已留下：還能回來挑戰不同題庫';
+    if (f.id === 'tiangong' && p.plays < 3) return '天公生支線還可再走一次，留下另一段參拜回憶';
+    return '再訪廟裡，留下不同的一段節慶回憶';
+  };
 
   const stamped = (id) => {
     const s = state.festStamps[id]; if (!s) return false;
@@ -75,20 +86,22 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     const ts = todayList(), isToday = (id) => ts.some((x) => x.f.id === id), nearOf = (id) => ts.find((x) => x.f.id === id), nd = nextDates();
     const list = [...FESTIVALS].sort((a, b) => (nd[a.id]?.days ?? 999) - (nd[b.id]?.days ?? 999));
     const got = FESTIVALS.filter((f) => stamped(f.id)).length;
+    const year = currentYear(), memories = yearMemories();
     const body = openSheet('節慶印章冊', `
-      <p class="hint">每到一個節慶，<b>節日當天和前後 ${FEST_SPAN} 天</b>來廟裡玩那個節慶的小遊戲，就能蓋一枚章、拿福氣幣，一年集滿 ${FESTIVALS.length} 枚。今年已經蓋了 <b>${got}</b> 枚。</p>
+      <div class="fest-book-head"><div><b>今年香客簿</b><small>${got}/${FESTIVALS.length} 枚節慶印章・${memories.length} 段參拜足跡</small></div><strong>${Math.round(got / FESTIVALS.length * 100)}%</strong></div>
+      <p class="hint">每到一個節慶，<b>節日當天和前後 ${FEST_SPAN} 天</b>來廟裡玩那個節慶的小遊戲，就能蓋一枚章、拿福氣幣。印章記錄「來過」，香客簿則記錄你怎麼參拜、下次還能挑戰什麼。</p>
       ${ts.map((x) => `<button type="button" class="btn" data-go="${x.f.id}">${x.off === 0 ? '今天是' : `${when(x)}是`}${x.f.name}：${x.f.game}${stamped(x.f.id) && state.festStamps[x.f.id] === dayKey() ? '（已蓋章）' : ''}</button>`).join('')}
       <div class="stamp-grid">${list.map((f) => {
         const n = nd[f.id], s = stamped(f.id);
-        const p = progress(f.id);
+        const p = progress(f.id), fm = memories.filter((m) => m.id === f.id), latest = fm.at(-1);
         return `<div class="stamp${s ? ' got' : ''}${isToday(f.id) ? ' now' : ''}">
           <div class="stamp-seal" aria-hidden="true">${s ? f.name : ''}</div>
-          <div class="stamp-info"><b>${f.name}</b><span>${f.game}</span><small>${f.date}${n ? `・${n.days === 0 ? '今天' : `${md(n.date)}，還有 ${n.days} 天`}` : ''}</small><small class="muted">熟練 ${progressLabel(f.id)}${p.plays >= 3 ? '・已解鎖回饋' : `・再 ${3 - p.plays} 次解鎖回饋`}</small></div>
+          <div class="stamp-info"><b>${f.name}</b><span>${f.game}</span><small>${f.date}${n ? `・${n.days === 0 ? '今天' : `${md(n.date)}，還有 ${n.days} 天`}` : ''}</small><small class="muted">熟練 ${progressLabel(f.id)}${p.plays >= 3 ? '・已解鎖回饋' : `・再 ${3 - p.plays} 次解鎖回饋`}</small>${latest ? `<small class="fest-latest">最近：${latest.tag}</small><small class="fest-next">${replayLine(f, p, fm)}</small>` : `<small class="fest-next">${replayLine(f, p, fm)}</small>`}</div>
           ${playable(f.id) ? `<button type="button" class="chip" data-try="${f.id}">${isToday(f.id) ? '開始' : '試玩'}</button>${!s && !isToday(f.id) && !ts.some((x) => x.f.id === f.id) && n && n.days > 180 ? `<button type="button" class="chip" data-makeup="${f.id}">補玩 ${MAKEUP_FU} 福</button>` : ''}` : '<span class="chip soon">籌備中</span>'}
         </div>`;
       }).join('')}</div>
       ${got ? '<button type="button" class="btn ghost" id="bookShare">把印章冊做成分享圖</button>' : ''}
-      ${state.festivalMemories.filter((m) => m.y === new Date().getFullYear()).length ? `<div class="fest-memory"><b>今年參拜足跡</b>${state.festivalMemories.filter((m) => m.y === new Date().getFullYear()).slice(-5).reverse().map((m) => `<p><b>${m.title}</b>・${m.tag}<br><span>${memoryText(m.text)}</span></p>`).join('')}</div>` : ''}
+      ${memories.length ? `<div class="fest-memory"><b>${year} 年最近參拜足跡</b>${memories.slice(-5).reverse().map((m) => `<p><b>${m.title}</b>・${m.tag}<br><span>${memoryText(m.text)}</span></p>`).join('')}</div>` : ''}
       <p class="muted small">已經過了的節慶（還沒蓋章）可以花 ${MAKEUP_FU} 福氣幣補玩一次、補蓋章。試玩不會蓋章；節日當天和前後 ${FEST_SPAN} 天玩才會蓋。</p>`);
     body.addEventListener('click', async (e) => {
       if (e.target.closest('#bookShare')) { shareBook?.(await renderBook()); return; }
