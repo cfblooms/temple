@@ -328,7 +328,7 @@ export const mazu = {
       st.tween(500, (k, e) => { av.x = AV[0] + (180 - AV[0]) * e; });
       st.buttons([
         { label: '跳過，繼續遶境', primary: true, on: () => afterPhoto() },
-        { label: '📸 合照', on: () => shoot() },
+        { label: '合照', on: () => shoot() },
       ]);
       let shooting = false;
       async function shoot() {

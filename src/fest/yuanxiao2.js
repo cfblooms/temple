@@ -23,7 +23,7 @@ function steal(st, o, next) {
   st.set(`${bg()}<defs><linearGradient id="fmFade" x1="0" y1="0" x2="0" y2="1"><stop offset=".8" stop-color="#fff"/><stop offset=".95" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fmMask" maskContentUnits="userSpaceOnUse"><rect x="${-HW / 2}" y="${-HH}" width="${HW}" height="${HH}" fill="url(#fmFade)"/></mask></defs>
     <g id="farmer" transform="translate(180 372)"><g id="fmFlip"><g mask="url(#fmMask)"><image id="fmImg" href="${farmerBack}" x="${-HW / 2}" y="${-HH}" width="${HW}" height="${HH}"/></g></g>
     <text id="fe" y="${-HH + 14}" x="34" text-anchor="middle" font-size="28" class="fest-sign" fill="#FFE29A" stroke="#3A1A08" stroke-width="3" paint-order="stroke"></text></g>
-    ${SPOTS.map(([x, y], i) => `<g id="on${i}" class="fest-hit" data-nograb transform="translate(${x} ${y})" style="touch-action:none"><circle r="54" cy="-8" fill="#fff" fill-opacity="0.001"/>${art('yx-onion', 56, 80, '<text y="10" text-anchor="middle" font-size="40">🧅</text>')}</g>`).join('')}
+    ${SPOTS.map(([x, y], i) => `<g id="on${i}" class="fest-hit" data-nograb transform="translate(${x} ${y})" style="touch-action:none"><circle r="54" cy="-8" fill="#fff" fill-opacity="0.001"/>${art('yx-onion', 56, 80, '')}</g>`).join('')}
     ${cnt('0 / 5')}${tip('阿伯背對你時快點蔥，他一回頭就不要動', 150)}`);
   st.say('元宵<b>偷挾菜</b>（偷到蔥會嫁到好人家）：阿伯<b>背對</b>你時快點蔥，他<b>轉過來</b>就千萬別動！', 'temple');
   const fe = st.$('#fe'), img = st.$('#fmImg'), flip = st.$('#fmFlip');
@@ -36,7 +36,7 @@ function steal(st, o, next) {
     if (over) return;
     if (looking) turn(false);
     looking = false; fe.textContent = '';
-    st.later(rand(1400, 2600), () => { if (over) return; fe.textContent = '❗'; st.sfx.pop(); st.later(500, () => { if (over) return; looking = true; fe.textContent = ''; turn(true); st.later(rand(900, 1500), () => { rounds++; if (rounds >= 7 || got >= 5) { finish(); } else cycle(); }); }); });
+    st.later(rand(1400, 2600), () => { if (over) return; fe.textContent = '!'; st.sfx.pop(); st.later(500, () => { if (over) return; looking = true; fe.textContent = ''; turn(true); st.later(rand(900, 1500), () => { rounds++; if (rounds >= 7 || got >= 5) { finish(); } else cycle(); }); }); });
   };
   const finish = () => { if (over) return; over = true; looking = false; st.buttons([]); st.progress(4, 4); st.later(500, () => next(got >= 5 ? '偷挾菜成功，蔥偷了一大把，傳說會嫁好人家。' : `只偷到 ${got} 根蔥${caught ? '，還被阿伯抓到' : ''}，明年再來。`)); };
   SPOTS.forEach((_, i) => st.$('#on' + i).addEventListener('pointerdown', (ev) => { ev.preventDefault();

@@ -161,7 +161,10 @@ export const ICONS = {
   fest: `<path class="l" d="M12 1v2.5"/><rect class="g" x="8" y="3.5" width="8" height="2.5" rx="1"/><ellipse class="r" cx="12" cy="13" rx="8" ry="7.5"/><path class="l g2" d="M12 5.5c-3 2-3 13 0 15M12 5.5c3 2 3 13 0 15"/><rect class="g" x="8" y="19.5" width="8" height="2.5" rx="1"/><path class="l r2" d="M12 22v1.5"/>${hl('M6.5 11a5.6 5.6 0 0 1 2-3')}`,
 };
 
-const svgOf = (key) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
+// 3D 皮克斯版圖示（src/assets/ui/ic/<key，冒號換成減號>.webp）：有圖就用圖，沒有才用下面的平面貼紙圖示。圖包在 svg 裡，按鈕的大小規則不用改。
+const IC_ART = import.meta.glob('./assets/ui/ic/*.webp', { eager: true, import: 'default' });
+const artOf = (key) => IC_ART[`./assets/ui/ic/${key.replace(':', '-')}.webp`];
+const svgOf = (key) => { const u = artOf(key); return `<svg class="ic ic-3d" viewBox="0 0 24 24" aria-hidden="true">${u ? `<image href="${u}" x="0" y="0" width="24" height="24"/>` : ICONS[key]}</svg>`; };
 export const icon = (key) => (ICONS[key] ? svgOf(key) : '');
 
 const keyOf = (b) => {

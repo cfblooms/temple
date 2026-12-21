@@ -108,6 +108,7 @@ import godTian from './assets/gods/tiangong.webp';
 import godMu from './assets/gods/muniang.webp';
 import godMile from './assets/gods/mile.webp';
 // 神明列、選殿用的小圓頭像（168px 方形裁切），整張神像要 60～90KB，小頭像只要幾 KB
+const UI_ART = import.meta.glob('./assets/ui/*.webp', { eager: true, import: 'default' }); // 介面小圖（設定齒輪等）：放進 src/assets/ui/ 就自動換上
 const GOD_THUMB = import.meta.glob('./assets/gods/thumb/*.webp', { eager: true, import: 'default' });
 const thumb = (id) => GOD_THUMB[`./assets/gods/thumb/${id}.webp`] || HALLS[id]?.face;
 import muBg from './assets/mu/mu-bg.webp';
@@ -404,7 +405,7 @@ function compactBars() {
     more.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="var(--red)"/><circle cx="17" cy="7" r="3" fill="var(--gold)"/><circle cx="7" cy="17" r="3" fill="var(--gold)"/><circle cx="17" cy="17" r="3" fill="var(--jade)"/></svg><span>更多</span><i hidden></i>`;
     pop.className = 'bar-pop'; pop.hidden = true; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', '更多動作');
     pop.append(...btns.slice(4));
-    const st = document.createElement('button'); st.type = 'button'; st.className = 'pop-set'; st.innerHTML = '<span aria-hidden="true">⚙️</span>設定'; st.addEventListener('click', () => openSound()); pop.append(st); // 音效鈕從頂欄移進「更多」
+    const st = document.createElement('button'); st.type = 'button'; st.className = 'pop-set'; st.innerHTML = `${UI_ART['./assets/ui/gear.webp'] ? `<img class="set-ic" src="${UI_ART['./assets/ui/gear.webp']}" alt="" width="22" height="22">` : ''}設定`; st.addEventListener('click', () => openSound()); pop.append(st); // 音效鈕從頂欄移進「更多」
     nav.classList.add('has-more'); nav.append(more, pop);
     more.addEventListener('click', () => { closeAll(pop); pop.hidden = !pop.hidden; more.setAttribute('aria-expanded', String(!pop.hidden)); });
     pop.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => { pop.hidden = true; more.setAttribute('aria-expanded', 'false'); }); });
