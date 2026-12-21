@@ -48,3 +48,7 @@
 .bar button.next::after { content: '下一步'; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 1px 9px; border-radius: 99px; background: #B3261E; color: #FFF4E0; font-size: 11px; font-weight: 800; line-height: 1.5; letter-spacing: .04em; box-shadow: 0 1px 3px rgb(0 0 0 / .35); pointer-events: none; white-space: nowrap; }
 .bar .more-btn.next::after { content: '下一步'; }
 .app:has(.bar button.next) :is(.fest-chip.today, .today-chip.fest) { animation: none; }
+/* 小玩法星等（src/mini/stars.js） */
+.res-card .mini-stars { display: block; margin-top: 8px; font-size: 30px; letter-spacing: 4px; color: #E0A22E; text-shadow: 0 1px 0 #7A4A14; }
+.res-card .mini-time { display: block; margin-top: 2px; font-size: 13.5px; color: #8A5A32; }
+@media (prefers-color-scheme: dark) { .res-card .mini-time { color: #E8D3B0; } }
