@@ -504,9 +504,15 @@ export function initGate(api) {
   const CAL = [30, 266]; // 農民曆掛在左邊柱子上（門名「虎門」下面，不要疊到字）
   const PIGEONS = [[104, 606, 1], [134, 618, -1], [222, 612, 1], [252, 602, -1]];
   const DOORS = [{ id: 'tiger', x: 70, name: '虎門' }, { id: 'mid', x: 180, name: '中門' }, { id: 'dragon', x: 290, name: '龍門' }];
+  const GATE_ROUTES = [
+    ['迎福路線', '摸公獅繡球・撕今日農民曆・走龍門', '把今天最想完成的一件小事帶進廟裡。'],
+    ['安家路線', '摸母獅小獅・整衣靜心・走龍門', '把家人和自己的平安，安安穩穩帶進來。'],
+    ['清心路線', '兩邊石獅都摸・看一眼宜忌・走龍門', '先把腳步放慢，再開始今天的參拜。'],
+  ];
   const seed = (salt) => { let h = 2166136261; for (const c of `${salt}|${dayKey()}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; };
   const pickN = (arr, n, salt) => { const r = seed(salt), a = [...arr], out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(r() * a.length), 1)[0]); return out; };
   const dayOf = (d = new Date()) => d.getDate();
+  const todayRoute = () => GATE_ROUTES[Math.floor(seed('gate-route')() * GATE_ROUTES.length)];
 
   // 程式畫的石獅（之後有 Gemini 圖 sm-lion-m / sm-lion-f 就換掉）；原點在底座中間
   const lionCode = (k) => {
@@ -590,10 +596,10 @@ export function initGate(api) {
     S('smMeImg').setAttribute('href', me().face); put(S('smMe'), 180, 560); S('smMe').setAttribute('opacity', '1');
     S('smFoot').style.display = 'none'; tipDoor(); paintToday();
     svg.querySelector('.sm-door[data-door="dragon"]').classList.toggle('sm-door-go', learned());
-    const lt = lionDay(), todo = [!lt.m || !lt.f ? '<b>摸摸門口的石獅</b>' : '', !calToday() ? '<b>撕一頁農民曆</b>' : ''].filter(Boolean);
+    const lt = lionDay(), route = todayRoute(), todo = [!lt.m || !lt.f ? '<b>摸摸門口的石獅</b>' : '', !calToday() ? '<b>撕一頁農民曆</b>' : ''].filter(Boolean);
     say(todo.length
-      ? `來到山門了。進廟前，先${todo.join('、')}，看看今天的好運落在哪；再點<b>龍門</b>進廟。`
-      : learned() ? '來到山門了。石獅摸過、農民曆也撕了，點亮著的<b>龍門</b>進廟吧。' : '來到山門了。石獅摸過、農民曆也撕了，<b>進廟要走哪一個門？</b>點一下門。', 'temple');
+      ? `來到山門了。今日是<b>${route[0]}</b>：${route[1]}。進廟前先${todo.join('、')}，再點<b>龍門</b>進廟。`
+      : learned() ? `來到山門了。今日是<b>${route[0]}</b>：${route[2]} 石獅摸過、農民曆也撕了，點亮著的<b>龍門</b>進廟吧。` : `來到山門了。今日是<b>${route[0]}</b>：${route[2]} 石獅摸過、農民曆也撕了，<b>進廟要走哪一個門？</b>點一下門。`, 'temple');
   }
 
   /* ---------- 門、門檻 ---------- */
@@ -637,9 +643,14 @@ export function initGate(api) {
     sfx.steps?.(2);
     tween(500, (k) => { put(S('smMe'), ME[0], 560 - k * 140, 0, 1 - k * .4); S('smMe').setAttribute('opacity', (1 - k).toFixed(2)); }).then(() => {
       burst('spark', ME[0], 380, reduce ? 4 : 18); sfx.chime();
-      const first = streakOf(sm, dayKey); save();
+      const first = streakOf(sm, dayKey);
+      const route = todayRoute();
+      sm.routes = sm.routes || {};
+      sm.routes[route[0]] = (sm.routes[route[0]] || 0) + (first ? 1 : 0);
+      sm.lastRoute = { day: dayKey(), name: route[0], text: route[1] };
+      save();
       if (first) wallet.earn(3, '跨過山門', ME[0], 340);
-      say(`跨進山門了${slips ? '' : '，一次就成功'}！${first ? '福氣 +3。' : ''}<b>手指往上滑</b>，往廟裡走。`, 'temple');
+      say(`跨進山門了${slips ? '' : '，一次就成功'}！今日完成<b>${route[0]}</b>，${first ? '福氣 +3。' : ''}<b>手指往上滑</b>，往廟裡走。`, 'temple');
       walkStart();
     });
   }
@@ -862,7 +873,9 @@ export function initGate(api) {
     const b = e.target.closest('button[data-sm]'); if (!b) return;
     if (b.dataset.sm === 'again') reset();
     else if (b.dataset.sm === 'hall') goHall();
-    else openSheet('山門小知識', `<p><b>石獅</b>：面對廟，右邊（龍邊）是公獅，腳踩繡球；左邊（虎邊）是母獅，腳邊護著小獅。很多人進廟前會摸一摸，討個好兆頭。</p>
+    else openSheet('山門小知識與足跡', `<p><b>今日入門籤：${todayRoute()[0]}</b><br>${todayRoute()[1]}。${todayRoute()[2]}</p>
+      <p><b>山門足跡</b>：已完成 ${Object.values(sm.routes || {}).reduce((n, v) => n + v, 0)} 次；迎福 ${sm.routes?.['迎福路線'] || 0}、安家 ${sm.routes?.['安家路線'] || 0}、清心 ${sm.routes?.['清心路線'] || 0}。每天的路線會隨日期輪替，慢慢把三種足跡走齊。</p>
+      <p><b>石獅</b>：面對廟，右邊（龍邊）是公獅，腳踩繡球；左邊（虎邊）是母獅，腳邊護著小獅。很多人進廟前會摸一摸，討個好兆頭。</p>
       <p><b>龍進虎出</b>：面對廟，右手邊是龍門（進），左手邊是虎門（出）。中門是神明走的。</p>
       <p><b>不踩門檻</b>：門檻像是神明的肩膀，也是擋住外面煩惱的那條線，要跨過去，不要踩。</p>
       <p><b>進廟禮貌</b>：衣著整齊、說話輕聲，殿裡不吃東西、不抽菸；有的人會先洗手。進廟後很多人習慣先到廟口<b>天公爐</b>拜天公，再拜主神（照各廟公告為準）。</p>
