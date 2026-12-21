@@ -89,7 +89,7 @@ const dongzhi = {
       const im = new Image(); im.decoding = 'async'; im.src = u; pre[u] = im.decode().catch(() => {});
     });
     const ready2 = (urls, ms = 900) => Promise.race([Promise.all(urls.filter(Boolean).map((u) => pre[u])), new Promise((r) => setTimeout(r, ms))]);
-    let phase = 'pick', made = 0, color = 'white', acc = 0, need = 0, lastA = null, jit = [], ballPos = [...BOARD], balls = [];
+    let phase = 'pick', made = 0, color = 'white', acc = 0, need = 0, lastA = null, jit = [], ballPos = [...BOARD], balls = [], offerPlan = 'even';
     const sign = `<g transform="translate(180 120)"><rect x="-58" y="-34" width="116" height="68" rx="6" fill="#E0443E"/><text y="12" text-anchor="middle" class="fest-sign">冬至</text></g>`;
     st.set(`${backdrop('dongzhi', { table: 250, extra: sign, over: `<text x="180" y="132" text-anchor="middle" class="fest-sign">冬至</text>` })}
       <g id="kitchen">
@@ -261,25 +261,29 @@ const dongzhi = {
     function ready() {
       phase = 'scoop';
       st.reset();
-      st.say('全部浮起來，熟了！盛成<b>三碗</b>：一碗拜神明、一碗拜祖先、一碗自己吃。點鍋子盛起來。', 'temple');
-      const scoop = () => serve();
-      st.buttons([{ label: '盛三碗', primary: true, on: scoop }]);
-      const pt = st.$('#cook > g'); pt.classList.add('fest-hit'); pt.addEventListener('click', scoop, { once: true });
+      st.say('全部浮起來，熟了！先想想今天要怎麼分三碗：<b>均分供奉</b>、敬神多一點，或敬祖多一點。選好後再把三碗端到供桌。', 'temple');
+      st.buttons([
+        { label: '均分供奉', primary: true, on: () => serve('even') },
+        { label: '敬神多一點', on: () => serve('god') },
+        { label: '敬祖多一點', on: () => serve('ancestor') },
+      ]);
     }
     /* ---------- 3. 盛三碗，端去拜 ---------- */
     const BW = [[84, 560], [180, 574], [276, 560]];
     const bowlHtml = (cs) => `${art('dz-bowl', 96, 81, bowl)}<g transform="translate(0 -16)">${cs.map((c, i) => `<g transform="translate(${(i - (cs.length - 1) / 2) * 20} ${i % 2 ? -3 : 0})">${ty(c, 9.5)}</g>`).join('')}</g>`;
-    function serve() {
+    function serve(plan) {
       if (phase !== 'scoop') return;
+      offerPlan = plan;
       phase = 'serve';
       // 碗的圖解碼好才一起出現（湯圓和碗同一刻出來）；最多等 0.9 秒
-      ready2([artUrl('dz-bowl')]).then(() => { if (st.alive) serve2(); });
+      ready2([artUrl('dz-bowl')]).then(() => { if (st.alive) serve2(plan); });
     }
-    function serve2() {
+    function serve2(plan = 'even') {
       st.$('#inPot').innerHTML = '';
-      // 紅白盡量平均分到三碗
+      // 紅白依玩家選的供奉心意分到三碗；只改呈現，不改祈福結果。
       const sorted = [...balls].sort(), per = [[], [], []];
-      sorted.forEach((c, i) => per[i % 3].push(c));
+      const counts = plan === 'god' ? [3, 2, 1] : plan === 'ancestor' ? [2, 3, 1] : [2, 2, 2];
+      let at = 0; counts.forEach((n, i) => { per[i] = sorted.slice(at, at + n); at += n; });
       st.$('#bowls').innerHTML = per.map((cs, i) => `<g data-b="${i}" transform="translate(${BW[i][0]} ${BW[i][1]})">${bowlHtml(cs)}</g>`).join('');
       per.forEach((_, i) => { const b = st.$(`[data-b="${i}"]`); st.tween(360, (k, e) => place(b, BW[i][0], BW[i][1] + 30 * (1 - e), .6 + .4 * e)); });
       st.sfx.chime();
@@ -382,7 +386,7 @@ const dongzhi = {
         phase = 'end';
         const kids = [...b.querySelectorAll(':scope > g:last-child > g')];
         kids.forEach((k, i) => st.later(300 * i, () => { k.remove(); st.sfx.pop(); st.floatText(i === kids.length - 1 ? '+1 歲' : '好Q', BW[left][0], BW[left][1] - 60); }));
-        st.later(300 * kids.length + 500, () => { st.reset(); dongzhiAfter(st, o, (extra) => o.done(`冬至圓吃完，又長一歲囉。神明和祖先都收到你的心意了。冬天夜長，早點休息、手腳顧暖。${extra}`)); });
+        st.later(300 * kids.length + 500, () => { st.reset(); dongzhiAfter(st, o, (extra) => { const planName = offerPlan === 'god' ? '敬神多一點' : offerPlan === 'ancestor' ? '敬祖多一點' : '均分供奉'; o.done(`冬至圓吃完，又長一歲囉。神明和祖先都收到你的心意了。冬天夜長，早點休息、手腳顧暖。${extra}`, { tag: `冬至供桌・${planName}`, text: `今年選擇「${planName}」，把冬至圓分給神明、祖先，也留一碗給自己。` }); }); });
       };
       b.addEventListener('click', eat, { once: true });
       st.buttons([{ label: '吃湯圓', primary: true, on: eat }]);

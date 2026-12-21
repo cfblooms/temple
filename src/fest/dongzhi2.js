@@ -144,22 +144,25 @@ function sticky(st, o, next) {
 /* ---------- C：薑母鴨進補：下料，再把火候顧在綠色區 ---------- */
 function jiangmuya(st, o, next) {
   const ITEMS = [['ginger', '薑片', [70, 520]], ['oil', '麻油', [150, 540]], ['wine', '米酒', [230, 540]], ['meat', '鴨肉', [300, 520]]];
-  const POT = [180, 380]; let added = 0, heat = .3, hold = false, t = 0, inZone = 0, phase = 'add';
+  const POT = [180, 380]; const RECIPE = ['ginger', 'oil', 'meat', 'wine']; let added = 0, mistakes = 0, heat = .3, hold = false, t = 0, inZone = 0, phase = 'add';
   st.progress(3, 5);
   st.set(`${room()}
     <g transform="translate(${POT[0]} ${POT[1]})">${art('dz-jmy-pot', 250, 200, '<ellipse rx="100" ry="50" fill="#5A3A28"/>')}</g>
     ${ITEMS.map(([id, n, [x, y]]) => `<g class="fest-hit" data-i="${id}" transform="translate(${x} ${y})">${art('dz-jmy-' + id, 62, 62, '')}<text y="46" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#5A2A10" stroke-width="3" paint-order="stroke">${n}</text></g>`).join('')}
     <g id="gauge" style="display:none" transform="translate(180 540)"><rect x="-110" y="-10" width="220" height="20" rx="10" fill="#4A2A1A"/><rect x="-26" y="-10" width="52" height="20" fill="#5AB04A" opacity=".85"/><circle id="ndl" r="11" fill="#FFE29A" stroke="#7A3A20" stroke-width="3"/></g>
     ${tip('點一下食材放進鍋子')}`);
-  st.say('冬天進補吃<b>薑母鴨</b>！先把<b>薑片、麻油、米酒、鴨肉</b>都放進鍋子，點一下就會下鍋。', 'temple');
+  st.say('冬天進補吃<b>薑母鴨</b>！先炒香<b>薑片、麻油</b>，再下鴨肉，最後沿鍋邊嗆<b>米酒</b>。下對順序，香氣會一層一層出來。', 'temple');
   const clicks = new Set();
   st.world.querySelectorAll('[data-i]').forEach((g) => g.addEventListener('click', () => {
-    if (phase !== 'add' || clicks.has(g.dataset.i)) return; clicks.add(g.dataset.i); added++; st.sfx.pop();
+    if (phase !== 'add' || clicks.has(g.dataset.i)) return;
+    const expected = RECIPE[added];
+    if (g.dataset.i !== expected) { mistakes++; st.sfx.knock?.(); st.floatText(`先放${ITEMS.find((a) => a[0] === expected)[1]}`, 180, 300, '#FFD0B0'); st.say(`這一步先別急，薑母鴨要先放<b>${ITEMS.find((a) => a[0] === expected)[1]}</b>，香氣才會炒出來。`, 'temple'); return; }
+    clicks.add(g.dataset.i); added++; st.sfx.pop();
     st.tween(400, (k, e) => { const [x, y] = ITEMS.find((a) => a[0] === g.dataset.i)[2]; place(g, x + (POT[0] - x) * e, y + (POT[1] - 40 - y) * e - Math.sin(k * Math.PI) * 40, 1 - e * .4); g.setAttribute('opacity', 1 - e * .6); }, () => { g.style.display = 'none'; });
     st.burst('spark', POT[0], POT[1] - 20, 6, { color: '#FFD08A' });
     if (added >= 4) st.later(600, fire);
   }));
-  st.buttons([{ label: '通通放進去', on: () => st.world.querySelectorAll('[data-i]').forEach((g) => g.dispatchEvent(new Event('click'))) }]);
+  st.buttons([{ label: '照順序幫我放', on: () => RECIPE.forEach((id, i) => st.later(i * 450, () => st.$(`[data-i="${id}"]`)?.dispatchEvent(new Event('click')))) }]);
   function fire() {
     phase = 'fire'; st.$('#gauge').style.display = ''; st.$('#tip').textContent = '按住加火，放開降火，把火維持在綠色';
     st.say('下料完成！<b>按住畫面加火</b>、放開火就變小。把火候維持在<b>綠色區</b>，累積 6 秒鴨肉就燉得剛剛好。', 'temple');
@@ -176,18 +179,18 @@ function jiangmuya(st, o, next) {
       if (heat > .95) { st.emit('smoke', POT[0] + rand(-40, 40), POT[1] - 40, { vy: -30, life: 1.2, fade: true }); inZone = Math.max(0, inZone - dt * 1.5); }
       if (Math.random() < .12) st.emit('steam', POT[0] + rand(-50, 50), POT[1] - 50, { vy: -26 - heat * 30, life: 1.3, s0: .5, s1: 1.4, fade: true });
       st.progress(3 + (inZone > 3), 5);
-      if (inZone >= 6) { phase = 'end'; st.sfx.chime(); st.burst('star', POT[0], POT[1] - 30, 20); st.floatText('香噴噴！', 180, 280, '#FFE29A'); st.say('鴨肉燉得又香又嫩，一家人喝了暖呼呼。', 'temple'); st.later(1600, () => { st.progress(4, 5); next('薑母鴨火候剛剛好，全家吃得暖呼呼！'); }); return; }
+      if (inZone >= 6) { phase = 'end'; st.sfx.chime(); st.burst('star', POT[0], POT[1] - 30, 20); st.floatText('香噴噴！', 180, 280, '#FFE29A'); st.say('鴨肉燉得又香又嫩，一家人喝了暖呼呼。', 'temple'); st.later(1600, () => { st.progress(4, 5); next('薑母鴨火候剛剛好，全家吃得暖呼呼！', { tag: mistakes ? `薑母鴨・火候完成（失誤 ${mistakes} 次）` : '薑母鴨・順序與火候都掌握', text: `薑片、麻油、鴨肉、米酒依序下鍋，火候維持 ${mistakes ? `有 ${mistakes} 次提醒後` : '順利'}完成。` }); }); return; }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-    st.buttons([{ label: '幫我顧火', on: () => { phase = 'end'; st.later(500, () => next('薑母鴨燉好了，全家吃得暖呼呼！')); } }]);
+    st.buttons([{ label: '幫我顧火', on: () => { phase = 'end'; st.later(500, () => next('薑母鴨燉好了，全家吃得暖呼呼！', { tag: `薑母鴨・火候完成（失誤 ${mistakes} 次）`, text: `食材依序下鍋，但火候由香客請人協助完成。` })); } }]);
   }
 }
 
 export function dongzhiAfter(st, o, finish) {
   diandang(st, o, (t1) => {
     const which = nextPick('fest-dongzhi-extra', ['sticky', 'jmy']);
-    (which === 'sticky' ? sticky : jiangmuya)(st, o, (t2) => { st.progress(5, 5); finish(`${t1}${t2}`); });
+    (which === 'sticky' ? sticky : jiangmuya)(st, o, (t2, memory) => { st.progress(5, 5); finish(`${t1}${t2}`, memory); });
   });
 }
 

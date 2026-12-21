@@ -24,9 +24,9 @@ export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toa
     if (/^[A-Z0-9]{8}$/.test(c)) { if (!state.invBy && !state.invSent) { state.invBy = c; save(); } u.searchParams.delete('inv'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
   } catch { /* 沒有網址也沒關係 */ }
 
-  async function boot() {
+  async function boot() { // 沒有後端的環境（本機開發、單檔版）/api 會回網頁本身：沒有數字 n 就不算
     if (!cloud.enabled) return;
-    try { const t = await call('today'); if (!t.ok) return; avail = true; last = t; } catch { return; }
+    try { const t = await call('today'); if (!t.ok || typeof t.n !== 'number') return; avail = true; last = t; } catch { return; }
     try { const m = await call('me'); if (m.ok) me = m.pub; } catch { /* 還沒有雲端存檔：等第一次存檔再試 */ }
     if (state.invBy && !state.invSent && me) {
       const r = await call('invite', { code: state.invBy }).catch(() => ({}));

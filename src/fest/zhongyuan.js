@@ -395,7 +395,11 @@ function burnLoaded(st, o, names, loaded) {
     }, () => {
       st.progress(2, 2); st.sfx.chime();
       st.floatText('法船啟航', 180, 120, '#FFF4D0');
-      st.later(1200, () => o.done(`法船載著${names.length > 1 ? `${names.length} 張牌位上的名字` : `「${escX(names[0])}」`}、${loaded.length} 樣紙紮財寶和大家的祝福升天了。中元普渡圓滿，七月也是孝親月，記得打電話給家裡的長輩。`));
+      st.later(1200, () => {
+        const quiz = o.state.zyQuiz?.at(-1);
+        const tag = quiz ? `習俗冊・${quiz.right}/${quiz.right + quiz.miss} 題答對` : '普渡法會圓滿';
+        o.done(`法船載著${names.length > 1 ? `${names.length} 張牌位上的名字` : `「${escX(names[0])}」`}、${loaded.length} 樣紙紮財寶和大家的祝福升天了。中元普渡圓滿，七月也是孝親月，記得打電話給家裡的長輩。`, { tag, text: `法船裝上 ${loaded.length} 樣紙紮財寶${quiz ? `，習俗冊答對 ${quiz.right}/${quiz.right + quiz.miss} 題` : ''}。` });
+      });
     });
   }
   st.hold(el, {

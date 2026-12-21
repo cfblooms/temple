@@ -31,10 +31,42 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
   state.festStamps ||= {};
   // 印章是完成一次；熟練度讓節慶玩法有理由重玩。舊存檔會自然建立這欄。
   state.festProgress ||= {};
+  // 只記錄玩法表現，不影響籤詩、擲筊或祈福結果。
+  state.festivalMemories ||= [];
   const progress = (id) => state.festProgress[id] || (state.festProgress[id] = { plays: 0, days: [] });
+  const memoryText = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const remember = (f, text, memory) => {
+    state.festivalMemories.push({ id: f.id, y: new Date().getFullYear(), day: dayKey(), title: f.name, tag: memory?.tag || '完成參拜', badges: memory?.badges || [], text: memoryText(memory?.text || text) });
+    state.festivalMemories = state.festivalMemories.slice(-40);
+  };
   const progressLabel = (id) => {
     const p = progress(id), target = META[id]?.days?.length || 3;
     return `${Math.min(p.plays, 99)} 次${META[id]?.days ? `・${p.days.length}/${target} 日` : ''}`;
+  };
+  const currentYear = () => new Date().getFullYear();
+  const yearMemories = () => state.festivalMemories.filter((m) => m.y === currentYear());
+  const replayLine = (f, p, memories) => {
+    if (!p.plays) return '第一次參拜：來留下今年的第一枚足跡';
+    if (f.id === 'tiangong') {
+      const branches = new Set(memories.map((m) => m.tag).filter((tag) => tag?.includes('子時敬天') || tag?.includes('甘蔗園避難')));
+      if (branches.size >= 2) return '天公生雙支線已收齊：兩段參拜足跡都在香客簿';
+      if (branches.size === 1) return `天公生支線 1/2：再訪完成另一條${branches.has('天公生・子時敬天') ? '甘蔗園避難' : '子時敬天'}`;
+    }
+    if (f.id === 'qingming') {
+      const family = new Set(memories.flatMap((m) => m.badges || []).filter((b) => b.startsWith('清明・家人・')));
+      if (family.size >= 5) return `全家五種口味都收齊，口味簿最佳 ${state.qmBest || family.size} 捲`;
+      return `家人口味簿 ${family.size}/5：再來服務${['阿公', '阿嬤', '小朋友', '爸爸', '媽媽'].filter((_, i) => !family.has(`清明・家人・${['agong', 'ama', 'kid', 'dad', 'mom'][i]}`)).slice(0, 2).join('、') || '其他家人'}`;
+    }
+    if (f.id === 'yuanxiao') {
+      const badges = new Set(memories.flatMap((m) => m.badges || []));
+      if (badges.has('元宵・無提示完成') && badges.has('元宵・燈謎王')) return '元宵兩枚燈謎徽記都收齊：還能回來挑戰不同題庫';
+      if (badges.has('元宵・無提示完成')) return '無提示完成已收集：再挑戰一次成為燈謎王';
+      if (badges.has('元宵・燈謎王')) return '燈謎王足跡已留下：再挑戰一次無提示完成';
+    }
+    if (p.plays === 1) return '再來一次：看看能不能留下更漂亮的成果';
+    if (p.plays === 3) return '熟練已解鎖：可以挑戰自己的最佳紀錄';
+    if (f.id === 'tiangong' && p.plays < 3) return '天公生支線還可再走一次，留下另一段參拜回憶';
+    return '再訪廟裡，留下不同的一段節慶回憶';
   };
 
   const stamped = (id) => {
@@ -68,19 +100,22 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     const ts = todayList(), isToday = (id) => ts.some((x) => x.f.id === id), nearOf = (id) => ts.find((x) => x.f.id === id), nd = nextDates();
     const list = [...FESTIVALS].sort((a, b) => (nd[a.id]?.days ?? 999) - (nd[b.id]?.days ?? 999));
     const got = FESTIVALS.filter((f) => stamped(f.id)).length;
+    const year = currentYear(), memories = yearMemories();
     const body = openSheet('節慶印章冊', `
-      <p class="hint">每到一個節慶，<b>節日當天和前後 ${FEST_SPAN} 天</b>來廟裡玩那個節慶的小遊戲，就能蓋一枚章、拿福氣幣，一年集滿 ${FESTIVALS.length} 枚。今年已經蓋了 <b>${got}</b> 枚。</p>
+      <div class="fest-book-head"><div><b>今年香客簿</b><small>${got}/${FESTIVALS.length} 枚節慶印章・${memories.length} 段參拜足跡</small></div><strong>${Math.round(got / FESTIVALS.length * 100)}%</strong></div>
+      <p class="hint">每到一個節慶，<b>節日當天和前後 ${FEST_SPAN} 天</b>來廟裡玩那個節慶的小遊戲，就能蓋一枚章、拿福氣幣。印章記錄「來過」，香客簿則記錄你怎麼參拜、下次還能挑戰什麼。</p>
       ${ts.map((x) => `<button type="button" class="btn" data-go="${x.f.id}">${x.off === 0 ? '今天是' : `${when(x)}是`}${x.f.name}：${x.f.game}${stamped(x.f.id) && state.festStamps[x.f.id] === dayKey() ? '（已蓋章）' : ''}</button>`).join('')}
       <div class="stamp-grid">${list.map((f) => {
         const n = nd[f.id], s = stamped(f.id);
-        const p = progress(f.id);
+        const p = progress(f.id), fm = memories.filter((m) => m.id === f.id), latest = fm.at(-1);
         return `<div class="stamp${s ? ' got' : ''}${isToday(f.id) ? ' now' : ''}">
           <div class="stamp-seal" aria-hidden="true">${s ? f.name : ''}</div>
-          <div class="stamp-info"><b>${f.name}</b><span>${f.game}</span><small>${f.date}${n ? `・${n.days === 0 ? '今天' : `${md(n.date)}，還有 ${n.days} 天`}` : ''}</small><small class="muted">熟練 ${progressLabel(f.id)}${p.plays >= 3 ? '・已解鎖回饋' : `・再 ${3 - p.plays} 次解鎖回饋`}</small></div>
+          <div class="stamp-info"><b>${f.name}</b><span>${f.game}</span><small>${f.date}${n ? `・${n.days === 0 ? '今天' : `${md(n.date)}，還有 ${n.days} 天`}` : ''}</small><small class="muted">熟練 ${progressLabel(f.id)}${p.plays >= 3 ? '・已解鎖回饋' : `・再 ${3 - p.plays} 次解鎖回饋`}</small>${latest ? `<small class="fest-latest">最近：${latest.tag}</small><small class="fest-next">${replayLine(f, p, fm)}</small>` : `<small class="fest-next">${replayLine(f, p, fm)}</small>`}</div>
           ${playable(f.id) ? `<button type="button" class="chip" data-try="${f.id}">${isToday(f.id) ? '開始' : '試玩'}</button>${!s && !isToday(f.id) && !ts.some((x) => x.f.id === f.id) && n && n.days > 180 ? `<button type="button" class="chip" data-makeup="${f.id}">補玩 ${MAKEUP_FU} 福</button>` : ''}` : '<span class="chip soon">籌備中</span>'}
         </div>`;
       }).join('')}</div>
       ${got ? '<button type="button" class="btn ghost" id="bookShare">把印章冊做成分享圖</button>' : ''}
+      ${memories.length ? `<div class="fest-memory"><b>${year} 年最近參拜足跡</b>${memories.slice(-5).reverse().map((m) => `<p><b>${m.title}</b>・${m.tag}<br><span>${memoryText(m.text)}</span></p>`).join('')}</div>` : ''}
       <p class="muted small">已經過了的節慶（還沒蓋章）可以花 ${MAKEUP_FU} 福氣幣補玩一次、補蓋章。試玩不會蓋章；節日當天和前後 ${FEST_SPAN} 天玩才會蓋。</p>`);
     body.addEventListener('click', async (e) => {
       if (e.target.closest('#bookShare')) { shareBook?.(await renderBook()); return; }
@@ -145,7 +180,7 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
       real, reward: canStamp(id, real), day: day || dayOf(id, L), // reward：這次玩完會蓋章、能拿獎勵（遊戲自己發福氣幣時看這個）
       chars, me: chars.me(), esc, state, save,
       goHall: (h) => { stop(true); if (h) goHall(h); },
-      done: (text) => finish(f, real, text),
+      done: (text, memory) => finish(f, real, text, memory),
     });
   }
   // 跳過：同一張結果卡，說清楚沒蓋章、沒獎勵，並給下一步
@@ -155,12 +190,13 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     st.result({ status: 'skip', title: `先不玩「${f.game}」`, say: '沒關係，節日前後三天都還能再來玩。', got: [], next: opt.real ? '這次沒有蓋章、也沒有獎勵。' : '試玩本來就不蓋章。',
       buttons: [{ label: '再玩一次', primary: true, on: () => start(id, opt) }, { label: '回正殿', on: () => stop() }, { label: '看節慶冊', on: () => { stop(true); openAlbum(); } }] });
   }
-  function finish(f, real, text) {
+  function finish(f, real, text, memory) {
     const got = []; let note = '';
     // 好幾天的節慶（春節、中元）在正日每天都能蓋；其他節慶前後三天裡蓋一次就好
     const can = canStamp(f.id, real);
     let mastery = '';
     if (real) {
+      remember(f, text, memory);
       const p = progress(f.id);
       p.plays++;
       if (META[f.id]?.days) {

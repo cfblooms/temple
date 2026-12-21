@@ -287,6 +287,9 @@ export function initXiaoren(api) {
       const g = GUIREN.find((x) => x[0] === b.dataset.g);
       const first = daily(xr, dayKey(), yesterdayKey());
       xr.kinds[draft.kind] = (xr.kinds[draft.kind] || 0) + 1; save();
+      xr.guiren = xr.guiren || {};
+      xr.guiren[g[0]] = (xr.guiren[g[0]] || 0) + 1;
+      save();
       if (first) addFish(1);
       closeSheet(); phase = 'done';
       sfx.chime(); burst('spark', 180, 300, reduce ? 6 : 26);
@@ -310,9 +313,13 @@ export function initXiaoren(api) {
 
   function openLog() {
     const rows = KINDS.filter(([id]) => xr.kinds[id]).map(([id, n]) => `<li><b>${n}</b>打走 ${xr.kinds[id]} 次</li>`).join('');
+    const guirenRows = GUIREN.filter(([id]) => xr.guiren?.[id]).map(([id, n]) => `<li><b>${n}</b>請到${xr.guiren[id]} 次</li>`).join('');
     openSheet('出氣紀錄', `
       <p>一共打走 <b>${xr.total || 0}</b> 次小人${xr.streak > 1 ? `，連續 ${xr.streak} 天` : ''}。</p>
       ${rows ? `<ul class="ts-list">${rows}</ul>` : '<p class="hint">還沒打過。按「開打」寫一張小人紙吧。</p>'}
+      <p><b>貴人簿</b></p>
+      ${guirenRows ? `<ul class="ts-list">${guirenRows}</ul>` : '<p class="hint">完成一次化解後，選一位貴人留下祝願。</p>'}
+      <p class="hint">小人類型 ${Object.keys(xr.kinds || {}).length}/${KINDS.length}・貴人類型 ${Object.keys(xr.guiren || {}).length}/${GUIREN.length}</p>
       <p class="hint">心裡的委屈如果一直放不下，找信任的人聊聊，或打 1925 安心專線（24 小時免付費）。</p>`);
   }
 
