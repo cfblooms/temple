@@ -151,7 +151,7 @@ const dongzhi = {
     // 手指示範：一根半透明的手指沿著圈圈繞，玩家一開始畫圈就收掉（有 ui-finger 圖用圖，沒有就用光點）
     function demoFinger() {
       st.$('#demoF')?.remove();
-      const d = st.add(`<g id="demoF" pointer-events="none" opacity="0">${art('ui-finger', 56, 56, '<circle r="17" fill="#FFFFFF" opacity=".85" stroke="#7A3A1A" stroke-width="3"/><circle r="6" fill="#E0443E"/>')}</g>`);
+      const d = st.add(`<g id="demoF" pointer-events="none" opacity="0">${hasArt('ui-finger') ? `<g transform="translate(15.2 23.9)">${art('ui-finger', 42, 48, '')}</g>` : '<circle r="17" fill="#FFFFFF" opacity=".85" stroke="#7A3A1A" stroke-width="3"/><circle r="6" fill="#E0443E"/>'}</g>`);
       const R = 44, once = () => {
         if (!st.alive || phase !== 'rub' || acc > .8) { d.remove(); return; }
         st.tween(1700, (k) => { const a = -Math.PI / 2 + k * Math.PI * 2; place(d, PAD[0] + Math.cos(a) * R, PAD[1] + Math.sin(a) * R); d.setAttribute('opacity', (Math.min(1, k * 6, (1 - k) * 6) * .95).toFixed(2)); }, () => st.later(500, once));
