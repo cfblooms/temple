@@ -116,7 +116,7 @@ const tiangong = {
         const rain = (n) => { if (n <= 0) return; st.emit('star', rand(40, 320), 40, { vy: rand(50, 110), vx: rand(-10, 10), life: 2.6, color: '#FFE9A0' }); st.later(60, () => rain(n - 1)); };
         rain(40);
         st.later(1600, () => {
-          o.done(`頂桌擺好了，天公收到你的心意。${extraTxt}傳統是初九凌晨子時拜，拜完三跪九叩，祈求整年平安。要不要去凌霄寶殿敬天、寫疏文給天公？`);
+          o.done(`頂桌擺好了，天公收到你的心意。${extraTxt}傳統是初九凌晨子時拜，拜完三跪九叩，祈求整年平安。要不要去凌霄寶殿敬天、寫疏文給天公？`, { tag: '天公生・頂桌供品完成', text: `今年替天公擺好頂桌，並完成${extraTxt.replace(/。/g, '')}。` });
           st.later(50, () => st.buttons([{ label: '去凌霄寶殿', primary: true, on: () => o.goHall('tg') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
         });
       }));
@@ -386,8 +386,11 @@ const runbing = {
     function finish() {
       st.buttons([]); st.$('#order').innerHTML = '';
       const all = score === fam.length;
+      const best = o.state ? (o.state.qmBest ||= 0) : 0;
+      const record = score > best;
+      if (o.state) { o.state.qmBest = Math.max(best, score); o.save?.(); }
       st.burst('star', 180, 200, 24);
-      st.later(600, () => o.done(`${pre}回到家，${all ? (fam.length > 1 ? '三捲都包得剛剛好，全家吃得好開心！' : '包得剛剛好，全家吃得好開心！') : `包了 ${fam.length} 捲，${score} 捲剛好合家人的口味。`}清明慎終追遠，吃潤餅的時候，可以跟家人聊聊阿公阿嬤以前的故事。`, { tag: all ? '潤餅大師・全家合口味' : `潤餅記憶・${score}/${fam.length} 捲合口味`, text: `今年和家人一起包了 ${fam.length} 捲潤餅，${score} 捲符合家人口味。` }));
+      st.later(600, () => o.done(`${pre}回到家，${all ? (fam.length > 1 ? '三捲都包得剛剛好，全家吃得好開心！' : '包得剛剛好，全家吃得好開心！') : `包了 ${fam.length} 捲，${score} 捲剛好合家人的口味。`}${record ? '口味簿寫下新紀錄！' : o.state?.qmBest ? `目前口味簿最佳是 ${o.state.qmBest} 捲。` : ''}清明慎終追遠，吃潤餅的時候，可以跟家人聊聊阿公阿嬤以前的故事。`, { tag: all ? `潤餅大師・全家合口味${record ? '・口味簿新紀錄' : ''}` : `潤餅記憶・${score}/${fam.length} 捲合口味`, text: `今年和家人一起包了 ${fam.length} 捲潤餅，${score} 捲符合家人口味${record ? '，寫下口味簿新紀錄' : ''}。` }));
     }
     showOrder();
   },
