@@ -82,6 +82,7 @@ export function initShop(ctx) {
   const { openSheet, say, sfx } = ctx;
 
   function openShop(opts = {}) {
+    dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'shop_open' } }));
     sfx.knock();
     const here = ctx.hall();
     let showAll = false;
@@ -124,6 +125,7 @@ export function initShop(ctx) {
       const b = e.target.closest('[data-buy]'); if (!b) return;
       const it = itemById(b.dataset.buy);
       if (!wallet.spend(it.price, `買${it.name}`)) return;
+      dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'shop_buy', data: { id: it.id } } }));
       pantry.add(it.id); sfx.pop(); sfx.buzz(10);
       const top = body.scrollTop; root.innerHTML = draw(); body.scrollTop = top;
       say(`買了一份${it.name}（${it.mean}），放進供品籃了。${it.fav.length ? `${it.fav.map((h) => ctx.godName(h)).join('、')}最愛這個。` : ''}`, 'temple');

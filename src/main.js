@@ -62,7 +62,8 @@ import { initAmulet, AMULETS } from './amulet.js';
 import { initFest } from './fest/index.js';
 import { lunarFix, lunarOf, FESTIVALS } from './fest/core.js';
 import { wallet, EARN } from './wallet.js';
-import { initShop, RESP, pantry, itemById, favOf, VEG_HALLS, notForHall } from './shop.js';
+import { initShop, RESP, pantry, itemById, favOf, VEG_HALLS, notForHall, ITEMS as SHOP_ITEMS } from './shop.js';
+import { initComeback, BX_PRICE } from './comeback.js'; // 補香券、虎爺離線禮物
 import { lazyHosts } from './lazyhost.js'; // 還沒打開的殿／攤位先不下載圖
 import { openDonate, donateOn } from './donate.js'; // 香油錢箱（真的錢，自願贊助作者）
 import mapUrl from './assets/temple-map.webp';
@@ -1324,6 +1325,7 @@ function checkin() {
   ret.milestone(state.streak);
   checkin.fu = EARN.checkin + (state.streak % 7 === 0 ? EARN.week : 0);
   wallet.earn(checkin.fu, '每日上香');
+  stats.track('checkin', { streak: state.streak, guarded: checkin.guarded ? 1 : 0 });
   if (checkin.guarded) setTimeout(() => daily?.showToast?.('<b>虎爺守護了你的連續天數</b><br>昨天沒來，虎爺幫你顧了一天。每週只有一次喔。'), 2500);
   return gain;
 }
@@ -1364,6 +1366,7 @@ function openTiger() {
         <div class="stat"><small>心情 Lv.${lv}${TIGER_GIFTS.find(([l]) => l > lv) ? `・Lv.${TIGER_GIFTS.find(([l]) => l > lv)[0]} 送虎爺${TIGER_GIFTS.find(([l]) => l > lv)[2]}` : ''}</small><b>${state.affection}</b><div class="meter"><i style="width:${pct}%"></i></div></div>
       </div>
       <div class="field"><span>這週簽到（第 7 天送 5 條${isYa ? '，今天做牙雙倍' : ''}）</span><div class="week">${Array.from({ length: 7 }, (_, i) => `<i class="${i < days ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="field"><span>補香券（漏一天也能接上連續參拜；每月送 1 張，最多 ${comeback.max} 張）</span><div class="row"><b>${comeback.tickets()} 張</b><button class="btn" id="tBx" ${comeback.tickets() >= comeback.max ? 'disabled' : ''}>用福氣幣 ${BX_PRICE} 買一張</button></div></div>
       <div class="row">
         <button class="btn gold" id="tCheck" ${done ? 'disabled' : ''}>${done ? '今天領過了' : '摸摸虎爺領小魚乾'}</button>
         <button class="btn" id="tFeed" ${state.fish ? '' : 'disabled'}>餵一條小魚乾</button>
@@ -1372,6 +1375,7 @@ function openTiger() {
   const body = openSheet('照顧虎爺', draw());
   const rebind = () => {
     $('#tCheck', body).addEventListener('click', () => { petTiger(); body.innerHTML = draw(); rebind(); });
+    $('#tBx', body).addEventListener('click', () => { if (comeback.buy()) { sfx.pop(); body.innerHTML = draw(); rebind(); } });
     $('#tFeed', body).addEventListener('click', () => {
       if (!state.fish) return;
       const before = level();
@@ -2323,6 +2327,8 @@ daily.chip.addEventListener('click', () => {
   }
 });
 ret.visit(); ret.festHeadsUp();
+const comeback = initComeback({ state, save, dayKey, openSheet, closeSheet, sheetOpen: () => !$('#sheet').hidden, toast: (h) => daily.showToast(h), burst, sfx, esc, pantry, items: () => SHOP_ITEMS, track: (n, d) => stats.track(n, d) });
+if (!TEST) comeback.boot();
 initToday({ $, unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
   extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼` }; },
   report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });

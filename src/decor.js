@@ -55,6 +55,7 @@ export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBas
     else { o.style.display = 'none'; eyes.forEach((e) => (e.style.visibility = '')); }
   }
   function open() {
+    dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'decor_open' } }));
     const body = openSheet('廟宇擺飾', '');
     const draw = () => {
       body.innerHTML = `<p class="hint">買了的擺飾會永遠擺在每一座殿裡。香火升級、集滿籤詩冊也會送擺飾。每一種位置同時擺一件。</p>
@@ -69,7 +70,7 @@ export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBas
     body.addEventListener('click', (e) => {
       const buy = e.target.closest('[data-buy]'), put = e.target.closest('[data-put]');
       const top = body.scrollTop;
-      if (buy) { const x = byId(buy.dataset.buy); if (!wallet.spend(x.price, `買${x.name}`)) return; grant(x.id); d().on[x.slot] = x.id; save(); sfx.chime(); say(`${x.name}擺好了，每一座殿都看得到。`, 'temple'); }
+      if (buy) { const x = byId(buy.dataset.buy); if (!wallet.spend(x.price, `買${x.name}`)) return; dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'decor_buy', data: { id: x.id } } })); grant(x.id); d().on[x.slot] = x.id; save(); sfx.chime(); say(`${x.name}擺好了，每一座殿都看得到。`, 'temple'); }
       else if (put) { const x = byId(put.dataset.put); d().on[x.slot] = d().on[x.slot] === x.id ? '' : x.id; save(); sfx.pop(); }
       else return;
       paint(); draw(); body.scrollTop = top;
