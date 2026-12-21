@@ -76,3 +76,21 @@
 .season-how { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .season-how li { display: flex; justify-content: space-between; padding: 4px 2px; border-bottom: 1px dashed rgb(138 90 50 / .25); }
 .season-how b { color: var(--red); }
+
+/* 支持者款（decor.js support） */
+.dc-sup { display: block; font-size: 11px; color: var(--muted); margin: -2px 0 2px; }
+/* 籤詩卡邊框：擺上之後所有籤詩卡換框 */
+body.slip-framed .slip { border: 0; padding: 20% 14% 16%; background: var(--slip-frame) center / 100% 100% no-repeat, var(--bg); border-radius: 4px; }
+
+/* 節慶限定小物（keep.js） */
+.keep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; margin: 6px 0 4px; }
+.keep-grid figure { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+.keep-grid img { width: 56px; height: 56px; object-fit: contain; display: block; margin: 0 auto 2px; }
+.keep-grid .no img { filter: grayscale(1) brightness(.2); opacity: .35; }
+.keep-grid .on figcaption { color: inherit; font-weight: 700; }
+.season-tiers li img { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-left: 4px; }
+/* 虎爺成長 */
+.t-grow { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.t-grow b { padding: 3px 10px; border-radius: 99px; background: var(--chip, #F4E2B8); color: var(--muted); font-weight: 700; }
+.t-grow b.on { background: linear-gradient(90deg, #FFD27A, #FFB43A); color: #4A2A10; }
+.t-grow i { font-style: normal; color: var(--muted); }

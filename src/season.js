@@ -20,7 +20,7 @@ export const POINTS = {
 };
 const SEASON_NAME = ['', '新春', '春燈', '春分', '清明', '浴佛', '端午', '盛夏', '中元', '秋祭', '重陽', '秋收', '歲末'];
 
-export function createSeason({ state, save, dayKey, toast, esc, openSheet, decor, shard }) {
+export function createSeason({ state, save, dayKey, toast, esc, openSheet, decor, shard, keep, badge }) {
   const monthKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}`; };
   const mon = () => new Date().getMonth() + 1;
   const title = () => `${mon()}月・${SEASON_NAME[mon()]}香火守護`;
@@ -62,7 +62,7 @@ export function createSeason({ state, save, dayKey, toast, esc, openSheet, decor
 
   function open() {
     const x = s(), max = TIERS[TIERS.length - 1].at, pct = Math.min(100, Math.round(x.pt / max * 100));
-    const rows = TIERS.map((t, i) => `<li class="${x.got.includes(t.at) ? 'on' : ''}"><b>${'①②③④'[i]}</b><span>${t.at} 點</span><em>${t.give === 'title' ? `稱號「${esc(title())}」＋擺飾碎片 ×5` : t.name}</em>${x.got.includes(t.at) ? '<i>已領</i>' : ''}</li>`).join('');
+    const rows = TIERS.map((t, i) => `<li class="${x.got.includes(t.at) ? 'on' : ''}"><b>${'①②③④'[i]}</b><span>${t.at} 點</span><em>${t.give === 'title' ? `稱號「${esc(title())}」＋擺飾碎片 ×5${badge ? `<img src="${badge}" alt="香火季徽章">` : ''}` : t.name}</em>${x.got.includes(t.at) ? '<i>已領</i>' : ''}</li>`).join('');
     const how = [['每天第一次上香', 10], ['每日小任務每一項', 3], ['小玩法拿到 2 星以上', 2], ['回答心願簿（還願）', 10], ['一起拜：祈福牆、幫朋友點燈', 3], ['玩完節慶', 10], ['分享籤詩、平安符', 3]];
     openSheet(`${mon()}月香火季`, `
       <div class="season-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${x.pt}"><i style="width:${pct}%"></i>${TIERS.map((t) => `<s style="left:${t.at / max * 100}%"></s>`).join('')}</div>
@@ -70,7 +70,8 @@ export function createSeason({ state, save, dayKey, toast, esc, openSheet, decor
       <ol class="season-tiers">${rows}</ol>
       <h3 class="quest-h">怎麼累積香火點</h3>
       <ul class="season-how">${how.map(([a, b]) => `<li><span>${a}</span><b>+${b}</b></li>`).join('')}</ul>
-      <p class="hint">一天最多 ${DAY_CAP} 點，常來的話兩三週就能領完。每個月 1 號開新的一季，稱號會留著。</p>`);
+      <p class="hint">一天最多 ${DAY_CAP} 點，常來的話兩三週就能領完。每個月 1 號開新的一季，稱號會留著。</p>
+      ${keep ? `<h3 class="quest-h">節慶限定小物 ${keep.count()}／${keep.total}</h3><p class="hint">每個節慶玩完會掉一件，只有那個節慶拿得到。</p>${keep.html()}` : ''}`);
   }
   const line = () => { const x = s(), nx = TIERS.find((t) => x.pt < t.at); return nx ? `${x.pt} 點・再 ${nx.at - x.pt} 點領「${nx.give === 'title' ? '本季稱號' : nx.name}」` : `${x.pt} 點・本季獎勵全部領完`; };
   return { add, open, line, state: s, title };

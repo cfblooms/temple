@@ -1,8 +1,9 @@
 // 廟宇擺飾：桌巾（地毯）、燈籠、盆栽、虎爺服裝。買了或升級拿到之後永久擺在殿裡。
-// 存檔：state.decor = { own: [id...], on: { rug, lantern, plant, tiger } }
+// 存檔：state.decor = { own: [id...], on: { rug, lantern, plant, tiger, fg, frame } }
+// support: true＝支持者款（月禮包、季節前景、籤詩卡邊框），只能用真錢買；綠界還沒接好前顯示「即將推出」，福氣幣買不到。
 import { wallet } from './wallet.js';
 
-const A = import.meta.glob('./assets/{decor,tiger}/*.webp', { eager: true, import: 'default' });
+const A = import.meta.glob('./assets/{decor,tiger,skin}/*.webp', { eager: true, import: 'default' });
 const img = (dir, n) => A[`./assets/${dir}/${n}.webp`];
 
 export const DECOR = [
@@ -22,13 +23,26 @@ export const DECOR = [
   { id: 'tiger-flower', slot: 'tiger', name: '虎爺花環', price: 1000, img: img('tiger', 'flower') },
   { id: 'tiger-cape', slot: 'tiger', name: '虎爺披風', price: 1200, img: img('tiger', 'cape') },
   { id: 'tiger-robe', slot: 'tiger', name: '虎爺長袍', price: 1500, img: img('tiger', 'robe') },
+  // 支持者款（12-21 doc 77：1 月臘梅、3 月櫻花禮包；2 月新春的燈籠、桌巾還沒生）
+  { id: 'lantern-plum', slot: 'lantern', name: '臘梅燈籠', support: '1 月禮包', img: img('decor', 'lantern-plum') },
+  { id: 'rug-plum', slot: 'rug', name: '臘梅桌巾', support: '1 月禮包', img: img('decor', 'rug-plum') },
+  { id: 'tiger-lion', slot: 'tiger', name: '虎爺舞獅頭', support: '2 月禮包', img: img('tiger', 'lion') },
+  { id: 'lantern-sakura', slot: 'lantern', name: '櫻花燈籠', support: '3 月禮包', img: img('decor', 'lantern-sakura') },
+  { id: 'rug-sakura', slot: 'rug', name: '櫻花桌巾', support: '3 月禮包', img: img('decor', 'rug-sakura') },
+  { id: 'tiger-sakura', slot: 'tiger', name: '虎爺櫻花冠', support: '3 月禮包', img: img('tiger', 'sakura') },
+  { id: 'fg-sakura', slot: 'fg', name: '櫻花廟', support: '季節前景', img: img('skin', 'fg-sakura') },
+  { id: 'fg-snow', slot: 'fg', name: '雪夜廟', support: '季節前景', img: img('skin', 'fg-snow') },
+  { id: 'fg-qixi', slot: 'fg', name: '七夕銀河', support: '季節前景', img: img('skin', 'fg-qixi') },
+  { id: 'frame-dragon', slot: 'frame', name: '金龍框', support: '籤詩卡邊框', img: img('skin', 'frame-dragon') },
+  { id: 'frame-cloud', slot: 'frame', name: '祥雲框', support: '籤詩卡邊框', img: img('skin', 'frame-cloud') },
+  { id: 'frame-sakura', slot: 'frame', name: '櫻花框', support: '籤詩卡邊框', img: img('skin', 'frame-sakura') },
 ];
-export const SLOT_NAME = { rug: '桌巾', lantern: '燈籠', plant: '盆栽', tiger: '虎爺服裝' };
+export const SLOT_NAME = { rug: '桌巾', lantern: '燈籠', plant: '盆栽', tiger: '虎爺服裝', fg: '季節前景（支持者款）', frame: '籤詩卡邊框（支持者款）' };
 const byId = (id) => DECOR.find((d) => d.id === id);
 // 升級、集滿籤冊送的擺飾，照這個順序發（先便宜的）
 const GIFT_ORDER = ['plant-money', 'lantern-red', 'rug-peony', 'plant-kumquat', 'lantern-string', 'rug-cloud', 'plant-orchid', 'lantern-lotus', 'rug-lotus', 'plant-pine', 'lantern-gold', 'rug-dragon'];
 
-export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBase }) {
+export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBase, hideOutfit }) {
   const d = () => (state.decor ||= { own: [], on: {} });
   const owns = (id) => d().own.includes(id);
   const grant = (id) => { if (!owns(id)) { d().own.push(id); if (!d().on[byId(id).slot]) d().on[byId(id).slot] = id; save(); } };
@@ -46,11 +60,16 @@ export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBas
     if (on.rug && owns(on.rug)) h += `<image href="${byId(on.rug).img}" x="72" y="${512 + dy}" width="220" height="70" preserveAspectRatio="none" opacity=".96"/>`;
     if (on.plant && owns(on.plant)) h += R(on.plant, 4, 438 + dy, 66, 80) + `<g transform="translate(360 0) scale(-1 1)">${R(on.plant, 4, 436 + dy, 66, 80)}</g>`;
     if (on.lantern && owns(on.lantern)) h += R(on.lantern, 10, 96, 44, 62) + `<g transform="translate(360 0) scale(-1 1)">${R(on.lantern, 10, 96, 44, 62)}</g>`;
+    if (on.fg && owns(on.fg)) h += `<image href="${byId(on.fg).img}" x="0" y="0" width="360" height="640" preserveAspectRatio="xMidYMid slice" opacity=".95"/>`; // 季節前景：中間是空的，只框四周
     g.innerHTML = h;
+    // 籤詩卡邊框：所有 .slip 換成這個框（CSS body.slip-framed）
+    const fr = on.frame && owns(on.frame) ? byId(on.frame) : null;
+    document.body.classList.toggle('slip-framed', !!fr);
+    if (fr) document.body.style.setProperty('--slip-frame', `url("${fr.img}")`); else document.body.style.removeProperty('--slip-frame');
     // 虎爺服裝：換成穿衣服的整隻虎爺
     const o = svg().querySelector('#catOutfit'), eyes = ['#catEyesOpen', '#catEyesClosed'].map((s) => svg().querySelector(s));
     if (!o) return;
-    const t = on.tiger && owns(on.tiger) ? byId(on.tiger) : null;
+    const t = on.tiger && owns(on.tiger) && !hideOutfit?.() ? byId(on.tiger) : null; // 大虎爺預設不穿服裝（照顧虎爺面板可以切換）
     if (t) { o.setAttribute('href', t.img); o.style.display = ''; eyes.forEach((e) => (e.style.visibility = 'hidden')); }
     else { o.style.display = 'none'; eyes.forEach((e) => (e.style.visibility = '')); }
   }
@@ -58,19 +77,20 @@ export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBas
     dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'decor_open' } }));
     const body = openSheet('廟宇擺飾', '');
     const draw = () => {
-      body.innerHTML = `<p class="hint">買了的擺飾會永遠擺在每一座殿裡。香火升級、集滿籤詩冊也會送擺飾。每一種位置同時擺一件。</p>
+      body.innerHTML = `<p class="hint">買了的擺飾會永遠擺在每一座殿裡。香火升級、集滿籤詩冊也會送擺飾。每一種位置同時擺一件。標「支持者款」的是添香油支持廟方的人專屬，福氣幣買不到，即將推出。</p>
         <div class="shop-head"><span class="shop-bal"><i class="fu-coin" aria-hidden="true">福</i><b>${wallet.balance()}</b> 福氣幣</span></div>
         ${Object.entries(SLOT_NAME).map(([slot, nm]) => `<h3 class="quest-h">${nm}</h3><div class="shop-grid dc-grid">${DECOR.filter((x) => x.slot === slot).map((x) => {
           const own = owns(x.id), on = d().on[slot] === x.id;
           return `<div class="shop-item${on ? ' here' : ''}"><img src="${x.img}" alt="" loading="lazy"><b>${esc(x.name)}</b>
-            ${own ? `<button type="button" class="shop-buy dc-btn" data-put="${x.id}">${on ? '收起' : '擺上'}</button>` : `<button type="button" class="shop-buy" data-buy="${x.id}" ${wallet.balance() < x.price ? 'disabled' : ''}><i class="fu-coin" aria-hidden="true">福</i>${x.price}</button>`}</div>`;
+            ${x.support ? `<small class="dc-sup">${esc(x.support)}</small>` : ''}
+            ${own ? `<button type="button" class="shop-buy dc-btn" data-put="${x.id}">${on ? '收起' : '擺上'}</button>` : x.support ? '<button type="button" class="shop-buy" disabled>即將推出</button>' : `<button type="button" class="shop-buy" data-buy="${x.id}" ${wallet.balance() < x.price ? 'disabled' : ''}><i class="fu-coin" aria-hidden="true">福</i>${x.price}</button>`}</div>`;
         }).join('')}</div>`).join('')}`;
     };
     draw();
     body.addEventListener('click', (e) => {
       const buy = e.target.closest('[data-buy]'), put = e.target.closest('[data-put]');
       const top = body.scrollTop;
-      if (buy) { const x = byId(buy.dataset.buy); if (!wallet.spend(x.price, `買${x.name}`)) return; dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'decor_buy', data: { id: x.id } } })); grant(x.id); d().on[x.slot] = x.id; save(); sfx.chime(); say(`${x.name}擺好了，每一座殿都看得到。`, 'temple'); }
+      if (buy) { const x = byId(buy.dataset.buy); if (x.support) return; if (!wallet.spend(x.price, `買${x.name}`)) return; dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'decor_buy', data: { id: x.id } } })); grant(x.id); d().on[x.slot] = x.id; save(); sfx.chime(); say(`${x.name}擺好了，每一座殿都看得到。`, 'temple'); }
       else if (put) { const x = byId(put.dataset.put); d().on[x.slot] = d().on[x.slot] === x.id ? '' : x.id; save(); sfx.pop(); }
       else return;
       paint(); draw(); body.scrollTop = top;
