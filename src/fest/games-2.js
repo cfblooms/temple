@@ -110,13 +110,13 @@ const tiangong = {
     let fin = false;
     function finish() {
       if (fin) return; fin = true; st.buttons([]); st.reset(0);
-      playItem('dingzhuo', st, o, (t0) => tgExtra(st, o, (extraTxt0) => {
+      playItem('dingzhuo', st, o, (t0) => tgExtra(st, o, (extraTxt0, extraMemory) => {
         const extraTxt = `${t0}${extraTxt0}`;
         st.sfx.bowl();
         const rain = (n) => { if (n <= 0) return; st.emit('star', rand(40, 320), 40, { vy: rand(50, 110), vx: rand(-10, 10), life: 2.6, color: '#FFE9A0' }); st.later(60, () => rain(n - 1)); };
         rain(40);
         st.later(1600, () => {
-          o.done(`頂桌擺好了，天公收到你的心意。${extraTxt}傳統是初九凌晨子時拜，拜完三跪九叩，祈求整年平安。要不要去凌霄寶殿敬天、寫疏文給天公？`, { tag: '天公生・頂桌供品完成', text: `今年替天公擺好頂桌，並完成${extraTxt.replace(/。/g, '')}。` });
+          o.done(`頂桌擺好了，天公收到你的心意。${extraTxt}傳統是初九凌晨子時拜，拜完三跪九叩，祈求整年平安。要不要去凌霄寶殿敬天、寫疏文給天公？`, { tag: extraMemory?.tag || '天公生・頂桌供品完成', text: `今年替天公擺好頂桌，並完成${extraTxt.replace(/。/g, '')}。` });
           st.later(50, () => st.buttons([{ label: '去凌霄寶殿', primary: true, on: () => o.goHall('tg') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
         });
       }));

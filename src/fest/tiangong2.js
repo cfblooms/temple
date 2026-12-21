@@ -152,5 +152,9 @@ export function tgHide(st, o, next) {
 
 // 擺完供品之後：B 或 C 隨機抽一個
 export function tgExtra(st, o, next) {
-  (nextPick('fest-tg-extra', ['kowtow', 'hide']) === 'kowtow' ? tgKowtow : tgHide)(st, o, (t) => { st.progress(7, 7); next(t); });
+  const which = nextPick('fest-tg-extra', ['kowtow', 'hide']);
+  (which === 'kowtow' ? tgKowtow : tgHide)(st, o, (t) => {
+    st.progress(7, 7);
+    next(t, { tag: which === 'kowtow' ? '天公生・子時敬天' : '天公生・甘蔗園避難', text: t });
+  });
 }

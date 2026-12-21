@@ -47,6 +47,11 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
   const yearMemories = () => state.festivalMemories.filter((m) => m.y === currentYear());
   const replayLine = (f, p, memories) => {
     if (!p.plays) return '第一次參拜：來留下今年的第一枚足跡';
+    if (f.id === 'tiangong') {
+      const branches = new Set(memories.map((m) => m.tag).filter((tag) => tag?.includes('子時敬天') || tag?.includes('甘蔗園避難')));
+      if (branches.size >= 2) return '天公生雙支線已收齊：兩段參拜足跡都在香客簿';
+      if (branches.size === 1) return `天公生支線 1/2：再訪完成另一條${branches.has('天公生・子時敬天') ? '甘蔗園避難' : '子時敬天'}`;
+    }
     if (p.plays === 1) return '再來一次：看看能不能留下更漂亮的成果';
     if (p.plays === 3) return '熟練已解鎖：可以挑戰自己的最佳紀錄';
     if (f.id === 'qingming' && state.qmBest) return `口味簿最佳 ${state.qmBest} 捲：換一批家人再試試`;
