@@ -1,0 +1,22 @@
+/* 心願簿＋還願（src/vow.js） */
+.vow-ask { text-align: center; padding: 6px 4px 2px; }
+.vow-god { font-family: "Noto Serif TC", serif; font-size: 17px; color: #5A2A14; margin: 4px 0; }
+.vow-wish { display: inline-block; margin: 6px auto; padding: 10px 16px; border-radius: var(--r-sm, 12px); background: #FFF1D2; border: 1.5px solid var(--gold-line, #E6C68C); font-weight: 700; font-size: 18px; color: #8E2A1E; }
+.vow-btns { display: grid; gap: 8px; margin-top: 12px; }
+.vow-plaque { width: 180px; margin: 8px auto 10px; padding: 16px 12px 14px; border-radius: 10px 10px 14px 14px; background: linear-gradient(180deg, #E9B964, #C98A2E); border: 3px solid #7A4A14; box-shadow: var(--sh-float); text-align: center; color: #4A1C0A; position: relative; animation: vowHang .7s var(--ease-out, ease-out); }
+.vow-plaque::before { content: ''; position: absolute; left: 50%; top: -22px; width: 2px; height: 22px; background: #C2372B; }
+.vow-plaque small { display: block; font-family: "Noto Serif TC", serif; font-weight: 900; font-size: 22px; color: #8E1E14; letter-spacing: .3em; }
+.vow-plaque b { display: block; margin: 8px 0; font-size: 16px; line-height: 1.4; word-break: break-all; }
+.vow-plaque span { font-size: 12px; opacity: .85; }
+@keyframes vowHang { 0% { transform: translateY(-30px) rotate(-6deg); opacity: 0; } 60% { transform: translateY(4px) rotate(3deg); opacity: 1; } 100% { transform: none; } }
+.vow-new { display: flex; gap: 8px; margin: 8px 0 12px; }
+.vow-new input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: var(--r-sm, 12px); border: 1.5px solid var(--gold-line, #E6C68C); font: inherit; background: #FFFCF5; color: #3B1F17; }
+.vow-new .btn { flex: none; width: auto; padding: 0 18px; }
+.vow-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+.vow-row { padding: 9px 12px; border-radius: var(--r-sm, 12px); background: #FFF6E2; border-left: 4px solid #D9A04A; }
+.vow-row b { display: block; color: #3B1F17; }
+.vow-row small { color: #8A5A32; }
+.vow-row.st-done { border-left-color: #C2372B; background: #FFEBD8; }
+.vow-row.st-let { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .vow-plaque { animation: none; } }
+@media (prefers-color-scheme: dark) { .vow-god { color: #F3DDB8; } }

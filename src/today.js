@@ -1,7 +1,7 @@
 // 「今日」：把原本兩顆浮在場景上的膠囊（節慶倒數、今日小任務）合成一顆。
 // 點開是一張小面板，再從面板進到原本的節慶印章冊、每日輕任務。
 // 原本的兩顆按鈕還留在畫面裡（CSS 藏起來），這裡只是讀它們的文字、幫忙點它們，所以兩邊的邏輯都不用改。
-export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianBook, decorShop, extras, report, regulars }) {
+export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianBook, decorShop, extras, report, regulars, vows, vowCount }) {
   const fest = $('#festBtn'), quest = $('#questBtn');
   const chip = document.createElement('button');
   chip.type = 'button'; chip.className = 'today-chip'; chip.id = 'todayBtn';
@@ -42,6 +42,10 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v3" stroke="#7A3A1A" stroke-width="1.6"/><ellipse cx="12" cy="13" rx="8" ry="8.5" fill="#E0443E"/><path d="M12 4.5c-3 2-3 15 0 17M12 4.5c3 2 3 15 0 17" stroke="#FFB43A" stroke-width="1.2" fill="none"/><rect x="8" y="3.5" width="8" height="2.4" rx="1" fill="#FFC94A"/><rect x="8" y="20" width="8" height="2.4" rx="1" fill="#FFC94A"/></svg>
           <span><b>節慶印章冊</b><small>${festToday() ? `今天：${festTxt()}` : `下一個：${festTxt()}`}</small></span><i aria-hidden="true">›</i>
         </button>
+        <button type="button" class="today-row" data-go="vows">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5" fill="#E8B86A" stroke="#7A4A14" stroke-width="1.3"/><path d="M12 1v3" stroke="#C2372B" stroke-width="1.6"/><path d="M9 9h6M9 13h6M9 17h3" stroke="#7A2A10" stroke-width="1.4"/></svg>
+          <span><b>心願簿</b><small>${vowCount?.() ? `${vowCount()} 個心願，神明會回頭問你` : '寫下心願，過幾天神明會問你後來怎麼了'}</small></span><i aria-hidden="true">›</i>
+        </button>
         ${(unlocked?.() ?? true) ? `<details class="today-more"><summary>我的收藏（籤詩冊、成績單、香客、擺飾）</summary>
         <button type="button" class="today-row" data-go="qbook">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M9 3v18" stroke="#C2372B" stroke-width="1.6"/><path d="M12 8h4M12 12h4" stroke="#8A5A32" stroke-width="1.4"/></svg>
@@ -62,6 +66,7 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
         </details>` : '<p class="hint">連續參拜 3 天，會解鎖籤詩冊、香客圖鑑、成績單和廟宇擺飾。</p>'}
       </div>`);
     body.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.go === 'vows') { closeSheet(); setTimeout(() => vows?.(), 60); return; }
       if (b.dataset.go === 'report') { closeSheet(); setTimeout(() => report?.(), 60); return; }
       if (b.dataset.go === 'regulars') { closeSheet(); setTimeout(() => regulars?.(), 60); return; }
       if (b.dataset.go === 'decor') { closeSheet(); setTimeout(() => decorShop?.(), 60); return; }
