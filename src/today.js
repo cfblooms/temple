@@ -33,7 +33,9 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
       <p class="today-lunar">${($('#lunar')?.innerHTML || '').replace(/<br>/g, '・').replace(/<[^>]+>/g, '')}</p>
       <p class="hint">今天有什麼，都在這裡。小任務不用每天全做，漏掉的不會清空。連續上香每週有一次虎爺守護，漏一天也不歸零。</p>
       <div class="today-list">${(() => { const e = extras?.(); return e ? `
-        <div class="today-row${e.challengeDone ? '' : ' hot'}" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFB43A" stroke="#8A5A32" stroke-width="1.2"/></svg><span><b>今日挑戰</b><small>${e.challenge}<br>值日神明：${e.god}</small></span></div>` : ''; })()}
+        <div class="today-row${e.challengeDone ? '' : ' hot'}" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFB43A" stroke="#8A5A32" stroke-width="1.2"/></svg><span><b>今日挑戰</b><small>${e.challenge}<br>值日神明：${e.god}</small></span></div>
+        ${e.growth ? `<div class="today-row temple-growth" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6M8 9h8" fill="none" stroke="#C99A3A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 4V2" stroke="#E0443E" stroke-width="1.5"/></svg><span><b>廟務共修・${e.growth.name}</b><small>${e.growth.text}<br>${e.growth.next ? `再累積 ${e.growth.next} 殿日香火，下一階段：${e.growth.nextName}` : '香火已經鼎盛，繼續照顧這座廟。'}</small></span></div>` : ''}
+        ` : ''; })()}
         <button type="button" class="today-row${questReady() ? ' hot' : ''}" data-go="quest">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#C2372B" stroke-width="1.5"/></svg>
           <span><b>每日小任務</b><small>${questReady() ? '印章待領，點開收下' : questTxt()}</small></span><i aria-hidden="true">›</i>

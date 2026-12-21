@@ -2343,7 +2343,7 @@ vows.open.onYear = async () => {
 };
 if (!TEST) vows.boot();
 initToday({ $, unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
-  extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼` }; },
+  extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼`, growth: ret.growth() }; },
   vows: () => vows.open(), vowCount: () => vows.openCount(),
   report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });
 // 每日小任務「問安」：任何一殿點神像都算（一天問候一位就好，不用每位都問）
