@@ -154,6 +154,13 @@ export function initStudy(api) {
 /* ================= 睡前熄燈室：擦心鏡、敲磬、慢慢變暗 ================= */
 const DUST = [[132, 196], [164, 172], [204, 180], [232, 214], [150, 236], [196, 226], [226, 268], [134, 280], [172, 300], [212, 312], [178, 260], [246, 244]];
 const XD_PAY = 5;
+const NIGHT_BLESSINGS = [
+  '願今晚的心，像燈火一樣安穩。',
+  '把今天放回枕邊，明早再慢慢拿起來。',
+  '願你所掛念的人，也有一盞平安燈。',
+  '夜深了，辛苦的心可以先歇一歇。',
+  '願一覺醒來，眉間比今晚更寬。',
+];
 export function initSleep(api) {
   const { $, state, save, say, sfx, burst, emit, openSheet, dayKey, cam } = api;
   const xd = state.xd || (state.xd = { last: '', streak: 0, total: 0 });
@@ -228,6 +235,8 @@ export function initSleep(api) {
   S('xdCloth').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && phase === 'wipe') { e.preventDefault(); dust.forEach((d) => { d.a = 0; d.el.setAttribute('opacity', '0'); }); wiped(); } });
   function dim() {
     const my = run;
+    const dayNum = [...dayKey()].reduce((n, c) => n + c.charCodeAt(0), 0);
+    const blessing = NIGHT_BLESSINGS[dayNum % NIGHT_BLESSINGS.length];
     S('xdStep').textContent = '三、跟著呼吸，慢慢變暗';
     say('跟著字慢慢呼吸。畫面會越來越暗，暗了就把手機放下，晚安。', 'god');
     const B = S('xdBreath'); const words = ['吸氣…', '吐氣…', '吸氣…', '吐氣…', '吸氣…', '吐氣…'];
@@ -236,10 +245,11 @@ export function initSleep(api) {
       .then(() => {
         if (my !== run) return;
         phase = 'done'; B.textContent = '晚安'; B.setAttribute('opacity', '1');
+        xd.blessing = { date: dayKey(), text: blessing };
         const first = streakOf(xd, dayKey); save();
         if (first) wallet.earn(XD_PAY, '睡前熄燈', 180, 330);
         document.body.classList.add('xd-night');
-        say(`晚安。${first ? `今天的熄燈儀式完成，福氣 +${XD_PAY}。` : ''}已經連續 <b>${xd.streak}</b> 天好好睡前放鬆。點一下畫面就會亮回來。`, 'god');
+        say(`晚安。${first ? `今天的熄燈儀式完成，福氣 +${XD_PAY}。` : ''}<br><b>${blessing}</b><br>已經連續 <b>${xd.streak}</b> 天好好睡前放鬆。點一下畫面就會亮回來。`, 'god');
         setTimeout(() => maybeMini('lightsout', { doneLabel: '晚安' }, null, .5), 3000);
       });
   }
@@ -247,7 +257,7 @@ export function initSleep(api) {
   $('#xdBar').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-xd]'); if (!b) return;
     if (b.dataset.xd === 'start') reset();
-    else openSheet('睡前紀錄', `<p>睡前熄燈 <b>${xd.total}</b> 天，連續 <b>${xd.streak}</b> 天。</p><p class="hint">每天第一次做完福氣 +${XD_PAY}。擦心鏡、敲三下磬、跟著呼吸，大約一分鐘，做完就把手機放下吧。</p>`);
+    else openSheet('睡前紀錄', `<p>睡前熄燈 <b>${xd.total}</b> 天，連續 <b>${xd.streak}</b> 天。</p>${xd.blessing ? `<p><b>最近的晚安句</b><br>${xd.blessing.text}</p>` : ''}<p class="hint">每天第一次做完福氣 +${XD_PAY}。擦心鏡、敲三下磬、跟著呼吸，大約一分鐘，做完就把手機放下吧。</p>`);
   });
   return {
     enter() { reset(); },

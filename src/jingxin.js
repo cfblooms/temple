@@ -425,6 +425,11 @@ export function initJingxin(api) {
     crun++; mode = 'idle'; chant.stop();
     const calm = stats.n ? Math.round(((stats.p + stats.g * .6) / stats.n) * 100) : 0;
     jx.sheng += count;
+    jx.calm = jx.calm || { sessions: 0, total: 0, best: 0 };
+    jx.calm.sessions++;
+    jx.calm.total += calm;
+    jx.calm.best = Math.max(jx.calm.best, calm);
+    jx.lastCalm = { date: dayKey(), text: words.join(''), count, calm };
     const first = daily(jx.muyu, dayKey(), yesterdayKey()); save();
     if (first) addFish(1);
     burst('spark', 180, 340, reduce ? 4 : 20); sfx.chime();
@@ -435,7 +440,7 @@ export function initJingxin(api) {
         <div class="jx-sum"><b>${count}</b><span>聲「${esc(text)}」</span></div>
         <p>心定指數 <b>${calm}%</b>${calm >= 85 ? '，每一下都很穩。' : calm >= 60 ? '，心慢慢靜下來了。' : '，沒關係，下次跟著光圈慢慢敲。'}</p>
         <p>${pick(CALM)}</p>
-        <p class="hint">${first ? `今天靜心完成，已經連續 ${jx.muyu.streak} 天。虎爺叼來小魚乾 ×1。` : '今天已經敲過了，想再敲隨時都可以。'}累計念了 ${jx.sheng} 聲。</p>`);
+      <p class="hint">${first ? `今天靜心完成，已經連續 ${jx.muyu.streak} 天。虎爺叼來小魚乾 ×1。` : '今天已經敲過了，想再敲隨時都可以。'}累計念了 ${jx.sheng} 聲。這次的心定指數已收入靜心簿。</p>`);
       say(`念完 ${count} 聲「${esc(text)}」。坐一下再起來吧。`);
       setTimeout(() => maybeMini('muyubeat', { doneLabel: '好了' }, null, .6), 2000);
     }, reduce ? 100 : 900);
@@ -448,6 +453,7 @@ export function initJingxin(api) {
     const book = su.segs.map((s, i) => `<span class="${i < pos ? 'done' : i === pos ? 'cur' : ''}">${s.join('　')}</span>`).join('　');
     const body = openSheet('靜心紀錄', `
       <p>抄經 <b>${jx.copy.total || 0}</b> 天${jx.copy.streak > 1 ? `（連續 ${jx.copy.streak} 天）` : ''}・敲木魚 <b>${jx.muyu.total || 0}</b> 天${jx.muyu.streak > 1 ? `（連續 ${jx.muyu.streak} 天）` : ''}・累計念 ${jx.sheng} 聲</p>
+      <p><b>靜心簿</b>：完成 ${jx.calm?.sessions || 0} 次，平均心定 ${jx.calm?.sessions ? Math.round(jx.calm.total / jx.calm.sessions) : 0}%・最高 ${jx.calm?.best || 0}%${jx.lastCalm ? `<br>最近一次：「${esc(jx.lastCalm.text)}」${jx.lastCalm.count} 聲・${jx.lastCalm.calm}%` : ''}</p>
       <h3 class="jx-h">《${su.name}》 ${pos} / ${su.segs.length} 段${jx.copies[k] ? `・已抄滿 ${jx.copies[k]} 部` : ''}</h3>
       <div class="jx-book">${book}</div>
       <div class="row"><button class="btn ghost" id="jxSwap">換一部經</button></div>
