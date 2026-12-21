@@ -115,7 +115,7 @@ const duanwu = {
     function hung() {
       if (fin) return; fin = true; st.buttons([]); st.sfx.pop(); st.progress(5, 5);
       st.burst('spark', HOOK[0], HOOK[1], 12, { color: '#F3C64A' });
-      st.later(600, () => o.done(`${pre}親手包的粽子、${noon ? '正午' : ''}立起來的蛋、門上的香包，端午三件事都做到了。記得多喝水，夏天平平安安。`));
+      st.later(600, () => o.done(`${pre}親手包的粽子、${noon ? '正午' : ''}立起來的蛋、門上的香包，端午三件事都做到了。記得多喝水，夏天平平安安。`, { tag: `端午三件事・${noon ? '正午立蛋' : '立蛋完成'}`, text: `今年完成包粽子、立蛋與掛香包，${noon ? '還在正午完成立蛋' : '把端午習俗一一做好'}。` }));
     }
   },
 };
@@ -423,7 +423,7 @@ const qixi = {
     }
     function end() {
       st.buttons([]);
-      o.done(pre + '鵲橋搭好，牛郎織女見面了，你也向織女乞到一雙巧手。七夕也是七娘媽生，保佑小朋友平安長大。想求姻緣，可以去月老閣走走。');
+      o.done(pre + '鵲橋搭好，牛郎織女見面了，你也向織女乞到一雙巧手。七夕也是七娘媽生，保佑小朋友平安長大。想求姻緣，可以去月老閣走走。', { tag: '七夕・乞巧穿針', text: '今年搭好鵲橋，完成七夕乞巧穿針，向織女求一雙巧手。' });
       st.later(50, () => st.buttons([{ label: '去月老閣', primary: true, on: () => o.goHall('yue') }, { label: '回到殿裡', on: () => o.goHall(null) }]));
     }
     st.buttons([{ label: '幫我搭', on: () => { while (filled < N) { const b = { el: st.add(`<g>${art('qx-magpie', 52, 40, magpie)}</g>`), x: rand(0, 360), y: 600, free: true }; catchBird(b); } } }]);
@@ -500,7 +500,7 @@ const zhongqiu = {
       if (mooned) return; mooned = true; st.buttons([]); st.sfx.bowl();
       st.tween(1200, (k, e) => { st.$('#moon').setAttribute('opacity', (.75 + e * .25).toFixed(2)); st.$('#moon').setAttribute('r', (46 + e * 8).toFixed(1)); });
       st.burst('star', 280, 100, 20, { color: '#FFF0B8' }); st.progress(3, 3);
-      st.later(1300, () => o.done(`${pre}月圓人團圓。中秋也是土地公得道日，可以順便去福德祠拜一下。祝你中秋快樂！`));
+      st.later(1300, () => o.done(`${pre}月圓人團圓。中秋也是土地公得道日，可以順便去福德祠拜一下。祝你中秋快樂！`, { tag: '中秋・柚子帽敬虎爺', text: '今年剝柚子做成柚子帽，替虎爺戴上後一起拜月亮。' }));
     }
   },
 };
@@ -548,7 +548,7 @@ const chongyang = {
     });
     function done() {
       st.sfx.chime();
-      st.later(500, () => o.done(`${pre}風箏飛得好高，把福氣都收回來了。重陽敬老，今天記得問候家裡的長輩。`));
+      st.later(500, () => o.done(`${pre}風箏飛得好高，把福氣都收回來了。重陽敬老，今天記得問候家裡的長輩。`, { tag: `重陽・放風箏收福 ${got}/${N}`, text: `今年重陽放風箏收回 ${got} 份福氣，也提醒自己問候家中長輩。` }));
     }
     st.buttons([{ label: '幫我飛', on: () => { const c = coins[0]; if (c) { tx = c.x; ky = c.y; } } }]);
   },

@@ -26,7 +26,7 @@ export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toa
 
   async function boot() {
     if (!cloud.enabled) return;
-    try { const t = await call('today'); if (!t.ok) return; avail = true; last = t; } catch { return; }
+    try { const t = await call('today'); if (!t.ok || typeof t.n !== 'number') return; // 沒有後端的環境（本機開發、單檔版）會回網頁本身，不算 avail = true; last = t; } catch { return; }
     try { const m = await call('me'); if (m.ok) me = m.pub; } catch { /* 還沒有雲端存檔：等第一次存檔再試 */ }
     if (state.invBy && !state.invSent && me) {
       const r = await call('invite', { code: state.invBy }).catch(() => ({}));

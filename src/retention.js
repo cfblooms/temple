@@ -52,6 +52,22 @@ export function createRetention(ctx) {
     }
   }
 
+  /* ---- 廟務共修：不是蓋自己的城，而是一起把既有廟宇照顧得更完整 ---- */
+  const TEMPLE_STAGES = [
+    [0, '香火初起', '山門與正殿已經有人守著'],
+    [30, '香客漸聚', '廟埕開始有更多香客與小攤'],
+    [100, '鐘鼓有聲', '鐘鼓樓與夜間燈火逐步恢復'],
+    [250, '花園成蔭', '後院花園與靜心路線逐步整理'],
+    [500, '香火鼎盛', '整座廟宇成為大家共同照顧的家'],
+  ];
+  function growth() {
+    const days = ids.reduce((n, h) => n + (ctx.daily?.xh(h)?.days || 0), 0);
+    let stage = 0;
+    TEMPLE_STAGES.forEach(([at], i) => { if (days >= at) stage = i; });
+    const next = TEMPLE_STAGES[stage + 1];
+    return { days, stage, name: TEMPLE_STAGES[stage][1], text: TEMPLE_STAGES[stage][2], next: next ? next[0] - days : 0, nextName: next?.[1] || '' };
+  }
+
   /* ---- 預告：明天是什麼日子、下個節慶、差幾天升級 ---- */
   const festOn = (d) => { const L = lunar(d); return L ? FESTS.find(([m, a, b]) => L.mon === m && L.day >= a && L.day <= b) : null; };
   function nextFest(max = 60) {
@@ -145,5 +161,5 @@ export function createRetention(ctx) {
     g.fillStyle = '#C99A3A'; g.font = '24px sans-serif'; g.fillText('心靈大廟', 190, 718);
     return c;
   }
-  return { renderQiyu, godOfDay, isDayGod, challenge, hit, onIncense, milestone, previewLines, showPreview, festHeadsUp, visit, maybeA2HS, renderReport };
+  return { renderQiyu, godOfDay, isDayGod, challenge, hit, onIncense, milestone, growth, previewLines, showPreview, festHeadsUp, visit, maybeA2HS, renderReport };
 }

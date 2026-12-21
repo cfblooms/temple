@@ -48,6 +48,13 @@ const TURTLE_LINE = [
   '小烏龜划了兩下，爬上石頭曬太陽。',
   '小烏龜一下水就鑽進荷葉底下，探出頭來。',
 ];
+const POND_OBS = [
+  '今天看見一條紅白錦鯉繞過荷葉，池水清清的。',
+  '蜻蜓停在池邊一下，風很輕，沒有把水燈吹遠。',
+  '小烏龜把頭伸出水面，像是在跟來參拜的人打招呼。',
+  '荷葉底下有魚尾巴輕輕一甩，水面只留下三圈漣漪。',
+  '池邊的石頭曬得暖暖的，今天適合慢慢坐一下。',
+];
 
 const KEY = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const inPond = (x, y, sx = POND.rx - 14, sy = POND.ry - 12) => ((x - POND.cx) / sx) ** 2 + ((y - POND.cy) / sy) ** 2 < 1;
@@ -475,15 +482,27 @@ export function initPond(api) {
     const pct = next ? Math.round(((fs.total - STAGES[st].at) / (next.at - STAGES[st].at)) * 100) : 100;
     const ts = fs.turtles.slice(-12).reverse().map((t) => `<li><b>${esc(t.name)}</b>守著「${WISHES.find((w) => w[0] === t.wish)?.[1] || '平安'}」・${new Date(t.t).getMonth() + 1}/${new Date(t.t).getDate()}</li>`).join('');
     const ls = fs.lamps.slice(-5).reverse().map((l) => `<li>為${WHO.find((w) => w[0] === l.who)?.[1] || '自己'}：${esc(l.wish)}</li>`).join('');
+    const dayNum = [...dayKey()].reduce((n, c) => n + c.charCodeAt(0), 0);
+    const observation = POND_OBS[dayNum % POND_OBS.length];
+    fs.observe = fs.observe || {};
+    fs.observe[dayKey()] = observation;
+    save();
     openSheet('池子日記', `
       <p>現在是「<b>${STAGES[st].name}</b>」。${STAGES[st].tip}</p>
+      <p><b>今日池邊觀察</b><br>${observation}</p>
       <div class="fs-meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <p class="hint">${next ? `來餵魚 ${fs.total} 天，再 ${next.at - fs.total} 天變成「${next.name}」。` : '池子已經是最熱鬧的樣子了！'}${fs.streak > 1 ? ` 連續 ${fs.streak} 天。` : ''}</p>
       <p>池裡有 <b>${fish.length}</b> 條錦鯉${fish.some((f) => f.gold) ? '（含一條金鯉）' : ''}、<b>${fs.turtles.length}</b> 隻小烏龜。</p>
       ${ts ? `<ul class="ts-list">${ts}</ul>` : '<p class="hint">還沒放過小烏龜。按「放烏龜」放第一隻。</p>'}
       ${ls ? `<p><b>最近的水燈</b></p><ul class="ts-list">${ls}</ul>` : ''}
-      <p class="hint">現實中隨意放生會傷害生態，這座池子只收你的心意。</p>`);
+      <p class="hint">現實中隨意放生會傷害生態，這座池子只收你的心意。每天來看看，不必急著完成任何事。</p>`);
   }
+
+  S('pRock').addEventListener('click', () => {
+    const dayNum = [...dayKey()].reduce((n, c) => n + c.charCodeAt(0), 0);
+    say(`<b>池邊觀察：</b>${POND_OBS[dayNum % POND_OBS.length]}<br>坐一下，看魚游就很好。`);
+    sfx.pop(); ripple(ROCK[0], ROCK[1], 18, 700);
+  });
 
   $('#fsBar').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-fs]'); if (!b) return;
