@@ -16,7 +16,7 @@ export const incense = item('incense', hallBg('mazu'),
     { q: '香灰掉了一小截，\n形狀像什麼？', ok: 'any', opts: [T('🌙', '月亮', '像月亮：今天晚上睡得特別安穩。'), T('🌱', '小芽', '像小芽：最近種下的事，快要冒頭了。'), T('🪙', '元寶', '像元寶：今天出門，留意身邊的小機會。')] }]));
 
 export const joss = item('joss', hallBg('mazu'),
-  hold({ say0: '火太旺要<b>按住等火候</b>，在綠色放手，金紙才燒得漂亮。', pp: true, speed: .7, svg: emo('🔥', 84), ok: '火候剛剛好，金紙化成一縷金煙。', fail: '火有點大，紙燒得太快，不過心意都到了。', label: '按住，火在綠色放手' }),
+  spin({ say0: '金紙一疊一疊燒不透，用火夾<b>在金爐外圍畫圈</b>翻一翻，讓每張都燒乾淨。', turns: 2.5, hint: 85, grow: 0, svg: emo('🔥', 84), ok: '金紙翻透了，化成一縷金煙飄上去。' }),
   line({ say0: '金紙要先<b>折成元寶形</b>：順著虛線，從左邊描到右邊再往上。', pts: [[90, 460], [150, 400], [180, 450], [210, 400], [270, 460]], brush: emo('📜', 34), ok: '元寶折好了，丟進爐裡，灰燼揚起一句吉話：「財來運轉。」' }));
 
 export const amulet = item('amulet', hallBg('mazu'),
@@ -34,7 +34,7 @@ export const route = item('route', hallBg('mazu'),
   rush({ say0: '順風耳在聽風：<b>點一下飄過的風聲</b>，辨認今天有沒有好消息。', good: ['🍃', '🎐'], bad: '⛈️', ok: '順風耳聽見遠方傳來好消息，笑著點頭。', fail: '風聲太雜，順風耳說明天再聽。', label: '點風聲，別點雷雨雲', n: 9, need: 6 }));
 
 export const ingot = item('ingot', hallBg('cai'),
-  hold({ say0: '元寶快發光了，<b>按住累積光，到綠色放手</b>。搓太久會滑掉。', pp: true, speed: .6, svg: emo('🪙', 80), zw: .16, ok: '元寶發出金光，財氣暴漲！', fail: '元寶滑了一下，不過還是有一點光。', label: '按住，亮到綠色放手' }),
+  spin({ say0: '元寶灰灰的，<b>畫圈把元寶擦亮</b>，擦滿三圈就會發金光。', turns: 3, hint: 80, grow: .06, svg: emo('🪙', 80), ok: '元寶擦得金光閃閃，財氣暴漲！' }),
   quiz([{ q: '三個元寶，只有一個是今天的\n「大金豬」（亮亮的那個）', ok: 'any', opts: [T('🐖', '金豬', '你抱到大金豬！財神爺笑了：今天財氣加倍的感覺。'), T('🪙', '金元寶', '你摸到金元寶，沉甸甸的，財氣穩穩的。'), T('💰', '錢袋', '你拿到錢袋，裡面的小錢叮噹響。')] }]));
 
 export const loan = item('loan', hallBg('cai'),
@@ -77,7 +77,7 @@ export const belly = item('belly', hallBg('ml'),
 
 export const jingtian = item('jingtian', hallBg('tg'),
   wob({ say0: '香要<b>對準天公爐上方的光</b>：香左右晃，對準中間點一下。', svg: emo('三香', 64), rounds: 2, speed: 1, ok: '香對準了光，煙直直上天。', mid: '煙歪了一點，不過天公看到了。', fail: '煙散開了，下次再試一次。', label: '香對準中間時點一下' }),
-  hold({ say0: '<b>按住舉香</b>，在綠色放手：舉太高煙會散，太低到不了天。', pp: true, speed: .6, svg: emo('三香', 72), ok: '煙直直上天，雲開了一條縫。', fail: '煙散成一圈，天公還是收到了。', label: '按住舉香，綠色放手' }));
+  line({ say0: '<b>沿著虛線把香慢慢舉高</b>，手穩煙才會直直上天。', pts: [[180, 470], [172, 410], [188, 350], [174, 290], [180, 230]], brush: emo('三香', 40), tol: 22, color: '#E8DCC8', width: 4, ok: '煙直直上天，雲開了一條縫。' }));
 
 export const shuwen = item('shuwen', hallBg('tg'),
   seq({ say0: '疏文寫好了，要<b>蓋三個印</b>：先天、再地、最後人。', items: [['☁️', '天'], ['⛰️', '地'], ['🧑', '人']], label: '照天、地、人的順序點', hint: '順序是天、地、人', ok: '三個印蓋好，疏文金光閃閃。' }),

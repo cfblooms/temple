@@ -58,7 +58,8 @@ import { initXitai } from './xitai.js';
 import { initTiangong } from './tiangong.js';
 import { tossJiao } from './jiaotoss.js';
 import { initToday } from './today.js'; // 「今日」膠囊：節慶倒數＋每日小任務合成一顆
-import { initAnalytics } from './analytics.js'; // Umami 使用數據（沒設定就不載入）
+import { initAnalytics, onTrack } from './analytics.js';
+import { createSeason } from './season.js'; // 香火季（每月一季的免費獎勵軌） // Umami 使用數據（沒設定就不載入）
 import { pushConfigured, pushState, enablePush, disablePush } from './push.js'; // 提醒推播（初一十五、節慶）
 import { initCloud } from './cloud.js'; // 匿名雲端存檔＋復原碼
 import { initGuide } from './guide.js'; // 參拜流程進度條（新手引導）
@@ -2397,7 +2398,18 @@ const atlas = createAtlas({ state, save, openSheet, closeSheet, esc, toast: (h) 
   { id: 'qiyu', name: '隱藏奇遇', have: () => QIYU.filter((e) => state.qiyu?.[e.id]).length, total: () => QIYU.length, open: () => daily.chip.click(), month: 1, hint: '沒遇過的是？？？' },
 ] });
 setTimeout(() => atlas.check(), 15000);
-initToday({ $, social: () => social.open(), socialOn: () => social.avail, socialN: () => social.count(), atlas: () => atlas.open(), atlasPct: () => atlas.pct(), unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
+const season = createSeason({ state, save, dayKey, esc, openSheet, toast: (h) => daily.showToast(h), decor: () => decor,
+  shard: (n) => { state.shard = (state.shard || 0) + n; while (state.shard >= 10) { state.shard -= 10; decor.gift('擺飾碎片集滿'); } save(); } });
+onTrack((name, d) => {
+  if (name === 'checkin') season.add('checkin');
+  else if (name === 'mini' && d.r === 'done' && d.stars >= 2) season.add('mini');
+  else if (name === 'vow_answer') season.add('vow');
+  else if (name === 'social_wish' || name === 'social_lamp') season.add('social', name);
+  else if (name === 'fest_stamp') season.add('fest');
+  else if (name === 'share') season.add('share');
+});
+{ const hit1 = daily.hit; daily.hit = (k, ...a) => { season.add('quest', k); return hit1(k, ...a); }; }
+initToday({ $, season: () => season.open(), seasonLine: () => season.line(), social: () => social.open(), socialOn: () => social.avail, socialN: () => social.count(), atlas: () => atlas.open(), atlasPct: () => atlas.pct(), unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
   extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { rule: rhythm?.ruleLine(), challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼`, growth: ret.growth() }; },
   vows: () => vows.open(), vowCount: () => vows.openCount(),
   report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });

@@ -6,6 +6,7 @@ import { wallet } from '../wallet.js';
 import { pickNew } from './factory.js';
 import { TITLES } from './titles.js';
 import { startClock, grade, starsHtml, canPro, proLimit, SHARD_FOR_GIFT } from './stars.js';
+import { rollSurprise } from './surprise.js';
 import * as H from './halls.js';
 import * as F from './fest.js';
 import * as M from './more.js';
@@ -16,7 +17,8 @@ for (const k of Object.keys(ITEMS)) if (typeof ITEMS[k] !== 'object' || !(ITEMS[
 
 let ctx = null, stage = null, hidden = [], gotLog = [];
 // 「點一下就過」的玩法（單題三選一、對準點一下；機器人亂點 4 秒就過）：算「每日一問」，一天只給一次獎勵，連續 7 天有稱號。
-const QUICK = new Set(["amuletC", "ancabinetB", "ancabinetC", "bellyB", "bugsB", "cardB", "chunqiuC", "cjguessB", "cjguessC", "cjhideC", "cjinviteB", "cjlionB", "cjquiltB", "cjquiltC", "cjreportB", "cjsweepC", "cjtrafficB", "climbC", "cxcoupletB", "cxhotpotB", "cxvegB", "cxvegC", "cyclimbB", "cykiteB", "dingzhuoB", "dwboatB", "dwboatC", "dwwuduC", "dzrubB", "dzrubC", "dzstickyC", "fahuiworkC", "fantaisuiB", "fantaisuiC", "gatestepB", "hujvB", "hujvC", "incenseC", "ingotB", "ingotC", "jiamaC", "jingtianB", "jingtianC", "jiwineB", "jiwineC", "jossB", "lampB", "lampC", "lidanC", "lightsoutB", "lightsoutC", "loanC", "mapnewsB", "mochiC", "muyubeatB", "muyubeatC", "mzcrawlB", "paiweiC", "plaqueB", "plaqueC", "puduB", "puduC", "qgladderC", "qgtugC", "qmaskB", "qmaskC", "qmrollB", "qmrollC", "qxneedleC", "qxyanzhiB", "qxyanzhiC", "raojingstopB", "routeB", "sansnackC", "ssbubblesC", "sszaoB", "sszaoC", "studymateC", "sutralineB", "sutralineC", "touxiangB", "touxiangC", "treeB", "treeC", "tsoilB", "tudiwaterB", "waB", "wenbunsB", "wenbunsC", "wenvegC", "wheelB", "wushuiB", "wyspinB", "wyspinC", "wytoastB", "yuecandyB", "yuecandyC", "yxlanternB", "yxlanternC", "yxstrollB", "zqpomeloB", "zqqieB", "zqqieC", "zuoshiliuB", "zuoshiliuC", "zyboatC"]);
+// 12-21 G2-B：元寶B、燒金紙B、敬天C、喜糖B、麻糬C、包子C、濟公B、添燈油B、許願牌B/C 換成手勢玩法，不再算每日一問
+const QUICK = new Set(["amuletC", "ancabinetB", "ancabinetC", "bellyB", "bugsB", "cardB", "chunqiuC", "cjguessB", "cjguessC", "cjhideC", "cjinviteB", "cjlionB", "cjquiltB", "cjquiltC", "cjreportB", "cjsweepC", "cjtrafficB", "climbC", "cxcoupletB", "cxhotpotB", "cxvegB", "cxvegC", "cyclimbB", "cykiteB", "dingzhuoB", "dwboatB", "dwboatC", "dwwuduC", "dzrubB", "dzrubC", "dzstickyC", "fahuiworkC", "fantaisuiB", "fantaisuiC", "gatestepB", "hujvB", "hujvC", "incenseC", "ingotC", "jiamaC", "jingtianB", "jiwineC", "lampB", "lampC", "lidanC", "lightsoutB", "lightsoutC", "loanC", "mapnewsB", "muyubeatB", "muyubeatC", "mzcrawlB", "paiweiC", "puduB", "puduC", "qgladderC", "qgtugC", "qmaskB", "qmaskC", "qmrollB", "qmrollC", "qxneedleC", "qxyanzhiB", "qxyanzhiC", "raojingstopB", "routeB", "sansnackC", "ssbubblesC", "sszaoB", "sszaoC", "studymateC", "sutralineB", "sutralineC", "touxiangB", "touxiangC", "treeB", "treeC", "tudiwaterB", "waB", "wenbunsB", "wenvegC", "wheelB", "wushuiB", "wyspinB", "wyspinC", "wytoastB", "yuecandyC", "yxlanternB", "yxlanternC", "yxstrollB", "zqpomeloB", "zqqieB", "zqqieC", "zuoshiliuB", "zuoshiliuC", "zyboatC"]);
 
 
 /** 每日一問：今天第一次玩「點一下就過」的玩法才給獎勵；連續 7 天有稱號。回傳 true = 今天已經領過（這次不給） */
@@ -86,6 +88,8 @@ export function playItem(id, st, o, next, only) {
     if (!skipped && !g?.mash) reward(st, id, cur);
     if (g?.mash) gotLog.push('亂點不給福氣幣');
     if (g?.stars === 3) shard(st, g.pro && g.proOk ? 3 : 1);
+    st.surprise = null;
+    if (!skipped && ctx) { const sp = rollSurprise(ctx.state, g, { shard: (n) => shard(st, n) }); if (sp) { st.surprise = sp; gotLog.push(...sp.got); ctx.track?.('mini_surprise', { id, k: sp.kind }); if (!st.inMini) st.floatText?.(sp.title, 180, 170, '#FFE29A'); } }
     if (g?.stars && !st.inMini) st.floatText?.('★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), 180, 210, '#FFE29A'); // 節慶裡的加碼：飄一下星星
     ctx?.save?.(); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
@@ -135,7 +139,7 @@ export function runMini(id, o = {}, done) {
     playItem(id, st, full, (text) => {
       const assisted = !!st.assisted;
       const g = st.grade, k = st.gkey, pro = !assisted && !o.__pro && !o.only && k && canPro(ctx.state, k);
-      st.result({ status: assisted ? 'assist' : 'done', title, say: `${text || '完成了！'}${starsHtml(g) ? `<br>${starsHtml(g)}` : ''}`, got: assisted ? [] : [...gotLog], next: assisted ? '用了「直接過關」，這次沒有獎勵，原本的流程照走。' : (gotLog.length ? '' : '今天的獎勵已經領滿了，照樣玩得開心。'),
+      st.result({ status: assisted ? 'assist' : 'done', title, say: `${text || '完成了！'}${starsHtml(g) ? `<br>${starsHtml(g)}` : ''}${!assisted && st.surprise ? st.surprise.html : ''}`, got: assisted ? [] : [...gotLog], next: assisted ? '用了「直接過關」，這次沒有獎勵，原本的流程照走。' : (gotLog.length ? '' : '今天的獎勵已經領滿了，照樣玩得開心。'),
         buttons: [{ label: back, primary: true, on: () => { close(); done?.(text); } },
           ...(pro ? [{ label: `進階挑戰：${proLimit(ctx.state, k)} 秒內完成`, on: () => { const lim = proLimit(ctx.state, k), v = st.lastV; close(); runMini(id, { ...o, __v: v, __pro: lim }, done); } }] : [])] });
     }, o.only);

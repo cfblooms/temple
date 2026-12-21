@@ -70,9 +70,9 @@ export const yuecandy = {
       pool, trayY: 560, wrong: (it) => '不是我想要的口味喔',
     }, () => { const n = book(o, 'yuecandy', kinds.join('+')); next(`給對了，三位香客頭上各冒出一小段紅線，月老笑瞇瞇。（收集 ${n} 種組合）`); });
   },
-  B(st, o, next) { // 抓一把
-    say2(st, '按住糖盒<b>抓糖</b>，抓得越久越多，但月老說「貪心喔」。剛剛好最好。', 'god');
-    holdMeter(st, o, { zone: [.4, .7], speed: .45, svg: mi('candy-red', 90, 90, blob('#E0443E', '糖')), ox: 180, oy: 380, label: '按住抓糖，到綠色放手', onMiss: (v, _L, z) => say2(st, z.early ? '抓太少，月老嫌小氣。' : '貪心喔！糖都掉出來了。', 'god') }, (r) => next(r.ok ? '抓得剛剛好，月老：「甜蜜剛好，不多不少。」' : '月老無奈：「好吧，心意最重要。」'));
+  B(st, o, next) { // 搖糖盒（12-21 G2-B：按住放手→左右搖）
+    say2(st, '喜糖盒卡住了，<b>手指左右快滑</b>（或搖手機）把糖搖出來。', 'god');
+    shake(st, o, { need: 8, svg: mi('candy-red', 96, 96, blob('#E0443E', '糖')), label: '左右快滑，或搖一搖手機' }, () => next(`糖搖出來了，月老分你一顆：「${pick(LOVE)}」`));
   },
   C(st, o, next) { // 拆糖紙
     const msg = pick(LOVE); say2(st, '左右<b>繞圈扭開糖紙</b>，裡面藏一句戀愛小語。', 'god');
@@ -110,9 +110,11 @@ export const mochi = {
     const one = () => { st.floatText(`第 ${i + 1} 顆`, 180, 260, STAR); circle(st, o, { cx: 180, cy: 400, turns: 1.6, hint: 70, svg: ai('tudi/mochi', 100, 80, blob('#F4EDE0', '糬')), rot: 0, grow: .1 }, () => { i++; if (i >= n) next(`搓了 ${n} 顆，土地公一顆一顆數：「對，剛剛好。」`); else one(); }); };
     one();
   },
-  C(st, o, next) { // 拉麻糬
-    say2(st, '按住往上<b>拉長麻糬</b>，拉到剛好不斷。越長越「長長久久」。', 'god');
-    holdMeter(st, o, { zone: [.55, .85], speed: .3, ox: 180, oy: 470, svg: ai('tudi/mochi', 120, 90, blob('#F4EDE0', '糬')), label: '按住拉長，到綠色放手', onTick: (v) => st.$('#hmobj')?.setAttribute('transform', `translate(180 ${470 - v * 80}) scale(${1 - v * .25} ${1 + v * 1.6})`), onMiss: (v, _L, z) => say2(st, z.early ? '太短了，再拉長一點。' : '啪！拉斷了。', 'god') }, (r) => next(r.ok ? '拉得又長又不斷，土地公：「長長久久，財運也長長久久。」' : '土地公：「斷了也沒關係，分兩份吃。」'));
+  C(st, o, next) { // 拉麻糬（12-21 G2-B：按住放手→沿彎彎的線往上拉）
+    say2(st, '麻糬要<b>沿著虛線慢慢往上拉</b>，彎彎的才不會斷。拉越長越「長長久久」。', 'god');
+    st.add(`<g transform="translate(180 500)">${ai('tudi/mochi', 120, 90, blob('#F4EDE0', '糬'))}</g>`);
+    const x0 = rand(-1, 1) < 0 ? -1 : 1, pts = [[180, 470], [180 + 40 * x0, 420], [180 - 30 * x0, 360], [180 + 30 * x0, 300], [180, 240]];
+    trace(st, o, { pts, brushSvg: `<circle r="16" fill="#F4EDE0" stroke="#B59A7A" stroke-width="3"/>`, color: '#F4EDE0', width: 14, tol: 24 }, () => next('麻糬拉得又細又長，土地公：「長長久久，黏住好運。」'));
   },
 };
 
@@ -145,7 +147,7 @@ export const wenbuns = {
     });
   },
   B(st, o, next) { say2(st, '三籠包子在蒸籠裡晃，<b>每一籠都要點中紅點</b>，越快越準。', 'god'); st.add(`<g transform="translate(180 400)">${mi('bun-pleated', 120, 100, blob('#FFF3D6', '中'))}</g>`); wobbleTap(st, o, { svg: `<circle cy="400" r="8" fill="#E0443E"/>`, rounds: 3, speed: 1.5, top: 320, bottom: 480, label: '三籠都要點，對準中間時點一下' }, (r) => next(r.avg > .7 ? '三籠都「中」，包你金榜題名。' : '有幾籠偏了，下次再來。')); },
-  C(st, o, next) { say2(st, '按住看蒸氣，<b>放手掀蓋</b>。太早包子扁、太晚破皮，剛好最漂亮。', 'god'); holdMeter(st, o, { zone: [.55, .75], speed: .3, ox: 180, oy: 430, svg: mi('bun-pleated', 130, 110, blob('#FFF3D6', '中')), label: '按住蒸，到綠色放手', onTick: (v, L) => { if (Math.random() < .3) st.emit?.('steam', 180 + rand(-30, 30), 380, { vy: -50, life: 1 }); }, onMiss: (v, _L, z) => say2(st, z.early ? '太早了，包子還扁扁的。' : '太久，破皮了！', 'god') }, (r) => next(r.ok ? '剛剛好，白胖胖的包子，一個「包中」。' : '蒸得不完美，味道一樣好。')); },
+  C(st, o, next) { say2(st, '蒸氣太多看不到包子，<b>在蒸籠外圍畫圈</b>把蒸氣搧開。', 'god'); circle(st, o, { cx: 180, cy: 420, turns: 2, hint: 90, grow: 0, svg: mi('bun-pleated', 120, 100, blob('#FFF3D6', '中')), onProgress: () => { if (Math.random() < .25) st.emit?.('steam', 180 + rand(-40, 40), 380, { vy: -60, life: .9 }); } }, () => next('蒸氣散開，白胖胖的包子露出來，一個「包中」。')); },
 };
 
 /* ====== 濟公・敬一杯 ====== */
@@ -158,7 +160,7 @@ export const jiwine = {
     const k = pick(Object.keys(CUPS)), [nm, W, H, tg, key] = CUPS[k]; say2(st, `濟公今天用<b>${nm}</b>，手還會晃。按住酒葫蘆往旁邊傾，酒到金線就放手。葫蘆浮在手指上方。`, 'temple');
     pour(st, o, { x: 180, y: 470, cupW: W + 20, cupH: H, target: tg, tol: .1, rate: .4, color: '#E8A23A', goal: '剛好滿', wobble: 20, itemSvg: ai('ji/gourd', 76, 76, blob('#C9822C', '酒')), itemHome: [290, 560], overSay: '倒太多，溢出來了！', underSay: '還沒滿，再倒一點。' }, (r) => { const c = book(o, 'jiwine', nm); next(r.over ? '酒溢出來，濟公低頭把桌上的酒舔乾淨：「不浪費，不浪費。」' : r.ok ? `剛剛好！濟公一口乾。${pick(DRUNK)}` : '倒得不太準，濟公：「半杯也是酒。」'); });
   },
-  B(st, o, next) { const mv = { 剪刀: ['扇子岔開兩邊', '石頭'], 石頭: ['扇子握成一團', '布'], 布: ['扇子整個攤平', '剪刀'] }; const m = pick(Object.keys(mv)); say2(st, `划酒拳！濟公的扇子偷偷透露他要出什麼，<b>看懂就贏</b>。`, 'god'); choose(st, o, { q: `濟公扇子：${mv[m][0]}\n你要出什麼贏他？`, opts: ['剪刀', '石頭', '布'].map((n) => ({ k: n, label: n, ok: n === mv[m][1], hint: '輸了，再想想扇子怎麼放', say: '' })) }, () => next(`你贏了！濟公拍腿大笑：「小朋友眼力好，這杯我喝。」`)); },
+  B(st, o, next) { say2(st, '濟公喝熱了，拿<b>扇子沿著虛線</b>幫他搧一陣「之」字風。', 'god'); const up = pick([0, 1]); trace(st, o, { pts: [[70, up ? 440 : 360], [125, up ? 360 : 440], [180, up ? 440 : 360], [235, up ? 360 : 440], [290, up ? 440 : 360]], brushSvg: ai('ji/fan', 60, 60, blob('#C9822C', '扇')), color: '#BFE3F0', width: 8, tol: 26 }, () => next(`風搧到了，濟公舒服地瞇起眼。${pick(DRUNK)}`)); },
   C(st, o, next) { say2(st, '三個葫蘆交換位置，<b>猜哪一個有酒</b>。', 'god'); shells(st, o, { cup: ai('ji/gourd', 70, 70, blob('#C9822C', '葫')), ball: `<circle r="13" fill="#E8A23A" stroke="#8A5A10" stroke-width="3"/>`, swaps: 6 }, (r) => next(r.ok ? '猜中了！濟公：「好眼力，這杯算你的。」' : '濟公樂得拍肚皮：「被我騙到了吧！」')); },
 };
 
@@ -208,7 +210,7 @@ export const tsoil = {
     };
     one();
   },
-  B(st, o, next) { say2(st, '燈芯太長冒黑煙，<b>按住剪刀慢慢剪</b>，剪到剛好放手。', 'god'); holdMeter(st, o, { zone: [.5, .72], speed: .3, ox: 180, oy: 400, svg: ai('ts/lamp-on', 100, 100, blob('#F3C64A', '燈')), label: '按住剪，到綠色放手', onMiss: (v, _L, z) => say2(st, z.early ? '還有黑煙，再剪一點。' : '剪太短了！重剪。', 'god') }, () => next('燈芯剪得剛剛好，火苗穩穩的，不再冒黑煙。')); },
+  B(st, o, next) { say2(st, '燈芯太長冒黑煙，<b>剪刀沿著虛線剪</b>，剪歪了燈會不亮。', 'god'); st.add(`<g transform="translate(180 430)">${ai('ts/lamp-on', 100, 100, blob('#F3C64A', '燈'))}</g>`); const y = Math.round(rand(372, 392)); trace(st, o, { pts: [[130, y], [155, y - 4], [180, y], [205, y - 4], [230, y]], brushSvg: `<g transform="rotate(-90)"><circle cx="-14" cy="-6" r="8" fill="none" stroke="#6B7280" stroke-width="4"/><circle cx="-14" cy="8" r="8" fill="none" stroke="#6B7280" stroke-width="4"/><path d="M-6 -4 L26 4 M-6 6 L26 -2" stroke="#9CA3AF" stroke-width="4" stroke-linecap="round"/></g>`, color: '#FFFFFF', width: 3, tol: 20 }, () => next('燈芯剪得剛剛好，火苗穩穩的，不再冒黑煙。')); },
   C(st, o, next) { say2(st, '殿門吹進一陣風，<b>手放在畫面下面的框裡擋風</b>（手不遮燈）。', 'god'); guard(st, o, { x: 180, y: 400, svg: ai('ts/lamp-on', 100, 100, blob('#F3C64A', '燈')), gusts: 3 }, (r) => next(r.hurt < .6 ? '三陣風都擋住了，燈火一點都沒晃。' : '燈火晃了幾下，還好沒熄。')); },
 };
 
@@ -286,8 +288,8 @@ export const plaque = {
       },
     });
   },
-  B(st, o, next) { say2(st, pick(WISH_REPLY), 'god'); choose(st, o, { q: '月老讀完你的木牌了', opts: [{ k: 1, label: '謝謝月老', ok: true }, { k: 2, label: '不好意思啦', ok: true }] }, () => next('')); },
-  C(st, o, next) { const w = pick(STRANGER); say2(st, '柱子上有另一塊陌生香客的木牌，和你的綁在一起。', 'god'); choose(st, o, { q: `旁邊的木牌寫著：\n「${w}」`, opts: [{ k: 1, label: '祝福他', ok: true }, { k: 2, label: '也祝福我們', ok: true }] }, () => next(`你的木牌和陌生人的「${w}」綁在同一條紅線上。`)); },
+  B(st, o, next) { say2(st, '木牌掛好了，<b>拉紅線沿虛線</b>從你的木牌繫到月老的姻緣簿。', 'god'); trace(st, o, { pts: [[90, 470], [130, 400], [180, 380], [230, 330], [270, 250]], brushSvg: `<circle r="10" fill="#E0443E" stroke="#8A1A10" stroke-width="3"/>`, color: '#E0443E', width: 5, tol: 26 }, () => next(pick(WISH_REPLY))); },
+  C(st, o, next) { const w = pick(STRANGER); say2(st, `柱子上有另一塊陌生香客的木牌：「${esc(w)}」。<b>畫圈用紅線</b>把兩塊綁在一起，互相祝福。`, 'god'); const pq = (dx) => `<g transform="translate(${dx} 0)">${ai('yue/plaque', 56, 66, `<rect x="-26" y="-30" width="52" height="60" rx="6" fill="#E8B060" stroke="#8A5A2B" stroke-width="3"/>`)}</g>`; circle(st, o, { cx: 180, cy: 400, turns: 2, hint: 90, grow: 0, svg: `${pq(-32)}${pq(32)}` }, () => next(`你的木牌和陌生人的「${w}」綁在同一條紅線上。`)); },
 };
 
 /* ====== 土地公・福德樹：搖樹、用聚寶盆接 ====== */

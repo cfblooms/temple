@@ -52,3 +52,12 @@
 .res-card .mini-stars { display: block; margin-top: 8px; font-size: 30px; letter-spacing: 4px; color: #E0A22E; text-shadow: 0 1px 0 #7A4A14; }
 .res-card .mini-time { display: block; margin-top: 2px; font-size: 13.5px; color: #8A5A32; }
 @media (prefers-color-scheme: dark) { .res-card .mini-time { color: #E8D3B0; } }
+
+/* 小玩法小驚喜（mini/surprise.js） */
+.mini-surprise { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 12px; text-align: left;
+  background: linear-gradient(135deg, #FFF1C7, #FFE29A); border: 1.5px solid #D9A63A; color: #5A2A0A; font-size: 14px; line-height: 1.45;
+  animation: msPop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.mini-surprise img { width: 34px; height: 34px; object-fit: contain; flex: none; border-radius: 50%; background: #FFF8E6; }
+.mini-surprise b { display: block; color: #A8322A; font-size: 15px; }
+@keyframes msPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mini-surprise { animation: none; } }

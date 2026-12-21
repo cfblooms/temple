@@ -58,3 +58,21 @@
 .soc-friends li .btn { margin-left: auto; width: auto; min-height: 40px; padding: 0 14px; }
 .soc-fam li small { font-family: inherit; margin-left: auto; }
 .soc-fam li.on { background: #FFE8D2; } .soc-fam li.on small { color: #8E2A1E; font-weight: 700; }
+
+/* 香火季（season.js） */
+.season-bar { position: relative; height: 14px; border-radius: 99px; background: var(--chip, #F4E2B8); overflow: hidden; margin: 6px 0 4px; border: 1px solid rgb(138 90 50 / .35); }
+.season-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #FFB43A, #E0443E); border-radius: 99px; }
+.season-bar s { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgb(255 255 255 / .8); }
+.season-pt { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.season-pt b { font-size: 20px; color: var(--red); }
+.season-tiers { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.season-tiers li { display: grid; grid-template-columns: 24px 56px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--chip, #F4E2B8); font-size: 14px; }
+.season-tiers li.on { background: linear-gradient(90deg, #FFE7A8, #FFD27A); color: #4A2A10; }
+.season-tiers li b { color: var(--red); font-size: 16px; }
+.season-tiers li span { color: var(--muted); font-size: 12.5px; }
+.season-tiers li.on span { color: #7A4A14; }
+.season-tiers li em { font-style: normal; }
+.season-tiers li i { font-style: normal; font-size: 12px; font-weight: 700; color: #2F7A4A; }
+.season-how { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.season-how li { display: flex; justify-content: space-between; padding: 4px 2px; border-bottom: 1px dashed rgb(138 90 50 / .25); }
+.season-how b { color: var(--red); }
