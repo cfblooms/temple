@@ -1874,22 +1874,35 @@ const AREAS = [
   ...(donateOn() ? [{ id: 'donate', name: '香油錢箱', x: 36, y: 43.5, w: 11, cls: 'donate' }] : []),
 ];
 
+const OVERSEAS_STATIONS = [
+  { id: 'singapore', name: '新加坡・天福香火驛站', unlock: 0, title: '平安抵岸', story: '海風吹過南洋街。離開家鄉的人，在節日時仍會替家人留一盞燈。', line: '願想念的人，都平安抵岸。' },
+  { id: 'malaysia', name: '馬來西亞・南洋香火驛站', unlock: 3, title: '同桌吃飯', story: '香火沿著商船與移民的腳步走遠了。供桌上的茶與水果，讓遠方的人想起家裡。', line: '人在遠方，心還是可以一起吃飯。' },
+  { id: 'thailand', name: '曼谷・遠行平安驛站', unlock: 7, title: '遠行平安', story: '旅人把平安符收進行李，也把家鄉的祝福帶到新的城市。', line: '走得再遠，也有一盞燈替你留著。' },
+];
 function openOverseas() {
-  const o = state.overseas || (state.overseas = { visits: 0, stamps: [], last: '' });
+  const o = state.overseas || (state.overseas = { visits: 0, stamps: [], last: '', station: 'singapore' });
   const today = dayKey();
   const hasToday = o.last === today;
-  const body = openSheet('海外香火驛站', `
-    <p class="hint">這是心靈大廟的虛構參訪點，先用故事認識海外香火；不是現實中的合作廟宇，也不代表已經替你完成真實點燈或捐款。</p>
-    <div class="slip"><div class="slip-side"><span>海外參訪</span><span class="lv">新</span></div><p class="poem"><span>新加坡・天福香火驛站</span><span>海風吹過南洋街</span><span>遠方香客共一盞燈</span></p></div>
-    <p>許多離開家鄉的人，仍會在節日時回到廟裡、拜神明、想念家人。今天替遠方的自己與家人留一句平安祝福。</p>
-    <p><b>海外參訪護照</b>：${o.stamps.includes('singapore') ? '已蓋「新加坡・平安抵岸」印章' : '尚未蓋新加坡印章'}<br>已參訪 <b>${o.visits}</b> 次${hasToday ? '・今天已留過祝福' : ''}</p>
-    <div class="row"><button type="button" class="btn gold" id="overVisit" ${hasToday ? 'disabled' : ''}>${hasToday ? '今天已留祝福' : '留下一句平安祝福'}</button></div>`);
-  body.querySelector('#overVisit')?.addEventListener('click', () => {
-    o.last = today; o.visits++;
-    if (!o.stamps.includes('singapore')) o.stamps.push('singapore');
-    save(); wallet.earn(8, '海外參訪平安祝福', 180, 300); sfx.chime();
-    closeSheet(); say('你在新加坡香火驛站替遠方的人留下一句平安。海外印章已蓋入參訪護照，願想念的人都平安抵岸。', 'temple');
-  });
+  const current = OVERSEAS_STATIONS.find((x) => x.id === o.station) || OVERSEAS_STATIONS[0];
+  const canVisit = (x) => o.visits >= x.unlock;
+  const body = openSheet('海外香火驛站', '');
+  const paint = () => {
+    const station = OVERSEAS_STATIONS.find((x) => x.id === o.station) || OVERSEAS_STATIONS[0];
+    body.innerHTML = `
+      <p class="hint">這是心靈大廟的虛構參訪點，先用故事認識海外香火；不是現實中的合作廟宇，也不代表已經替你完成真實點燈或捐款。</p>
+      <div class="slip"><div class="slip-side"><span>海外參訪</span><span class="lv">${o.stamps.includes(station.id) ? '已蓋' : '新'}</span></div><p class="poem"><span>${station.name}</span><span>${station.line}</span><span>遠方香客共一盞燈</span></p></div>
+      <p>${station.story}</p><p><b>海外參訪護照</b>：已蓋 ${o.stamps.length}／${OVERSEAS_STATIONS.length} 枚印章・累計參訪 <b>${o.visits}</b> 次${hasToday ? '・今天已留過祝福' : ''}</p>
+      <div class="chips">${OVERSEAS_STATIONS.map((x) => `<button type="button" class="chip${x.id === station.id ? ' on' : ''}" data-over="${x.id}" ${canVisit(x) ? '' : 'disabled'}>${canVisit(x) ? x.name.split('・')[0] : `參訪 ${x.unlock} 次解鎖`}</button>`).join('')}</div>
+      <div class="row"><button type="button" class="btn gold" id="overVisit" ${hasToday ? 'disabled' : ''}>${hasToday ? '今天已留祝福' : `在${station.name.split('・')[0]}留下平安祝福`}</button></div>`;
+    body.querySelectorAll('[data-over]').forEach((b) => b.addEventListener('click', () => { o.station = b.dataset.over; save(); paint(); }));
+    body.querySelector('#overVisit')?.addEventListener('click', () => {
+      o.last = today; o.visits++;
+      if (!o.stamps.includes(station.id)) o.stamps.push(station.id);
+      save(); wallet.earn(8, '海外參訪平安祝福', 180, 300); sfx.chime();
+      closeSheet(); say(`你在${station.name.split('・')[0]}替遠方的人留下一句平安。${station.title}印章已蓋入參訪護照，${station.line}`, 'temple');
+    });
+  };
+  paint();
 }
 
 function buildMap() {
