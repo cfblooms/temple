@@ -1,7 +1,7 @@
 // 「今日」：把原本兩顆浮在場景上的膠囊（節慶倒數、今日小任務）合成一顆。
 // 點開是一張小面板，再從面板進到原本的節慶印章冊、每日輕任務。
 // 原本的兩顆按鈕還留在畫面裡（CSS 藏起來），這裡只是讀它們的文字、幫忙點它們，所以兩邊的邏輯都不用改。
-export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianBook, decorShop, extras, report, regulars, vows, vowCount, atlas, atlasPct }) {
+export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianBook, decorShop, extras, report, regulars, vows, vowCount, atlas, atlasPct, social, socialOn, socialN }) {
   const fest = $('#festBtn'), quest = $('#questBtn');
   const chip = document.createElement('button');
   chip.type = 'button'; chip.className = 'today-chip'; chip.id = 'todayBtn';
@@ -42,6 +42,10 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v3" stroke="#7A3A1A" stroke-width="1.6"/><ellipse cx="12" cy="13" rx="8" ry="8.5" fill="#E0443E"/><path d="M12 4.5c-3 2-3 15 0 17M12 4.5c3 2 3 15 0 17" stroke="#FFB43A" stroke-width="1.2" fill="none"/><rect x="8" y="3.5" width="8" height="2.4" rx="1" fill="#FFC94A"/><rect x="8" y="20" width="8" height="2.4" rx="1" fill="#FFC94A"/></svg>
           <span><b>節慶印章冊</b><small>${festToday() ? `今天：${festTxt()}` : `下一個：${festTxt()}`}</small></span><i aria-hidden="true">›</i>
         </button>
+        ${socialOn?.() ? `<button type="button" class="today-row" data-go="social">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3c2 2 2 4 0 6-2-2-2-4 0-6zM16 3c2 2 2 4 0 6-2-2-2-4 0-6z" fill="#FFB43A"/><rect x="6" y="9" width="4" height="12" rx="1" fill="#E0443E"/><rect x="14" y="9" width="4" height="12" rx="1" fill="#E0443E"/></svg>
+          <span><b>一起拜</b><small>今天 ${socialN?.() || 0} 人來拜拜・祈福牆・好友點燈・我家的廟</small></span><i aria-hidden="true">›</i>
+        </button>` : ''}
         <button type="button" class="today-row" data-go="atlas">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M12 4v16" stroke="#8A5A32" stroke-width="1.2"/><circle cx="7.5" cy="10" r="2" fill="#E0443E"/><circle cx="16.5" cy="10" r="2" fill="#FFB43A"/><path d="M6 15h3M15 15h3" stroke="#8A5A32" stroke-width="1.3"/></svg>
           <span><b>廟宇圖鑑</b><small>全廟完成度 ${atlasPct?.() ?? 0}%・每月主題</small></span><i aria-hidden="true">›</i>
@@ -70,6 +74,7 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
         </details>` : '<p class="hint">連續參拜 3 天，會解鎖籤詩冊、香客圖鑑、成績單和廟宇擺飾。</p>'}
       </div>`);
     body.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.go === 'social') { closeSheet(); setTimeout(() => social?.(), 60); return; }
       if (b.dataset.go === 'atlas') { closeSheet(); setTimeout(() => atlas?.(), 60); return; }
       if (b.dataset.go === 'vows') { closeSheet(); setTimeout(() => vows?.(), 60); return; }
       if (b.dataset.go === 'report') { closeSheet(); setTimeout(() => report?.(), 60); return; }

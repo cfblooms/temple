@@ -41,3 +41,20 @@
 @media (prefers-reduced-motion: reduce) { .bell-chip, .bell-chip.rung svg { animation: none; } }
 .t-mood { margin: 6px 0 10px; padding: 8px 12px; border-radius: var(--r-sm, 12px); background: #FFF1D2; color: #5A2A14; }
 .t-mood.done { background: #FFE3D2; }
+/* 一起拜（src/social.js） */
+.soc-count { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 4px 0 8px; padding: 12px; border-radius: var(--r-md, 16px); background: linear-gradient(180deg, #FFF1D2, #FBE0A8); color: #7A2A10; }
+.soc-count b { font-size: 40px; font-family: "Noto Serif TC", serif; color: #8E2A1E; line-height: 1; }
+.soc-wishes { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.soc-wishes .chip { min-height: 40px; padding: 6px 14px; }
+.soc-wishes .chip small { margin-left: 6px; font-size: 12px; opacity: .7; }
+.soc-code { font-family: ui-monospace, Menlo, monospace; letter-spacing: 2px; font-size: 17px; color: #8E2A1E; user-select: all; }
+.soc-add { display: flex; gap: 8px; margin: 8px 0; }
+.soc-add input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: var(--r-sm, 12px); border: 1.5px solid var(--gold-line, #E6C68C); font: inherit; background: #FFFCF5; color: #3B1F17; }
+.soc-add .btn { flex: none; width: auto; padding: 0 16px; }
+.soc-friends, .soc-fam { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 6px; }
+.soc-friends li, .soc-fam li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm, 12px); background: #FFF6E2; }
+.soc-friends li b, .soc-fam li b { color: #3B1F17; }
+.soc-friends li small, .soc-fam li small { color: #8A5A32; font-family: ui-monospace, Menlo, monospace; }
+.soc-friends li .btn { margin-left: auto; width: auto; min-height: 40px; padding: 0 14px; }
+.soc-fam li small { font-family: inherit; margin-left: auto; }
+.soc-fam li.on { background: #FFE8D2; } .soc-fam li.on small { color: #8E2A1E; font-weight: 700; }
