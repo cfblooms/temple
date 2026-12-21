@@ -143,7 +143,8 @@ const yuanxiao = {
     const seen = o.state ? (o.state.yxSeen ||= []) : [];
     const qs = pickRiddles(3, seen); if (seen.length > 400) seen.splice(0, seen.length - 400); o.save?.();
     const AT = [[80, 190], [180, 160], [280, 190]];
-    let solved = 0, cur = -1, streak = 0, wrongs = 0, mistakes = 0;
+    let solved = 0, cur = -1, streak = 0, wrongs = 0, mistakes = 0, reveals = 0, hints = 2;
+    const tries = [0, 0, 0];
     st.set(`${backdrop('yuanxiao', { wall: ['#1E1A40', '#3A2050'], table: 560, tableColor: ['#4A3A30', '#2A1E18'], extra: `<path d="M0 100 Q180 150 360 100" stroke="#5A3A2A" stroke-width="3" fill="none"/>${Array.from({ length: 30 }, () => `<circle cx="${rand(0, 360)}" cy="${rand(0, 500)}" r="${rand(.6, 1.6)}" fill="#FFF8D8" opacity="${rand(.3, .9)}"/>`).join('')}` })}
       ${AT.map(([x, y], i) => `<g id="lan${i}" class="fest-hit" data-i="${i}" transform="translate(${x} ${y})">${lantern(false)}<text y="7" text-anchor="middle" class="fest-small" fill="#FFE29A">謎</text></g>`).join('')}
       <g id="sky" style="display:none"></g>`);
@@ -153,13 +154,19 @@ const yuanxiao = {
       if (cur === -2 || st.$('#lan' + i).dataset.done) return;
       cur = i; const r = qs[i]; st.sfx.knock();
       st.say(`燈謎：${r.q}`, 'temple');
-      st.buttons(shuffle(r.opts).map((x) => ({ label: x, on: () => answer(i, x) })));
+      showChoices(i, shuffle(r.opts));
     };
+    function showChoices(i, opts) {
+      const r = qs[i];
+      st.buttons([...opts.map((x) => ({ label: x, on: () => answer(i, x) })), ...(hints > 0 ? [{ label: `請燈官提示（剩 ${hints} 次）`, on: () => {
+        hints--; const wrong = opts.find((x) => x !== r.a); st.say(`燈官小聲提醒：答案是「${r.a[0]}」開頭，先把「${wrong}」排除。`, 'temple'); showChoices(i, opts.filter((x) => x !== wrong));
+      } }] : [])]);
+    }
     st.world.addEventListener('click', (e) => { const g = e.target.closest('[data-i]'); if (g) ask(+g.dataset.i); });
     function answer(i, x) {
       if (cur !== i) return;
       const r = qs[i];
-      if (x !== r.a) { wrongs++; mistakes++; streak = 0; st.say(`不是「${x}」喔，再想想：${r.q}`, 'temple'); st.sfx.knock(); return; }
+      if (x !== r.a) { wrongs++; mistakes++; tries[i]++; streak = 0; st.sfx.knock(); if (tries[i] >= 2) { reveals++; st.buttons([]); st.say(`燈官揭謎：「${r.a}」。這盞燈先記住答案，下一盞再挑戰。`, 'temple'); st.later(700, () => answer(i, r.a)); } else { st.say(`不是「${x}」喔，再想想：${r.q}`, 'temple'); showChoices(i, qs[i].opts); } return; }
       const g = st.$('#lan' + i); g.dataset.done = '1'; g.innerHTML = `${lantern(true)}<text y="7" text-anchor="middle" class="fest-small" fill="#FFF4D0">${r.a}</text>`;
       streak = wrongs === 0 ? streak + 1 : 0; wrongs = 0; solved++; st.progress(solved, 4); st.sfx.chime(); st.burst('star', ...AT[i], 14); if (streak >= 2) st.floatText(`連對 ×${streak}！`, 180, 110, '#FFE29A');
       st.buttons([]); cur = -1;
@@ -189,7 +196,7 @@ const yuanxiao = {
           const y = from[1] - e * (from[1] + 120), x = from[0] + Math.sin(k * 6) * 14;
           place(sky, x, y, 1 - e * .7);
           if (Math.random() < .3) st.emit('spark', x, y + 60 * (1 - e * .7), { vy: 30, vx: rand(-8, 8), life: .6, color: '#FFC94A' });
-        }, () => { st.progress(4, 4); const tag = streak >= 3 ? '燈謎王・三題連對' : `燈謎完成・錯 ${mistakes} 次`; o.done(`${pre}${streak >= 3 ? '三題全部一次答對，燈謎王！' : ''}天燈帶著「${wish}」飛上天了。元宵記得吃湯圓，團團圓圓。`, { tag, text: `選了「${wish}」的天燈，${tag}。` }); });
+        }, () => { st.progress(4, 4); const tag = streak >= 3 ? '燈謎王・三題連對' : `燈謎完成・錯 ${mistakes} 次${reveals ? `・揭謎 ${reveals} 題` : ''}`; o.done(`${pre}${streak >= 3 ? '三題全部一次答對，燈謎王！' : ''}天燈帶著「${wish}」飛上天了。元宵記得吃湯圓，團團圓圓。`, { tag, text: `選了「${wish}」的天燈，${tag}。` }); });
       }
     }
   },
