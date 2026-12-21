@@ -61,3 +61,7 @@
 /* U2 殿內畫面上緣淡出到頂欄底色，不再硬切掉天花板與燈籠 */
 .scene-wrap.wide:not(.festing)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 34px; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, var(--bg), rgb(252 233 220 / 0)); }
 @media (prefers-color-scheme: dark) { .scene-wrap.wide:not(.festing)::before { background: linear-gradient(to bottom, var(--bg), rgb(27 17 14 / 0)); } }
+
+/* 12/21 小按鈕：外觀不變，用透明的點擊範圍補到 44px（看更多、奇遇分享、參拜提示的 ×） */
+.say-know, .qiyu-share { position: relative; }
+.say-know::after, .qiyu-share::after { content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }

@@ -1,5 +1,5 @@
 // 回來的理由（12-21 黏著度方案第 1 批）
-//   R1 補香券：漏了 1～2 天，回來時廟公問要不要用補香券接上連續天數。每月送 1 張（最多存 3 張），也能用福氣幣買。
+//   R1 補香券：漏了 1～2 天（虎爺守護每週免費補一天，先用它；不夠的才用券），回來時廟公問要不要用補香券接上連續天數。每月送 1 張（最多存 3 張），也能用福氣幣買。
 //   R4 虎爺離線禮物：離開 6 小時以上回來，虎爺叼著小禮物等你（福氣幣，偶爾一樣供品）。
 // 存檔：state.bx = { n: 張數, m: 'YYYY-M' 上次送券的月份 }、state.bxAsked = 今天問過的 dayKey、state.seen = 上次離開的時間
 import { wallet } from './wallet.js';
@@ -34,7 +34,12 @@ export function initComeback({ state, save, dayKey, openSheet, closeSheet, sheet
   function offer() {
     const gap = missed();
     if (gap < 1 || gap > 2 || state.bxAsked === dayKey()) return false;
-    const b = bx(), need = gap, have = Math.min(b.n, need), buy = need - have, cost = buy * BX_PRICE;
+    // main.js 的「虎爺守護」每週免費補一天：這週還沒用就先算它的，補香券只補剩下的
+    const m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+    const guard = state.guardWeek !== dayKey(m) ? 1 : 0;
+    const need = gap - guard;
+    if (need < 1) return false;
+    const b = bx(), have = Math.min(b.n, need), buy = need - have, cost = buy * BX_PRICE;
     const can = wallet.balance() >= cost;
     const body = openSheet('補香券', `
       <p class="hint">${gap === 1 ? '昨天' : '這兩天'}沒來，神明有點想你。用補香券接上，連續參拜就不會斷。</p>
@@ -52,7 +57,7 @@ export function initComeback({ state, save, dayKey, openSheet, closeSheet, sheet
     body.querySelector('#bxUse').addEventListener('click', () => {
       if (buy && !wallet.spend(cost, '補香券')) return;
       b.n -= have;
-      state.lastCheckin = daysAgo(1); // 當作昨天有來：今天上香時連續天數會 +1
+      state.lastCheckin = daysAgo(1 + guard); // 當作補到那天有來；剩下一天（若有）由虎爺守護接上，今天上香連續天數照算
       state.bxUsed = (state.bxUsed || 0) + need;
       save(); sfx?.chime?.(); track?.('streak_save', { n: need, paid: buy > 0 ? 1 : 0, streak: state.streak });
       closeSheet();
