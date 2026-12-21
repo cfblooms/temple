@@ -29,6 +29,13 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     <button type="button" class="fest-chip" id="festBtn" aria-label="節慶活動與印章冊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v3" stroke="#7A3A1A" stroke-width="1.6"/><ellipse cx="12" cy="13" rx="8" ry="8.5" fill="#E0443E"/><path d="M12 4.5c-3 2-3 15 0 17M12 4.5c3 2 3 15 0 17" stroke="#FFB43A" stroke-width="1.2" fill="none"/><rect x="8" y="3.5" width="8" height="2.4" rx="1" fill="#FFC94A"/><rect x="8" y="20" width="8" height="2.4" rx="1" fill="#FFC94A"/></svg><span id="festTxt"></span></button>`);
   const host = $('#festHost'), btn = $('#festBtn');
   state.festStamps ||= {};
+  // 印章是完成一次；熟練度讓節慶玩法有理由重玩。舊存檔會自然建立這欄。
+  state.festProgress ||= {};
+  const progress = (id) => state.festProgress[id] || (state.festProgress[id] = { plays: 0, days: [] });
+  const progressLabel = (id) => {
+    const p = progress(id), target = META[id]?.days?.length || 3;
+    return `${Math.min(p.plays, 99)} 次${META[id]?.days ? `・${p.days.length}/${target} 日` : ''}`;
+  };
 
   const stamped = (id) => {
     const s = state.festStamps[id]; if (!s) return false;
@@ -66,9 +73,10 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
       ${ts.map((x) => `<button type="button" class="btn" data-go="${x.f.id}">${x.off === 0 ? '今天是' : `${when(x)}是`}${x.f.name}：${x.f.game}${stamped(x.f.id) && state.festStamps[x.f.id] === dayKey() ? '（已蓋章）' : ''}</button>`).join('')}
       <div class="stamp-grid">${list.map((f) => {
         const n = nd[f.id], s = stamped(f.id);
+        const p = progress(f.id);
         return `<div class="stamp${s ? ' got' : ''}${isToday(f.id) ? ' now' : ''}">
           <div class="stamp-seal" aria-hidden="true">${s ? f.name : ''}</div>
-          <div class="stamp-info"><b>${f.name}</b><span>${f.game}</span><small>${f.date}${n ? `・${n.days === 0 ? '今天' : `${md(n.date)}，還有 ${n.days} 天`}` : ''}</small></div>
+          <div class="stamp-info"><b>${f.name}</b><span>${f.game}</span><small>${f.date}${n ? `・${n.days === 0 ? '今天' : `${md(n.date)}，還有 ${n.days} 天`}` : ''}</small><small class="muted">熟練 ${progressLabel(f.id)}${p.plays >= 3 ? '・已解鎖回饋' : `・再 ${3 - p.plays} 次解鎖回饋`}</small></div>
           ${playable(f.id) ? `<button type="button" class="chip" data-try="${f.id}">${isToday(f.id) ? '開始' : '試玩'}</button>${!s && !isToday(f.id) && !ts.some((x) => x.f.id === f.id) && n && n.days > 180 ? `<button type="button" class="chip" data-makeup="${f.id}">補玩 ${MAKEUP_FU} 福</button>` : ''}` : '<span class="chip soon">籌備中</span>'}
         </div>`;
       }).join('')}</div>
@@ -151,6 +159,22 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     const got = []; let note = '';
     // 好幾天的節慶（春節、中元）在正日每天都能蓋；其他節慶前後三天裡蓋一次就好
     const can = canStamp(f.id, real);
+    let mastery = '';
+    if (real) {
+      const p = progress(f.id);
+      p.plays++;
+      if (META[f.id]?.days) {
+        const di = dayOf(f.id, lunarOf(new Date()));
+        if (di && !p.days.includes(di)) p.days.push(di);
+      }
+      if (p.plays === 3 || p.plays === 7) {
+        const reward = p.plays === 3 ? 30 : 70;
+        wallet?.earn(reward, `${f.name}熟練里程碑`);
+        mastery = `${f.name}熟練 ${p.plays} 次・福氣幣 +${reward}`;
+        got.push(`節慶熟練里程碑・福氣幣 +${reward}`);
+      }
+      save();
+    }
     if (real && !can) note = '這個節慶的章已經蓋過了，玩得開心！';
     if (can) {
       const first = !stamped(f.id);
@@ -161,6 +185,7 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
       const yr = new Date().getFullYear();
       if (FESTIVALS.filter((x) => playable(x.id)).every((x) => stamped(x.id)) && state.festYear !== yr) { state.festYear = yr; save(); got.push('年度擺飾'); onYearDone?.(yr); }
     } else if (!real) note = `這是試玩，節日當天和前後 ${FEST_SPAN} 天來玩才會蓋章。`;
+    if (mastery) note = mastery + (note ? `。${note}` : '。');
     sfx.chime(); sfx.buzz?.([20, 50, 30]);
     paintChip();
     const st = stage; if (!st) return;
