@@ -5,6 +5,7 @@ import { pickBC, countPlay } from './kit.js';
 import { wallet } from '../wallet.js';
 import { pickNew } from './factory.js';
 import { TITLES } from './titles.js';
+import { startClock, grade, starsHtml, canPro, proLimit, SHARD_FOR_GIFT } from './stars.js';
 import * as H from './halls.js';
 import * as F from './fest.js';
 import * as M from './more.js';
@@ -49,6 +50,14 @@ function reward(st, id, v) {
     ctx.save?.();
   } catch { /* 沒有錢包也不影響玩 */ }
 }
+/** ★3 給擺飾碎片；集滿 10 片換一件擺飾（ctx.giftDecor 由 main.js 給） */
+function shard(st, n) {
+  try {
+    const s = ctx.state; s.shard = (s.shard || 0) + n;
+    gotLog.push(`擺飾碎片 +${n}（${Math.min(s.shard, SHARD_FOR_GIFT)}／${SHARD_FOR_GIFT}）`);
+    if (s.shard >= SHARD_FOR_GIFT && ctx.giftDecor) { s.shard -= SHARD_FOR_GIFT; const name = ctx.giftDecor('擺飾碎片集滿'); gotLog.push(`集滿碎片，換到「${name}」`); }
+  } catch { /* 沒有存檔也不影響玩 */ }
+}
 export function initMini(c) {
   ctx = c;
   const wrap = c.$('#sceneWrap');
@@ -68,8 +77,17 @@ export function playItem(id, st, o, next, only) {
   let stash = null;
   if (saved) { stash = document.createElementNS('http://www.w3.org/2000/svg', 'g'); stash.setAttribute('display', 'none'); stash.setAttribute('pointer-events', 'none'); st.svg.appendChild(stash); saved.forEach((n) => stash.appendChild(n)); st.reset?.(0); }
   let ended = false, skipped = false, cur = only || 'A';
+  st.lastV = only || null;
   ctx?.track?.('mini', { id, r: 'start' });
-  const end = (t) => { if (ended) return; ended = true; if (!skipped) ctx?.track?.('mini', { id, v: cur, r: 'done' }); if (!skipped) reward(st, id, cur); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
+  const clock = startClock(st);
+  const end = (t) => { if (ended) return; ended = true;
+    const g = st.grade = ctx && !QUICK.has(id + cur) ? grade(ctx.state, st.gkey = `${id}·${only ? `only-${only}` : cur}`, clock, { assisted: !!st.assisted, skipped, pro: o?.__pro || 0 }) : null;
+    if (!skipped) ctx?.track?.('mini', { id, v: cur, r: 'done', stars: g?.stars || 0 });
+    if (!skipped && !g?.mash) reward(st, id, cur);
+    if (g?.mash) gotLog.push('亂點不給福氣幣');
+    if (g?.stars === 3) shard(st, g.pro && g.proOk ? 3 : 1);
+    if (g?.stars && !st.inMini) st.floatText?.('★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), 180, 210, '#FFE29A'); // 節慶裡的加碼：飄一下星星
+    ctx?.save?.(); st.veteran = false; st.svg.classList.remove('veteran'); st.buttons([]); if (saved?.length) { st.world.replaceChildren(...saved); stash.remove(); }  next(t); /* 殿裡的玩法沒有原本的畫面可還，背景留著 */ };
   def.scene?.(st, o);
   // 卡關保險：40 秒還沒玩完，角落冒出「這關有點難？直接過關」（不給獎勵，原本的流程照走）
   st.later(40000, () => {
@@ -83,10 +101,10 @@ export function playItem(id, st, o, next, only) {
   // 玩過 3 次的老玩家：說明泡泡不再出現，底下的小提示 3 秒後淡掉（CSS .veteran）
   if (!only && countPlay(id) > 3) { st.veteran = true; st.svg.classList.add('veteran'); }
   if (only) return def[only](st, o, end);
-  const extra = (t1) => { let v = pickBC(id); const alt = v === 'B' ? 'C' : 'B';
+  const extra = (t1) => { let v = (o?.__v && def[o.__v]) ? o.__v : pickBC(id); const alt = v === 'B' ? 'C' : 'B';
     // 今天的「每日一問」已經玩過了：點一下就過的加碼換成另一個；兩個都是的話今天就不再出加碼
     if (QUICK.has(id + v) && quickDone()) { if (def[alt] && !QUICK.has(id + alt)) v = alt; else return end(t1); }
-    cur = v; st.later(250, () => { st.buttons([]); def.scene?.(st, o); /* 上一關的家具、掃把、按鈕清掉，不要疊在下一關上 */ def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　'))); }); };
+    cur = v; st.lastV = v; st.later(250, () => { st.buttons([]); def.scene?.(st, o); /* 上一關的家具、掃把、按鈕清掉，不要疊在下一關上 */ def[v](st, o, (t2) => end([t1, t2].filter(Boolean).join('　'))); }); };
   if (!def.A) return extra('');
   def.A(st, o, extra);
 }
@@ -111,12 +129,15 @@ export function runMini(id, o = {}, done) {
   stage = makeStage(host, { sfx: ctx.sfx, say: ctx.say, title, goal: '玩完有福氣幣', // ✕ = 不玩了：同一張結果卡，說清楚沒有獎勵
     onClose: () => { ctx.track?.('mini', { id, r: 'skip' }); stage?.result({ status: 'skip', title: `先不玩「${title}」`, say: '原本的參拜照常進行。', got: [], next: '這次沒有獎勵，之後還會再遇到。', buttons: [{ label: back, primary: true, on: () => { close(); done?.(''); } }] }); } });
   const full = { chars: ctx.chars, me: ctx.chars.me(), esc: ctx.esc, state: ctx.state, save: ctx.save, ...o };
-  const st = stage;
+  const st = stage; st.inMini = true;
+  if (o.__pro) st.goal(`進階挑戰：${o.__pro} 秒內完成`);
   try {
     playItem(id, st, full, (text) => {
       const assisted = !!st.assisted;
-      st.result({ status: assisted ? 'assist' : 'done', title, say: text || '完成了！', got: assisted ? [] : [...gotLog], next: assisted ? '用了「直接過關」，這次沒有獎勵，原本的流程照走。' : (gotLog.length ? '' : '今天的獎勵已經領滿了，照樣玩得開心。'),
-        buttons: [{ label: back, primary: true, on: () => { close(); done?.(text); } }] });
+      const g = st.grade, k = st.gkey, pro = !assisted && !o.__pro && !o.only && k && canPro(ctx.state, k);
+      st.result({ status: assisted ? 'assist' : 'done', title, say: `${text || '完成了！'}${starsHtml(g) ? `<br>${starsHtml(g)}` : ''}`, got: assisted ? [] : [...gotLog], next: assisted ? '用了「直接過關」，這次沒有獎勵，原本的流程照走。' : (gotLog.length ? '' : '今天的獎勵已經領滿了，照樣玩得開心。'),
+        buttons: [{ label: back, primary: true, on: () => { close(); done?.(text); } },
+          ...(pro ? [{ label: `進階挑戰：${proLimit(ctx.state, k)} 秒內完成`, on: () => { const lim = proLimit(ctx.state, k), v = st.lastV; close(); runMini(id, { ...o, __v: v, __pro: lim }, done); } }] : [])] });
     }, o.only);
   } catch (e) { console.error('mini', id, e); close(); done?.(''); }
 }

@@ -2179,7 +2179,7 @@ $('#btnMap').addEventListener('click', () => go('fade', showMap));
 $('#routeBar').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) openStep(b.dataset.step); });
 const cai = initCaishen({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, lunar: () => L });
 const yue = initYuelao({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam, chars: CHARS, me: () => charById(state.char) });
-initMini({ $, state, save, say, sfx, esc, track: stats.track, chars: { byId: charById, me: () => charById(state.char) } });
+initMini({ $, state, save, say, sfx, esc, track: stats.track, giftDecor: (why) => decor.gift(why), chars: { byId: charById, me: () => charById(state.char) } });
 const tudi = initTudigong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });
 const wen = initWenchang({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });
 const ji = initJigong({ $, state, save, say, sfx, burst, emit, openSheet, closeSheet, dayKey, esc, cam });
