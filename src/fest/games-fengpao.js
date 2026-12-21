@@ -119,40 +119,54 @@ const fengpao = {
       <text id="tip" x="180" y="584" text-anchor="middle" class="fest-tip">把護具拖到自己身上</text>`);
     const av = st.$('#av'), rk = st.$('#rockets'), torch = st.$('#torch');
     GEAR.forEach((g) => place(st.$('#gear-' + g.id), ...g.at));
-    st.progress(0, 3);
+    st.progress(0, 5);
     st.zoom(180, FEET - 90, 260, 600);
-    st.say('元宵夜，台南鹽水放蜂炮！炮會直接往人群飛，一定要包緊緊。先把<b>安全帽、毛巾、手套</b>拖到自己身上穿好。', 'temple');
+    const PART = { helmet: '頭上', towel: '脖子', gloves: '身上' };
+    let gi = 0; // 一次只出現一件護具：第幾件
+    const ring = st.add('<g id="gearRing" pointer-events="none"><circle class="rb" fill="none" stroke="#2A0E04" stroke-width="7" opacity=".55"/><circle class="rf" fill="none" stroke="#FFE88A" stroke-width="4" stroke-dasharray="8 7"><animate attributeName="stroke-dashoffset" from="0" to="30" dur="1.4s" repeatCount="indefinite"/></circle></g>');
+    const ringAt = (x, y, r) => ring.querySelectorAll('circle').forEach((c) => { c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r); });
+    function showGear() {
+      const g = GEAR[gi]; if (!g) return;
+      GEAR.forEach((x, i) => { st.$('#gear-' + x.id).style.display = i === gi ? '' : 'none'; });
+      place(st.$('#gear-' + g.id), ...g.at);
+      ringAt(180 + g.to[0], FEET + g.to[1], (g.r || 46) * .75); ring.style.display = '';
+      st.progress(gi, 5); st.goal(`第 ${gi + 1}／3 件：${g.name} → ${PART[g.id]}`);
+      st.$('#tip').textContent = `把${g.name}拖到${PART[g.id]}的虛線圈`;
+    }
+    st.say('元宵夜，台南鹽水放蜂炮！炮會直接往人群飛，一定要包緊緊。<b>一件一件</b>穿：先拿<b>安全帽</b>，拖到虛線圈就會自動戴好。', 'temple');
+    showGear();
 
     /* ---------- 第一步：穿護具 ---------- */
     const wear = (g) => {
+      if (GEAR[gi] !== g) return;
       st.$('#gear-' + g.id).style.display = 'none';
       st.$('#g' + g.id[0].toUpperCase() + g.id.slice(1)).style.display = '';
       if (g.id === 'gloves') st.$('#fpHands').style.display = 'none';
-      worn++; st.sfx.knock(); st.burst('star', 180 + g.to[0], FEET + g.to[1], 10);
-      if (worn < GEAR.length) st.say(`穿好了，${g.why}。還有 ${GEAR.length - worn} 樣。`, 'temple');
-      else st.later(400, () => { st.buttons([]); playItem('hujv', st, o, () => readyToLight()); });
+      worn++; gi++; st.sfx.knock(); st.burst('star', 180 + g.to[0], FEET + g.to[1], 10);
+      if (worn < GEAR.length) { showGear(); st.say(`穿好了，${g.why}。下一件：<b>${GEAR[gi].name}</b>。`, 'temple'); }
+      else { ring.style.display = 'none'; st.progress(3, 5); st.later(400, () => { st.buttons([]); playItem('hujv', st, o, () => readyToLight()); }); }
     };
     GEAR.forEach((g) => {
-      const el = st.$('#gear-' + g.id), target = [180 + g.to[0], FEET + g.to[1]], R = g.r || 46;
-      let pos = [...g.at], fin = [...g.at];
+      const el = st.$('#gear-' + g.id), target = [180 + g.to[0], FEET + g.to[1]], R = (g.r || 46) * 1.5;
+      let pos = [...g.at], fin = [...g.at], start = null, moved = false;
       st.hold(el, {
         magnet: () => [...target, R],
-        onMove(x, y, p) { if (phase !== 'dress') return; pos = [x, y]; fin = [p.x, p.y]; place(el, x, y, 1.1); },
+        onStart(x, y, p) { start = [p.x, p.y]; moved = false; },
+        onMove(x, y, p) { if (phase !== 'dress') return; pos = [x, y]; fin = [p.x, p.y]; if (start && D(fin, start) > 10) moved = true; place(el, x, y, 1.1); },
         onUp() {
           if (phase !== 'dress') return;
-          // 道具或手指（道具浮在手指上方，畫面下緣手指放不下去）其中一個到了就算
-          if (D(pos, target) < R * .8 || D(fin, target) < R * .8) wear(g);
-          else { flyTo(st, el, pos, g.at, 300); st.say(`把${g.name}拖到自己的${g.id === 'helmet' ? '頭上' : g.id === 'towel' ? '脖子' : '身上'}。`, 'temple'); }
+          // 沒拖動、只點一下：自動飛上去戴好（自動吸附）；拖到附近放開也會吸過去
+          if (!moved || D(pos, target) < R * .8 || D(fin, target) < R * .8) { flyTo(st, el, pos, target, 220, () => wear(g)); }
+          else { flyTo(st, el, pos, g.at, 300); st.say(`把${g.name}拖到自己的${PART[g.id]}（虛線圈），或直接點它。`, 'temple'); }
         },
       });
     });
-    st.buttons([{ label: '幫我穿', on: () => { if (phase === 'dress') st.buttons([]);
-      if (phase === 'dress') GEAR.forEach((g) => st.$('#gear-' + g.id).style.display !== 'none' && wear(g)); } }]);
+    st.buttons([{ label: '幫我穿', on: () => { if (phase !== 'dress') return; st.buttons([]); while (gi < GEAR.length) wear(GEAR[gi]); } }]);
 
     /* ---------- 第二步：點炮城 ---------- */
     let tpos = [...TORCH], heat = 0, lit = false;
     function readyToLight() {
-      phase = 'light'; st.progress(1, 3);
+      phase = 'light'; st.progress(3, 5); st.goal('點燃引信：按住點火香，靠近炮城右下角');
       torch.style.display = ''; place(torch, ...TORCH);
       st.$('#fuseRing').setAttribute('opacity', '1');
       st.zoom(240, 330, 240);
@@ -201,7 +215,7 @@ const fengpao = {
     }
     function startDodge() {
       if (!st.alive) return;
-      phase = 'dodge'; st.progress(2, 3);
+      phase = 'dodge'; st.progress(4, 5); st.goal('左右滑動閃沖天炮，撐滿 30 秒');
       st.$('#hud').style.display = ''; paintShields();
       st.reset(500); // 整座炮城到自己都要看得到
       st.$('#tip').textContent = '';
@@ -285,7 +299,7 @@ const fengpao = {
       requestAnimationFrame(loop);
     }
     function end(full) {
-      ended = true; phase = 'end'; st.progress(3, 3); st.buttons([]);
+      ended = true; phase = 'end'; st.progress(5, 5); st.buttons([]);
       rockets.forEach((r) => r.el.remove()); golds.forEach((g) => g.el.remove());
       if (full) addWang(20);
       const score = Math.min(100, Math.floor(wang));

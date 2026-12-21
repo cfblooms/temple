@@ -1,0 +1,8 @@
+// 小加碼的名字：專注模式頂端和結果卡用
+export const TITLES = {
+  chunqiu: '春秋讀書', fantaisui: '犯太歲', jiwine: '濟公的酒', mochi: '麻糬', mupeach: '蟠桃', offer: '擺供品', plaque: '許願牌', sansnack: '三太子點心', tree: '福德樹', tsoil: '添燈油', wa: '娃娃', wenbuns: '文昌包子', wenveg: '聰明菜', yuecandy: '月老喜糖', zsshoes: '虎頭鞋',
+  bianpao: '放鞭炮', bridge: '搭橋', bugs: '抓蟲', climb: '登高', dingzhuo: '頂桌', fridge: '冰箱', hujv: '虎爺', jiama: '金馬', kowtow: '三跪九叩', lidan: '立蛋', paiwei: '牌位', pudu: '普渡', touxiang: '搶頭香', wushui: '五水', xiangan: '想安', zuoshiliu: '座石榴',
+  amulet: '平安符', ancabinet: '安太歲', banquetserve: '辦桌上菜', belly: '摸彌勒肚', candle: '點蠟燭', card: '祈福卡', fahuiwork: '法會幫手', gatestep: '山門台階', incense: '上香', ingot: '元寶', jingtian: '敬天', joss: '燒金紙', lamp: '點燈', lightsout: '熄燈', loan: '發財金', mapnews: '廟口消息', match: '配對', muyubeat: '敲木魚', pondguest: '放生池客人', raojingstop: '遶境停駕', route: '巡禮路線', shuwen: '疏文', studymate: '自習室', sutraline: '抄經', tudiwater: '澆福德樹', wheel: '風火輪', zsgrow: '註生栽花',
+  cjbowls: '圍爐飯碗', cjcoins: '壓歲錢', cjguess: '猜紅包', cjhide: '躲親戚', cjinvite: '邀請客人', cjlantern: '春節燈籠', cjlights: '春節點燈', cjlion: '舞獅', cjquilt: '蓋被', cjreport: '回報', cjsweep: '掃地', cjtraffic: '交通', cjtrash: '倒垃圾',
+  cxcouplet: '挑春聯', cxhotpot: '圍爐火鍋', cxveg: '長年菜', cyclimb: '重陽登高', cykite: '放風箏', dwboat: '划龍舟', dwwudu: '五毒', dzrub: '搓湯圓', dzsticky: '黏門窗', mzcrawl: '媽祖遶境', qgladder: '乞龜爬梯', qgsprinkle: '乞龜撒米', qgtug: '乞龜拔河', qmask: '清明面具', qmroll: '潤餅', qxneedle: '七夕穿針', qxyanzhi: '胭脂', ssbubbles: '送神泡泡', sszao: '送灶神', wybun: '夾刈包', wyspin: '尾牙轉圓桌', wytoast: '尾牙敬酒', yxlantern: '元宵燈籠', yxstroll: '元宵逛燈', zqpomelo: '中秋柚子', zqqie: '中秋烤肉', zyboat: '中元水燈',
+};

@@ -4,6 +4,7 @@ import { makeStage } from '../fest/core.js';
 import { pickBC, countPlay } from './kit.js';
 import { wallet } from '../wallet.js';
 import { pickNew } from './factory.js';
+import { TITLES } from './titles.js';
 import * as H from './halls.js';
 import * as F from './fest.js';
 import * as M from './more.js';
@@ -12,7 +13,7 @@ import * as MF from './morefest.js';
 export const ITEMS = { ...H, ...F, ...M, ...MF };
 for (const k of Object.keys(ITEMS)) if (typeof ITEMS[k] !== 'object' || !(ITEMS[k].A || ITEMS[k].B)) delete ITEMS[k];
 
-let ctx = null, stage = null, hidden = [];
+let ctx = null, stage = null, hidden = [], gotLog = [];
 // 「點一下就過」的玩法（單題三選一、對準點一下；機器人亂點 4 秒就過）：算「每日一問」，一天只給一次獎勵，連續 7 天有稱號。
 const QUICK = new Set(["amuletC", "ancabinetB", "ancabinetC", "bellyB", "bugsB", "cardB", "chunqiuC", "cjguessB", "cjguessC", "cjhideC", "cjinviteB", "cjlionB", "cjquiltB", "cjquiltC", "cjreportB", "cjsweepC", "cjtrafficB", "climbC", "cxcoupletB", "cxhotpotB", "cxvegB", "cxvegC", "cyclimbB", "cykiteB", "dingzhuoB", "dwboatB", "dwboatC", "dwwuduC", "dzrubB", "dzrubC", "dzstickyC", "fahuiworkC", "fantaisuiB", "fantaisuiC", "gatestepB", "hujvB", "hujvC", "incenseC", "ingotB", "ingotC", "jiamaC", "jingtianB", "jingtianC", "jiwineB", "jiwineC", "jossB", "lampB", "lampC", "lidanC", "lightsoutB", "lightsoutC", "loanC", "mapnewsB", "mochiC", "muyubeatB", "muyubeatC", "mzcrawlB", "paiweiC", "plaqueB", "plaqueC", "puduB", "puduC", "qgladderC", "qgtugC", "qmaskB", "qmaskC", "qmrollB", "qmrollC", "qxneedleC", "qxyanzhiB", "qxyanzhiC", "raojingstopB", "routeB", "sansnackC", "ssbubblesC", "sszaoB", "sszaoC", "studymateC", "sutralineB", "sutralineC", "touxiangB", "touxiangC", "treeB", "treeC", "tsoilB", "tudiwaterB", "waB", "wenbunsB", "wenbunsC", "wenvegC", "wheelB", "wushuiB", "wyspinB", "wyspinC", "wytoastB", "yuecandyB", "yuecandyC", "yxlanternB", "yxlanternC", "yxstrollB", "zqpomeloB", "zqqieB", "zqqieC", "zuoshiliuB", "zuoshiliuC", "zyboatC"]);
 
@@ -24,8 +25,8 @@ function dailyQ(st) {
     if (q.d === today) return true;
     const y = new Date(Date.now() - 864e5).toDateString();
     q.streak = q.last === y ? q.streak + 1 : 1; q.d = today; q.last = today;
-    wallet.earn(2, 'dailyq'); st.floatText?.('每日一問 +2', 180, 250, '#FFE29A');
-    if (q.streak % 7 === 0) { wallet.earn(20, 'dailyq-week'); ctx.say?.(`「每日一問」連續 ${q.streak} 天，廟公送你「靈光達人」稱號和 20 福氣！`, 'god'); }
+    wallet.earn(2, 'dailyq'); gotLog.push('福氣幣 +2（每日一問）'); st.floatText?.('每日一問 +2', 180, 250, '#FFE29A');
+    if (q.streak % 7 === 0) { wallet.earn(20, 'dailyq-week'); gotLog.push('福氣幣 +20（連續 7 天）'); ctx.say?.(`「每日一問」連續 ${q.streak} 天，廟公送你「靈光達人」稱號和 20 福氣！`, 'god'); }
     ctx.save?.();
   } catch { /* 沒有錢包也不影響玩 */ }
   return false;
@@ -39,11 +40,11 @@ function reward(st, id, v) {
     const s = ctx.state, today = new Date().toDateString(), r = (s.minirw ||= { d: '', n: 0, days: [] });
     if (r.d !== today) { r.d = today; r.n = 0; }
     if (r.n >= 12) return;
-    r.n += 2; wallet.earn(2, 'mini'); st.floatText?.('福氣 +2', 180, 250, '#FFE29A');
+    r.n += 2; wallet.earn(2, 'mini'); gotLog.push('福氣幣 +2'); st.floatText?.('福氣 +2', 180, 250, '#FFE29A');
     if (!r.days.includes(today)) {
       r.days.push(today); r.days = r.days.slice(-7);
       const d = (i) => new Date(Date.now() - i * 864e5).toDateString();
-      if (r.days.length >= 7 && [0, 1, 2, 3, 4, 5, 6].every((i) => r.days.includes(d(i)))) { wallet.earn(20, 'mini-week'); r.days = []; ctx.say?.('連續 7 天都有玩加碼，廟公送你「勤勞香客」稱號和 20 福氣！', 'god'); }
+      if (r.days.length >= 7 && [0, 1, 2, 3, 4, 5, 6].every((i) => r.days.includes(d(i)))) { wallet.earn(20, 'mini-week'); gotLog.push('福氣幣 +20（連續 7 天）'); r.days = []; ctx.say?.('連續 7 天都有玩加碼，廟公送你「勤勞香客」稱號和 20 福氣！', 'god'); }
     }
     ctx.save?.();
   } catch { /* 沒有錢包也不影響玩 */ }
@@ -76,7 +77,7 @@ export function playItem(id, st, o, next, only) {
     const host = st.svg.parentElement; if (!host) return;
     const b = document.createElement('button'); b.type = 'button'; b.textContent = '這關有點難？直接過關';
     b.style.cssText = 'position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);z-index:9;padding:9px 16px;border-radius:99px;border:1.5px solid #C99A3A;background:rgb(255 246 232 / .96);color:#5A2A0A;font-size:14px;font-weight:700;box-shadow:0 2px 8px rgb(0 0 0 / .3)';
-    b.addEventListener('click', () => { ctx?.track?.('mini', { id, v: cur, r: 'assist' }); skipped = true; b.remove(); end('先過關，下次再來挑戰！'); });
+    b.addEventListener('click', () => { ctx?.track?.('mini', { id, v: cur, r: 'assist' }); skipped = true; st.assisted = true; b.remove(); end('先過關，下次再來挑戰！'); });
     host.appendChild(b); st.onCleanup(() => b.remove());
   });
   // 玩過 3 次的老玩家：說明泡泡不再出現，底下的小提示 3 秒後淡掉（CSS .veteran）
@@ -105,13 +106,17 @@ export function runMini(id, o = {}, done) {
   hidden.forEach((el) => { el.dataset.miniHid = '1'; el.hidden = true; });
   host.hidden = false; wrap.classList.add('festing');
   const close = () => { stage?.destroy(); stage = null; host.hidden = true; wrap.classList.remove('festing'); hidden.forEach((el) => { if (el.dataset.miniHid) { el.hidden = false; delete el.dataset.miniHid; } }); hidden = []; };
-  stage = makeStage(host, { sfx: ctx.sfx, say: ctx.say, onClose: () => { ctx.track?.('mini', { id, r: 'skip' }); close(); done?.(''); } }); // ✕ = 不玩了，直接完成
+  gotLog = [];
+  const title = TITLES[id] || '小加碼', back = o.doneLabel === '好了' || !o.doneLabel ? '回殿裡繼續' : o.doneLabel;
+  stage = makeStage(host, { sfx: ctx.sfx, say: ctx.say, title, goal: '玩完有福氣幣', // ✕ = 不玩了：同一張結果卡，說清楚沒有獎勵
+    onClose: () => { ctx.track?.('mini', { id, r: 'skip' }); stage?.result({ status: 'skip', title: `先不玩「${title}」`, say: '原本的參拜照常進行。', got: [], next: '這次沒有獎勵，之後還會再遇到。', buttons: [{ label: back, primary: true, on: () => { close(); done?.(''); } }] }); } });
   const full = { chars: ctx.chars, me: ctx.chars.me(), esc: ctx.esc, state: ctx.state, save: ctx.save, ...o };
   const st = stage;
   try {
     playItem(id, st, full, (text) => {
-      ctx.say(text || '完成了！', 'god');
-      st.buttons([{ label: o.doneLabel || '完成', primary: true, on: () => { close(); done?.(text); } }]);
+      const assisted = !!st.assisted;
+      st.result({ status: assisted ? 'assist' : 'done', title, say: text || '完成了！', got: assisted ? [] : [...gotLog], next: assisted ? '用了「直接過關」，這次沒有獎勵，原本的流程照走。' : (gotLog.length ? '' : '今天的獎勵已經領滿了，照樣玩得開心。'),
+        buttons: [{ label: back, primary: true, on: () => { close(); done?.(text); } }] });
     }, o.only);
   } catch (e) { console.error('mini', id, e); close(); done?.(''); }
 }

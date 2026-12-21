@@ -1,0 +1,50 @@
+/* 專注模式＋統一結果卡 */
+.focus-bar { display: none; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px; }
+.focus-bar .fb-txt { display: grid; min-width: 0; line-height: 1.25; }
+.focus-bar .fb-title { font-size: 15px; font-weight: 800; color: var(--ink, #3B1F17); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.focus-bar .fb-goal { font-size: 12.5px; color: #7A3A1A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.focus-bar .fb-step { display: flex; align-items: center; gap: 4px; flex: none; font-size: 12.5px; font-weight: 700; color: #7A3A1A; }
+.focus-bar .fb-step i { width: 9px; height: 9px; border-radius: 50%; background: rgb(122 58 26 / .25); }
+.focus-bar .fb-step i.on { background: #D9A21E; }
+.focus-bar .fb-step span { margin-right: 2px; }
+@media (prefers-color-scheme: dark) {
+  .focus-bar .fb-title { color: #FFE9C8; } .focus-bar .fb-goal, .focus-bar .fb-step { color: #F0C48A; }
+  .focus-bar .fb-step i { background: rgb(240 196 138 / .3); }
+}
+/* 專注：小遊戲中只留名稱、目標、進度、操作區、跳過、聲音設定 */
+.app:has(#sceneWrap.festing:not([hidden])) header.top > :is(.me, .lunar) { display: none; }
+.app:has(#sceneWrap.festing:not([hidden])) header.top .top-right > :not(.snd-btn) { display: none; }
+.app:has(#sceneWrap.festing:not([hidden])) header.top .focus-bar:not([hidden]) { display: flex; }
+.app:has(#sceneWrap.festing:not([hidden])) header.top { justify-content: space-between; }
+.app:has(#sceneWrap.festing) .fest-host .fest-steps { display: none; } /* 進度改放頂端專注列 */
+.app:has(#sceneWrap.festing) #sceneWrap > :is(.gods, .fest-chip, .quest-chip, .basket-chip, .mini-invite, .rite) { display: none !important; }
+
+/* 統一結果卡 */
+.res-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 12; width: min(88%, 340px); max-height: 86%; overflow: auto; box-sizing: border-box; padding: 18px 18px 14px; border-radius: 20px; background: #FFF6E6; color: #3B1F17; border: 2px solid #C99A3A; box-shadow: 0 10px 32px rgb(0 0 0 / .5); text-align: center; animation: resIn .28s ease-out; }
+@keyframes resIn { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
+.res-back { position: absolute; inset: 0; z-index: 11; background: rgb(20 8 4 / .55); }
+.res-badge { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 12px; border-radius: 99px; background: #2E8B57; color: #fff; }
+.res-card.skip .res-badge { background: #8A7A6A; }
+.res-card.assist .res-badge { background: #B8791E; }
+.res-card.fail .res-badge { background: #B3261E; }
+.res-card h3 { margin: 8px 0 4px; font-size: 19px; font-weight: 900; color: #8E2A1E; }
+.res-card .res-say { margin: 0 0 8px; font-size: 14.5px; line-height: 1.55; }
+.res-got { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 10px; }
+.res-got span { font-size: 13.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: #FFE9B8; color: #6A3A08; border: 1px solid #E3C06A; }
+.res-got .none { background: #EFE7DA; color: #6A5A4A; border-color: #D8CCB8; font-weight: 600; }
+.res-next { margin: 4px 0 6px; font-size: 12.5px; color: #7A5A3A; }
+.res-btns { display: grid; gap: 8px; margin-top: 6px; }
+.res-btns button { border: 0; border-radius: 999px; padding: 11px 16px; font-size: 15px; font-weight: 700; background: #F3E2C2; color: #3B1F17; min-height: 44px; }
+.res-btns button.primary { background: #E0443E; color: #FFF4E0; }
+@media (prefers-color-scheme: dark) {
+  .res-card { background: #3A2118; color: #FFE9C8; border-color: #A87A2A; }
+  .res-card h3 { color: #FFC98A; } .res-next { color: #D8B890; }
+  .res-got span { background: #5A3A18; color: #FFE0A0; border-color: #8A6420; } .res-got .none { background: #46342A; color: #D8C0A0; border-color: #6A5240; }
+  .res-btns button { background: #5A3A2A; color: #FFE9C8; } .res-btns button.primary { background: #C8382E; color: #FFF4E0; }
+}
+
+/* 首頁只突出一個「下一步」：動作列上亮著的那顆加「下一步」小標；它還在的時候，節慶／今日膠囊不再同時閃 */
+.bar button.next { position: relative; overflow: visible; }
+.bar button.next::after { content: '下一步'; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 1px 9px; border-radius: 99px; background: #B3261E; color: #FFF4E0; font-size: 11px; font-weight: 800; line-height: 1.5; letter-spacing: .04em; box-shadow: 0 1px 3px rgb(0 0 0 / .35); pointer-events: none; white-space: nowrap; }
+.bar .more-btn.next::after { content: '下一步'; }
+.app:has(.bar button.next) :is(.fest-chip.today, .today-chip.fest) { animation: none; }
