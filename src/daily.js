@@ -174,6 +174,8 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
   function open(goAct) {
     const t = today();
     const found = QIYU.filter((e) => state.qiyu?.[e.id]).length;
+    const nextQiyu = QIYU.find((e) => !state.qiyu?.[e.id]);
+    const qiyuGoal = found >= 10 ? '奇遇圖鑑已過半，剩下的故事值得慢慢等。' : `再找到 ${Math.min(10, found + 1)} 種，可完成下一個收集小目標。`;
     const back = !t.claimed && !doneN() && state.stampDays?.length && !stampDays().includes(dayKey(new Date(Date.now() - 864e5)));
     const n = doneN(), wk = weekKeys(), ws = weekStamped();
     const body = openSheet('今日在廟裡', `
@@ -190,7 +192,8 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
       <div class="week-stamps">${wk.map((k, i) => `<i class="${stampDays().includes(k) ? 'on' : ''}${k === dayKey() ? ' now' : ''}"><span>${'一二三四五六日'[i]}</span></i>`).join('')}</div>
       ${weekReady() ? '<button type="button" class="btn gold" id="qWeek">領這週的回顧卡</button>' : state.weekClaim === weekKey() ? '<p class="hint">這週的回顧卡已經收下了。</p>' : '<p class="hint">不用連續，漏掉的日子也不會清空。</p>'}
       <h3 class="quest-h">奇遇圖鑑 <small>${found}/${QIYU.length}</small></h3>
-      <div class="qiyu-grid">${QIYU.map((e) => { const c = state.qiyu?.[e.id]; return `<div class="qiyu ${c ? 'on' : ''}"><b>${c ? e.name : '？？？'}</b><small>${c ? `遇過 ${c} 次` : esc(e.hint)}</small></div>`; }).join('')}</div>
+      <p class="hint">${qiyuGoal}${nextQiyu ? ` 下一個線索：${esc(nextQiyu.hint)}` : ' 所有奇遇都已記在你的香火簿。'}</p>
+      <div class="qiyu-grid">${QIYU.map((e, i) => { const c = state.qiyu?.[e.id]; const rarity = i < 2 ? '稀有' : i < 7 ? '少見' : '常見'; return `<div class="qiyu ${c ? 'on' : ''}"><b>${c ? e.name : '？？？'}</b><small>${rarity}・${c ? `遇過 ${c} 次` : esc(e.hint)}</small></div>`; }).join('')}</div>
       <h3 class="quest-h">各殿香火</h3>
       <p class="hint">每天在一座殿上香，那座殿的香火就 +1 天。神明列頭像的金色外圈滿了就升一級。</p>
       <div class="xh-grid">${hallIds.map((h) => { const x = xh(h); return `<div class="xh"><img src="${H(h).face}" alt=""><b>${H(h).god}</b><small>${x.lv ? `Lv.${x.lv}` : '還沒拜過'}・${x.days} 天</small>${x.lv ? `<small>${TITLE(H(h).god, x.lv)}</small>` : ''}</div>`; }).join('')}</div>
