@@ -1,7 +1,7 @@
 // 「今日」：把原本兩顆浮在場景上的膠囊（節慶倒數、今日小任務）合成一顆。
 // 點開是一張小面板，再從面板進到原本的節慶印章冊、每日輕任務。
 // 原本的兩顆按鈕還留在畫面裡（CSS 藏起來），這裡只是讀它們的文字、幫忙點它們，所以兩邊的邏輯都不用改。
-export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianBook, decorShop, extras, report, regulars, vows, vowCount }) {
+export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianBook, decorShop, extras, report, regulars, vows, vowCount, atlas, atlasPct }) {
   const fest = $('#festBtn'), quest = $('#questBtn');
   const chip = document.createElement('button');
   chip.type = 'button'; chip.className = 'today-chip'; chip.id = 'todayBtn';
@@ -33,7 +33,7 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
       <p class="today-lunar">${($('#lunar')?.innerHTML || '').replace(/<br>/g, '・').replace(/<[^>]+>/g, '')}</p>
       <p class="hint">今天有什麼，都在這裡。小任務不用每天全做，漏掉的不會清空。連續上香每週有一次虎爺守護，漏一天也不歸零。</p>
       <div class="today-list">${(() => { const e = extras?.(); return e ? `
-        <div class="today-row${e.challengeDone ? '' : ' hot'}" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFB43A" stroke="#8A5A32" stroke-width="1.2"/></svg><span><b>今日挑戰</b><small>${e.challenge}<br>值日神明：${e.god}</small></span></div>` : ''; })()}
+        <div class="today-row${e.challengeDone ? '' : ' hot'}" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFB43A" stroke="#8A5A32" stroke-width="1.2"/></svg><span><b>今日挑戰</b><small>${e.challenge}<br>值日神明：${e.god}${e.rule ? `<br>${e.rule}` : ''}</small></span></div>` : ''; })()}
         <button type="button" class="today-row${questReady() ? ' hot' : ''}" data-go="quest">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#C2372B" stroke-width="1.5"/></svg>
           <span><b>每日小任務</b><small>${questReady() ? '印章待領，點開收下' : questTxt()}</small></span><i aria-hidden="true">›</i>
@@ -41,6 +41,10 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
         <button type="button" class="today-row${festToday() ? ' hot' : ''}" data-go="fest">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v3" stroke="#7A3A1A" stroke-width="1.6"/><ellipse cx="12" cy="13" rx="8" ry="8.5" fill="#E0443E"/><path d="M12 4.5c-3 2-3 15 0 17M12 4.5c3 2 3 15 0 17" stroke="#FFB43A" stroke-width="1.2" fill="none"/><rect x="8" y="3.5" width="8" height="2.4" rx="1" fill="#FFC94A"/><rect x="8" y="20" width="8" height="2.4" rx="1" fill="#FFC94A"/></svg>
           <span><b>節慶印章冊</b><small>${festToday() ? `今天：${festTxt()}` : `下一個：${festTxt()}`}</small></span><i aria-hidden="true">›</i>
+        </button>
+        <button type="button" class="today-row" data-go="atlas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M12 4v16" stroke="#8A5A32" stroke-width="1.2"/><circle cx="7.5" cy="10" r="2" fill="#E0443E"/><circle cx="16.5" cy="10" r="2" fill="#FFB43A"/><path d="M6 15h3M15 15h3" stroke="#8A5A32" stroke-width="1.3"/></svg>
+          <span><b>廟宇圖鑑</b><small>全廟完成度 ${atlasPct?.() ?? 0}%・每月主題</small></span><i aria-hidden="true">›</i>
         </button>
         <button type="button" class="today-row" data-go="vows">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5" fill="#E8B86A" stroke="#7A4A14" stroke-width="1.3"/><path d="M12 1v3" stroke="#C2372B" stroke-width="1.6"/><path d="M9 9h6M9 13h6M9 17h3" stroke="#7A2A10" stroke-width="1.4"/></svg>
@@ -66,6 +70,7 @@ export function initToday({ $, unlocked, wrap, openSheet, closeSheet, sfx, qianB
         </details>` : '<p class="hint">連續參拜 3 天，會解鎖籤詩冊、香客圖鑑、成績單和廟宇擺飾。</p>'}
       </div>`);
     body.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.go === 'atlas') { closeSheet(); setTimeout(() => atlas?.(), 60); return; }
       if (b.dataset.go === 'vows') { closeSheet(); setTimeout(() => vows?.(), 60); return; }
       if (b.dataset.go === 'report') { closeSheet(); setTimeout(() => report?.(), 60); return; }
       if (b.dataset.go === 'regulars') { closeSheet(); setTimeout(() => regulars?.(), 60); return; }

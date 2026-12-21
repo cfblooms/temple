@@ -20,3 +20,24 @@
 .vow-row.st-let { opacity: .6; }
 @media (prefers-reduced-motion: reduce) { .vow-plaque { animation: none; } }
 @media (prefers-color-scheme: dark) { .vow-god { color: #F3DDB8; } }
+/* 廟宇圖鑑總覽（src/atlas.js） */
+.atl-top { display: flex; gap: 14px; align-items: center; margin: 4px 0 12px; }
+.atl-ring { --p: 0; flex: none; width: 96px; height: 96px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(closest-side, #FFF8EA 78%, transparent 80% 100%), conic-gradient(#D9A04A calc(var(--p) * 1%), #EADCC2 0); }
+.atl-ring b { font-size: 24px; color: #8E2A1E; line-height: 1; }
+.atl-ring small { font-size: 11px; color: #8A5A32; }
+.atl-month { padding: 10px 12px; border-radius: var(--r-sm, 12px); background: #FFF1D2; border: 1.5px solid var(--gold-line, #E6C68C); margin-bottom: 10px; }
+.atl-month b { display: block; color: #8E2A1E; } .atl-month small { color: #8A5A32; }
+.atl-month .meter { height: 8px; border-radius: 99px; background: #EADCC2; overflow: hidden; margin-top: 6px; } .atl-month .meter i { display: block; height: 100%; background: linear-gradient(90deg, #E0A22E, #C2372B); }
+.atl-month.done { background: #FFE8D6; }
+.atl-list { display: grid; gap: 6px; }
+.atl-pct { font-style: normal; font-weight: 800; color: #8E2A1E; margin-left: auto; padding-right: 6px; }
+/* 晨鐘暮鼓、虎爺心情（src/rhythm.js） */
+.bell-chip { position: absolute; left: 10px; bottom: 14px; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 7px 14px 7px 9px; min-height: 44px; border-radius: var(--r-pill, 999px); border: 1.5px solid var(--gold-line, #E6C68C); background: var(--surface, #FFF8EA); box-shadow: var(--sh-float); font: inherit; font-weight: 800; color: #7A2A10; cursor: pointer; animation: bellIn .5s var(--ease-out, ease-out); }
+.bell-chip svg { width: 26px; height: 26px; }
+.bell-chip.rung svg { animation: bellSwing .35s ease-in-out 4 alternate; transform-origin: 50% 20%; }
+.festing .bell-chip { display: none; }
+@keyframes bellIn { from { transform: translateY(12px); opacity: 0; } }
+@keyframes bellSwing { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .bell-chip, .bell-chip.rung svg { animation: none; } }
+.t-mood { margin: 6px 0 10px; padding: 8px 12px; border-radius: var(--r-sm, 12px); background: #FFF1D2; color: #5A2A14; }
+.t-mood.done { background: #FFE3D2; }
