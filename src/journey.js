@@ -12,7 +12,7 @@ const GUIDE = [null, 'main', 'wen', 'gy', 'san', 'ji', 'yue', 'zs']; // 第 1–
 const GIFT = { 3: { shard: 3 }, 7: { decor: 1 }, 14: { bx: 1 }, 21: { shard: 5 }, 30: { decor: 1, title: '滿月香客' } };
 export const JOURNEY_DAYS = 30;
 
-export function createJourney({ state, save, dayKey, halls, toast, esc, decor, shard }) {
+export function createJourney({ state, save, dayKey, halls, toast, esc, decor, shard, onDay }) {
   if (!state.journey) state.journey = { on: !state.lastCheckin && !(state.affection > 0) && !(state.bestStreak > 0), days: [], skip: 0, gift: 0 };
   const j = state.journey;
   const day = () => j.days.length;
@@ -29,6 +29,7 @@ export function createJourney({ state, save, dayKey, halls, toast, esc, decor, s
     j.days.push(dayKey()); if (j.days.length > JOURNEY_DAYS + 1) j.days = j.days.slice(-JOURNEY_DAYS - 1);
     const d = day(); save();
     if (d > JOURNEY_DAYS) return;
+    if (d === JOURNEY_DAYS) onDay?.(d); // 第 30 天：滿月香客（香油錢箱的感謝卡）
     const lines = [];
     // B：見面禮
     if (j.gift < d) {

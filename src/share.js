@@ -285,6 +285,35 @@ export async function renderAmuletImage(a, meta) {
   return c;
 }
 
+/* ---------------- 感謝卡（香油錢箱：捐了的人自己領，只有好看） ---------------- */
+export async function renderThanksImage(meta) {
+  await fonts('謝謝你的香油護廟香客心靈大廟一個人慢慢蓋起來的小廟有你在這裡才像廟神明記得你' + (meta.name || '') + (meta.date || ''));
+  const [c, g] = canvas();
+  paper(g); frame(g);
+  pill(g, GAME, 80, 80, { size: 30 });
+  const cx = W / 2;
+  // 香油錢箱：紅木箱、金色蓋、投幣口、金幣
+  const bx = cx - 230, by = 360, bw = 460, bh = 330;
+  g.save(); g.shadowColor = 'rgba(80,30,10,.3)'; g.shadowBlur = 36; g.shadowOffsetY = 14;
+  g.fillStyle = '#B8322A'; g.beginPath(); g.roundRect(bx, by, bw, bh, 28); g.fill(); g.restore();
+  g.strokeStyle = '#7A1A10'; g.lineWidth = 8; g.beginPath(); g.roundRect(bx, by, bw, bh, 28); g.stroke();
+  g.fillStyle = '#D9A04A'; g.beginPath(); g.roundRect(bx - 28, by - 54, bw + 56, 70, 18); g.fill(); g.strokeStyle = '#7A4A14'; g.lineWidth = 6; g.stroke();
+  g.fillStyle = '#3A140C'; g.beginPath(); g.roundRect(cx - 80, by - 34, 160, 26, 13); g.fill();
+  g.fillStyle = '#FFE7B0'; g.beginPath(); g.roundRect(cx - 130, by + 70, 260, 180, 14); g.fill(); g.strokeStyle = '#D9A04A'; g.lineWidth = 6; g.stroke();
+  g.fillStyle = RED; g.font = `900 100px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('香油', cx, by + 160); g.textBaseline = 'alphabetic';
+  g.fillStyle = GOLD; g.strokeStyle = '#A8761E'; g.lineWidth = 6; g.beginPath(); g.arc(cx, by - 130, 46, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = '#A8761E'; g.fillRect(cx - 14, by - 144, 28, 28);
+  g.fillStyle = RED; g.font = `900 84px ${SERIF}`; g.fillText('謝謝你的香油', cx, by + bh + 130);
+  g.fillStyle = INK; g.font = `38px ${UI}`;
+  g.fillText('心靈大廟是一個人慢慢蓋起來的小廟，', cx, by + bh + 200);
+  g.fillText('有你在，這裡才像廟。', cx, by + bh + 252);
+  g.fillStyle = SOFT; g.font = `30px ${UI}`;
+  g.fillText('護廟香客', cx, by + bh + 312);
+  await footer(g, { face: meta.face, name: meta.name, dateLine: meta.date ? `添香油於 ${meta.date}` : '', cta: '一起來拜拜' });
+  seal(g, bx + bw - 20, by + bh - 30, '謝', 96, 0.12);
+  return c;
+}
+
 /* ---------------- 分享／存圖 ---------------- */
 const toBlob = (c) => new Promise((ok) => c.toBlob(ok, 'image/png'));
 
