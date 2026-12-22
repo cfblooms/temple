@@ -4,7 +4,7 @@ import { lunarYear, clash } from '../taisui.js';
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, claw, guard, chain } from './recipes.js';
 
 const god = (file, w = 120, x = 180, y = 150) => `<g transform="translate(${x} ${y})"><ellipse cy="${w * .3}" rx="${w * .5}" ry="${w * .5}" fill="#FFE29A" opacity=".25"/>${ai(`gods/${file}`, w, w)}</g>`;
-const table = (y = 470) => `<rect x="20" y="${y - 16}" width="320" height="26" rx="8" fill="#B5703A" stroke="#6B3A18" stroke-width="3"/><rect x="34" y="${y + 8}" width="14" height="40" fill="#8A5326"/><rect x="312" y="${y + 8}" width="14" height="40" fill="#8A5326"/>`;
+const table = (y = 470) => `<g transform="translate(180 ${y + 19})">${mi('table', 340, 69, `<g transform="translate(-180 ${-y - 19})"><rect x="20" y="${y - 16}" width="320" height="26" rx="8" fill="#B5703A" stroke="#6B3A18" stroke-width="3"/><rect x="34" y="${y + 8}" width="14" height="40" fill="#8A5326"/><rect x="312" y="${y + 8}" width="14" height="40" fill="#8A5326"/></g>`)}</g>`;
 const say2 = (st, t, who = 'god') => sayShort(st, t, who);
 const set = (st, hall, extra = '', tb = 470) => st.set(`${scene(hall, { table: tb + 20, dim: .12 })}${extra}`);
 const tipAt = (t, y = 612) => lines(t, 180, y);
@@ -247,7 +247,7 @@ export const wa = {
     const n = 3 + Math.floor(Math.random() * 4); const me = o.me?.kneel || o.me?.face; let side = 0, left = n, wet = false;
     const slotsP = shuffle([[135, 250], [225, 255], [130, 330], [230, 335], [150, 410], [212, 405], [180, 300]]); const spots = Array.from({ length: n }, (_, i) => ({ side: i % 3 === 2 ? 1 : 0, x: 235 + (slotsP[i][0] - 180) * .66, y: 440 + (slotsP[i][1] - 330) * .66 })); // 人縮小站在石槽旁的地面上
     st.add(`<g id="body" transform="translate(235 440) scale(.66 .66)">${me ? `<image href="${me}" x="-110" y="-190" width="220" height="280" preserveAspectRatio="xMidYMid meet"/>` : '<circle r="60" fill="#FFE0B8"/>'}</g><g id="sp"></g><text x="122" y="452" text-anchor="middle" class="fest-tip">石槽（先沾水）</text>${sign('wc', `晦氣 ${n}`, 120)}`);
-    const draw = () => { st.$('#sp').innerHTML = spots.filter((s) => s.side === side && !s.gone).map((s, i) => `<g transform="translate(${s.x} ${s.y})" data-i="${spots.indexOf(s)}"><ellipse rx="22" ry="16" fill="#555" opacity=".7"/><ellipse rx="12" ry="8" cx="-6" cy="-4" fill="#333" opacity=".6"/></g>`).join(''); setText(st, 'wc', `晦氣 ${left}`); };
+    const draw = () => { st.$('#sp').innerHTML = spots.filter((s) => s.side === side && !s.gone).map((s, i) => `<g transform="translate(${s.x} ${s.y})" data-i="${spots.indexOf(s)}">${mi(['grime', 'grime2', 'grime3'][i % 3], [46, 56, 40][i % 3], [39, 35, 34][i % 3], `<ellipse rx="22" ry="16" fill="#555" opacity=".7"/><ellipse rx="12" ry="8" cx="-6" cy="-4" fill="#333" opacity=".6"/>`)}</g>`).join(''); setText(st, 'wc', `晦氣 ${left}`); };
     draw(); say2(st, `身上有 <b>${n} 團晦氣</b>，有的在背後，按「轉身」。楊柳枝浮在手指上方，<b>先在石槽沾水</b>，再拍到晦氣上。`, 'temple');
     const g = draggable(st, { id: 'wl', x: 290, y: 560, svg: `<path d="M0 40 q-6 -60 0 -90" stroke="#7A5A2A" stroke-width="5" fill="none"/>${[-50, -34, -18].map((y, i) => `<path d="M0 ${y} q${-22 - i * 3} 24 ${-10 - i * 3} 56" stroke="#6BAA55" stroke-width="3" fill="none"/>`).join('')}`, hit: 50 }, {
       onMove(_, x, y) { place(g, x, y, 1.05); if (D([x, y], [122, 497]) < 60 && !wet) { wet = true; st.floatText('沾水了', 122, 470, '#9FD8F0'); st.sfx.pop(); }
