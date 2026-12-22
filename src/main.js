@@ -10,6 +10,7 @@ import './launch.css'; // 上線前整理：觸控範圍
 import './desktop.css'; // 電腦版版面
 import './focus.css'; // 專注模式＋統一結果卡
 import './vow.css'; // 心願簿＋還願
+import './round2.css'; // 12-22 回訪新點子
 import './desk.js'; // 電腦版右欄說明卡
 import { applyIcons } from './icons.js'; // 全部按鈕圖示統一風格
 import { SCENE_SVG } from './scene.js';
@@ -135,6 +136,10 @@ import { initLight, timeLine } from './real/light.js';
 import { initNightWin } from './real/nightwin.js';
 import { initHaze } from './real/haze.js';
 import { initBells } from './real/bells.js';
+import { createJourney, OPEN_DAY as JOURNEY_OPEN } from './journey.js';
+import { createHabit } from './habit.js';
+import { createJieqi } from './jieqi.js';
+import { createWeekend } from './weekend.js';
 import { initWeather } from './real/weather.js';
 import { notices, boardHtml, memoLine, weekNo } from './real/board.js';
 
@@ -161,7 +166,7 @@ wallet.bind(state, save, { emit });
 const stats = initAnalytics({ state, save, enabled: KEY === REAL_KEY && window.top === window.self });
 // 只在這次參拜有效的狀態
 const session = { lit: false, incenseUntil: 0, xiaoRun: 0, busy: false, drawFails: 0, shengRun: 0, confirming: false };
-let daily = null, npc = null, vows = null, rhythm = null, social = null; // 最後面才建立（要等各殿、攤位都準備好）
+let daily = null, npc = null, vows = null, rhythm = null, social = null, journey = null, habit = null, jieqi = null, weekend = null; // 最後面才建立（要等各殿、攤位都準備好）
 let weather = null; // 真實天氣（real/weather.js），沒開就是 null
 const wxSmoke = () => weather?.smokeOpts() || {}; // 冷天香煙比較濃
 
@@ -947,6 +952,7 @@ function giveLevels(h, lv) {
 function afterIncense(gain) {
   if (!daily) return;
   daily.hit('incense', hall);
+  journey?.incense(hall);
   const x = daily.incense(hall);
   paintGods();
   if (x?.up) { const rw = giveLevels(hall, x.lv); setTimeout(() => daily.showToast(`<b>${HALLS[hall].god}的香火升到 Lv.${x.lv}</b>　已經來上香 ${x.days} 天${x.lv < 8 ? `，再 ${x.next - x.days} 天升下一級` : ''}${rw.length ? `<br>獎勵：${rw.join('、')}` : ''}`), 400); }
@@ -1359,6 +1365,7 @@ function checkin() {
   ret.milestone(state.streak);
   checkin.fu = EARN.checkin + (state.streak % 7 === 0 ? EARN.week : 0);
   wallet.earn(checkin.fu, '每日上香');
+  weekend?.checkin(checkin.fu);
   stats.track('checkin', { streak: state.streak, guarded: checkin.guarded ? 1 : 0 });
   if (checkin.guarded) setTimeout(() => daily?.showToast?.('<b>虎爺守護了你的連續天數</b><br>昨天沒來，虎爺幫你顧了一天。每週只有一次喔。'), 2500);
   return gain;
@@ -1990,15 +1997,25 @@ function buildMap() {
 }
 
 // 兩廂專科殿堂：一次列出所有殿，點了就進去
+// 新手 30 天旅程：還沒開門的殿，說第幾天開，可以選「我想先看全部」
+function lockedHall(id) {
+  const lk = journey?.lockDay(id); if (!lk) return false;
+  sfx.knock();
+  const body = openSheet(`${HALLS[id].god}・第 ${lk} 天開門`, `<p class="hb-say">${HALLS[id].name}正在打掃準備，你來廟裡的第 ${lk} 天就會開門（現在是第 ${journey.day()} 天）。一天開一點，慢慢認識每一位神明。</p>
+    <p class="hint">中間沒來不會錯過：算的是「來過幾天」。</p><div class="row"><button type="button" class="btn ghost" id="jSkip">我想先看全部</button><button type="button" class="btn gold" id="jOk">好，等祂開門</button></div>`);
+  body.querySelector('#jOk').addEventListener('click', () => closeSheet());
+  body.querySelector('#jSkip').addEventListener('click', () => { journey.skipAll(); stats.track('journey_skip', { day: journey.day() }); closeSheet(); paintGods(); go('smoke', () => SHOW[id]()); });
+  return true;
+}
 function pickHall() {
   sfx.knock();
   const body = openSheet('兩廂專科殿堂', `<p style="margin:0 0 8px;color:#7A5A48;font-size:13px">想拜哪一位？點了就進殿。</p><div class="hall-pick">`
-    + Object.entries(HALLS).map(([id, H]) => `<button type="button" data-pick="${id}"${id === state.home ? ' class="on"' : ''}><img src="${thumb(id)}" alt=""><span>${H.god}</span><small>${H.name}</small></button>`).join('')
+    + Object.entries(HALLS).map(([id, H]) => { const lk = journey?.lockDay(id); return `<button type="button" data-pick="${id}" class="${id === state.home ? 'on' : ''}${lk ? ' locked' : ''}"><img src="${thumb(id)}" alt=""><span>${H.god}</span><small>${lk ? `第 ${lk} 天開門` : H.name}</small></button>`; }).join('')
     + SOON.map(([name, face]) => `<button type="button" class="soon" disabled><img src="${face}" alt=""><span>${name}</span><small>籌備中</small></button>`).join('')
     + '</div>');
   body.querySelector('.hall-pick').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pick]'); if (!b) return;
-    closeSheet(); const id = b.dataset.pick; go(hall === id || $('#mapView').hidden ? 'smoke' : 'door', () => SHOW[id]());
+    const id = b.dataset.pick; if (lockedHall(id)) return; closeSheet(); go(hall === id || $('#mapView').hidden ? 'smoke' : 'door', () => SHOW[id]());
   });
 }
 
@@ -2198,7 +2215,7 @@ function paintGods() {
   // 手機：神明列平常收成左上角一顆「目前的神明 ▾」，點開才整排展開（不擋神像頭頂）；電腦上這顆按鈕不顯示
   const cur = HALLS[hall];
   bar.innerHTML = `<button type="button" class="god-cur" data-fold aria-expanded="${bar.classList.contains('open')}" aria-label="換神明（目前：${stall ? '廟埕' : cur.god}）"><img src="${thumb(hall)}" alt=""><b>${stall ? '換神明' : cur.god}</b><i aria-hidden="true"></i></button>`
-    + pick.map((id) => { const H = HALLS[id], x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}${ret.isDayGod(id) ? ' daygod' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
+    + pick.map((id) => { const H = HALLS[id], x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}${ret.isDayGod(id) ? ' daygod' : ''}${journey?.lockDay(id) ? ' locked' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
     + SOON.map(([name, face], i) => `<button type="button" class="god soon" data-soon="${i}" aria-label="${name}（籌備中）"><img src="${face}" alt=""><span>${name}</span></button>`).join('')
     + (`<button type="button" class="god more" data-more="1" aria-expanded="${open}" aria-label="${open ? '收起，只看今日三尊' : `全部神明（${n} 位）`}"><i aria-hidden="true">${open ? '‹' : n}</i><span>${open ? '收起' : '全部神明'}</span></button>`);
   // 廟埕攤位（辦桌、收驚、打小人）不放神明列，從地圖走過去
@@ -2219,7 +2236,7 @@ $('#godBar').addEventListener('click', (e) => {
   const st = e.target.closest('[data-stall]'); if (st) { showStall(st.dataset.stall); return; }
   const b = e.target.closest('[data-god]'); if (!b) return;
   if (b.dataset.god === hall && !stall) return;
-  const id = b.dataset.god; go('smoke', () => SHOW[id]());
+  const id = b.dataset.god; if (lockedHall(id)) return; go('smoke', () => SHOW[id]());
 });
 // 展開時點畫面其他地方就收起來
 document.addEventListener('pointerdown', (e) => { if ($('#godBar').classList.contains('open') && !e.target.closest('#godBar')) foldGods(false); }, true);
@@ -2278,7 +2295,7 @@ const STALLS = {
   jq: { name: '廟公解籤處', short: '解籤', mod: initJieqian({ ...xapi, halls: HALLS, goDraw: (h) => { SHOW[h](); setTimeout(openDraw, 500); } }) },
   fs: { name: '許願放生池', short: '放生池', mod: initPond(xapi) },
   xi: { name: '酬神戲台', short: '戲台', mod: initXitai(xapi) },
-  ys: { name: '廟口夜市', short: '夜市', icon: '', mod: initNightMarket({ ...xapi, godName: (h) => HALLS[h]?.god }) },
+  ys: { name: '廟口夜市', short: '夜市', icon: '', mod: initNightMarket({ ...xapi, godName: (h) => HALLS[h]?.god, tixMul: () => weekend?.tixMul() || 1, onEnter: () => weekend?.market() }) },
   zx: { name: '伴讀自習室', short: '自習室', mod: initStudy(xapi) },
   xd: { name: '睡前熄燈室', short: '熄燈室', mod: initSleep(xapi) },
   rj: { name: '媽祖遶境看板', short: '遶境看板', mod: initBoard(xapi) },
@@ -2437,7 +2454,37 @@ onTrack((name, d) => {
   else if (name === 'share') season.add('share');
 });
 { const hit1 = daily.hit; daily.hit = (k, ...a) => { season.add('quest', k); return hit1(k, ...a); }; }
-initToday({ $, season: () => season.open(), seasonLine: () => season.line(), social: () => social.open(), socialOn: () => social.avail, socialN: () => social.count(), atlas: () => atlas.open(), atlasPct: () => atlas.pct(), unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
+// 12-22 回訪新點子第 1 批：新手 30 天旅程、21 天小修行、24 節氣小任務、週末廟會
+const shardAdd = (n) => { state.shard = (state.shard || 0) + n; while (state.shard >= 10) { state.shard -= 10; decor.gift('擺飾碎片集滿'); } save(); };
+journey = createJourney({ state, save, dayKey, halls: HALLS, toast: (h) => daily.showToast(h), esc, decor: () => decor, shard: shardAdd });
+habit = createHabit({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), halls: HALLS, thumb, social, sfx, burst, decor: () => decor, shard: shardAdd });
+jieqi = createJieqi({ state, save, dayKey, openSheet, esc, toast: (h) => daily.showToast(h) });
+weekend = createWeekend({ state, save, dayKey, toast: (h) => daily.showToast(h), decor: () => decor });
+{ const hit2 = daily.hit; daily.hit = (k, ...a) => { jieqi.hit(k); return hit2(k, ...a); }; }
+if (!TEST) { journey.visit(); jieqi.boot(journey.active() ? 9000 : 4200); }
+paintGods();
+const ROW_SVG = {
+  journey: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4-1 4-6 8-7s5-6 8-9" fill="none" stroke="#C2372B" stroke-width="1.8" stroke-dasharray="2 2.4" stroke-linecap="round"/><circle cx="4" cy="20" r="2" fill="#8A5A32"/><path d="M18 2l3 1-1 3z" fill="#FFB43A" stroke="#8A5A32"/></svg>',
+  habit: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><g fill="#C2372B"><circle cx="8" cy="9" r="1.6"/><circle cx="12" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="8" cy="14" r="1.6"/></g><g fill="none" stroke="#C9B48A"><circle cx="12" cy="14" r="1.6"/><circle cx="16" cy="14" r="1.6"/></g></svg>',
+  jieqi: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M12 3a9 9 0 0 1 0 18z" fill="#7FB069"/><circle cx="12" cy="12" r="2.4" fill="#C2372B"/></svg>',
+  weekend: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6z" fill="#E0443E" stroke="#7A2A10" stroke-width="1.2"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#8A5A32" stroke-width="1.5"/><path d="M9 14h6" stroke="#FFE08A" stroke-width="1.6"/></svg>',
+};
+const extraRows = () => [
+  ...(journey.active() ? [{ b: `新手旅程・第 ${journey.day()}／30 天`, small: journey.line(), svg: ROW_SVG.journey, go: () => journeyOpen() }] : []),
+  { b: '21 天小修行', small: habit.line(), hot: habit.has() && !habit.doneToday(), svg: ROW_SVG.habit, go: () => habit.open() },
+  { b: '節氣冊', small: jieqi.line(), hot: !jieqi.done(), svg: ROW_SVG.jieqi, go: () => jieqi.open() },
+  { b: '週末廟會', small: weekend.line(), hot: weekend.on(), svg: ROW_SVG.weekend, go: () => showStall('ys') },
+];
+function journeyOpen() {
+  const d = journey.day();
+  const list = Object.entries(JOURNEY_OPEN).filter(([id]) => HALLS[id]).sort((a, b) => a[1] - b[1]);
+  const body = openSheet('新手 30 天旅程', `<p class="hint">第 ${d} 天。來過一天開一點，30 天把整座廟走熟。前 30 天每天第一次來都有見面禮，前 7 天廟公帶路。</p>
+    <div class="hall-pick">${list.map(([id, n]) => `<button type="button" data-j="${id}" class="${n > d ? 'locked' : ''}"><img src="${thumb(id)}" alt=""><span>${HALLS[id].god}</span><small>${n > d ? `第 ${n} 天` : '已開門'}</small></button>`).join('')}</div>
+    <div class="row"><button type="button" class="btn ghost" id="jSkipAll">我想先看全部</button></div>`);
+  body.querySelector('.hall-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-j]'); if (!b) return; const id = b.dataset.j; if (lockedHall(id)) return; closeSheet(); go('smoke', () => SHOW[id]()); });
+  body.querySelector('#jSkipAll').addEventListener('click', () => { journey.skipAll(); stats.track('journey_skip', { day: d }); closeSheet(); paintGods(); });
+}
+initToday({ $, rows: extraRows, season: () => season.open(), seasonLine: () => season.line(), social: () => social.open(), socialOn: () => social.avail, socialN: () => social.count(), atlas: () => atlas.open(), atlasPct: () => atlas.pct(), unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
   extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { rule: rhythm?.ruleLine(), challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼`, growth: ret.growth() }; },
   vows: () => vows.open(), vowCount: () => vows.openCount(),
   report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });

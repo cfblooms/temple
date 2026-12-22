@@ -127,5 +127,8 @@ export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toa
     body.querySelector('#famLeave')?.addEventListener('click', async () => { await call('famLeave', {}).catch(() => null); open(); });
   }
 
-  return { boot, pray, open, inbox, get avail() { return avail; }, count: () => last?.n || 0 };
+  // 21 天小修行（N5-C）：蓋章時記一筆，家人在「全家共用一座廟」看得到
+  const habit = (h) => { if (avail) call('habit', { h }).catch(() => null); };
+  const famHabit = async () => (avail ? call('fam').catch(() => null) : null);
+  return { boot, pray, open, inbox, habit, famHabit, get avail() { return avail; }, count: () => last?.n || 0 };
 }

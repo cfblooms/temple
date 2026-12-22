@@ -1,0 +1,30 @@
+/* 12-22 回訪新點子：新手旅程鎖殿、21 天小修行、節氣冊 */
+.god.locked img, .hall-pick button.locked img { filter: grayscale(.85) brightness(.9); opacity: .7; }
+.god.locked::after { content: ''; position: absolute; right: 2px; bottom: 16px; width: 14px; height: 14px; border-radius: 50%; background: #8A5A32 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' y='7' width='8' height='6' rx='1' fill='%23FFF4D8'/%3E%3Cpath d='M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7' fill='none' stroke='%23FFF4D8' stroke-width='1.4'/%3E%3C/svg%3E") center/11px no-repeat; z-index: 2; }
+.hall-pick button.locked small { color: #A0522D; font-weight: 700; }
+.hb-say { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #FFF4D8; color: #4A2A1E; font-size: 14px; line-height: 1.6; }
+.hb-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-opt { padding: 8px 12px; border: 1.5px solid #D9C29A; border-radius: 18px; background: #FFFDF6; color: #4A2A1E; font: inherit; font-size: 14px; }
+.hb-opt.on, .hb-god.on { border-color: #C2372B; background: #FFE9DC; box-shadow: 0 0 0 2px rgba(194, 55, 43, .2); }
+.hb-own { flex: 1 1 100%; } .hb-own input, .hb-note input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1.5px solid #D9C29A; border-radius: 10px; font: inherit; font-size: 15px; background: #fff; color: #333; }
+.hb-gods { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.hb-god { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; padding: 4px 2px; border: 1.5px solid transparent; border-radius: 12px; background: none; font: inherit; font-size: 11px; color: #4A2A1E; }
+.hb-god img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.hb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.hb-head img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #C99A3A; }
+.hb-head b { display: block; font-size: 17px; color: #4A2A1E; } .hb-head small { color: #7A5A48; font-size: 13px; }
+.hb-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 4px 0 10px; }
+.hb-cell { aspect-ratio: 1; display: grid; place-items: center; border: 1.5px dashed #D9C29A; border-radius: 8px; color: #B49A72; font-style: normal; font-size: 12px; }
+.hb-cell.on { border: 0; background: #C2372B; color: #FFF4E0; font-weight: 700; font-size: 14px; transform: rotate(-6deg); }
+.hb-cell.next { border-color: #C2372B; border-style: solid; color: #C2372B; }
+.hb-note { display: block; margin: 4px 0 8px; } .hb-note span { display: block; font-size: 13px; color: #7A5A48; margin-bottom: 4px; }
+.hb-notes ul { margin: 6px 0; padding-left: 18px; font-size: 14px; color: #4A2A1E; } .hb-notes small { color: #7A5A48; margin-right: 6px; }
+.jq-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+.jq-st { aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1.5px dashed #D9C29A; color: #B49A72; font-style: normal; font-size: 13px; }
+.jq-st.on { border: 2px solid #C2372B; color: #C2372B; font-weight: 700; background: #FFF0E6; transform: rotate(-8deg); }
+.jq-st.now { box-shadow: 0 0 0 3px #FFB43A; }
+@media (prefers-color-scheme: dark) {
+  .hb-say { background: #3A2A20; color: #F4E4CC; }
+  .hb-opt, .hb-god { background: #2A201A; color: #F4E4CC; } .hb-head b { color: #F4E4CC; }
+  .hb-notes ul { color: #F4E4CC; }
+}
