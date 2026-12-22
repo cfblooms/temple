@@ -441,7 +441,7 @@ const hiddenOpen = (h) => !!HIDDEN_NO[h] && (daily?.xh(h).lv || 0) >= 3; // 隱�
 const qbook = createQianBook({ state, save, QIAN_LISTS, HALLS, SUB, openSheet, esc, cn, HIDDEN_NO, hiddenOpen, goldOf: (h) => (daily?.xh(h).lv || 0) >= 4, onFull: (h) => setTimeout(() => daily?.showToast(`<b>${HALLS[h].god}的籤集滿了</b><br>擺飾：${decor.gift('籤詩冊')}`), 1500) });
 const ret = createRetention({ state, save, HALLS, lockDay: (id) => journey?.lockDay(id), FESTS, lunar, dayKey, get daily() { return daily; }, get decor() { return decor; }, qbook, openSheet, closeSheet, esc });
 const regs = createRegulars({ state, save, CHARS, openSheet, esc, daily: () => daily, decor: () => decor });
-const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base, hideOutfit: () => tigerStage() === 2 && state.tigerLook !== 'outfit', leftOnly: () => !!HALLS[hall]?.npcLeftOnly });
+const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base, getHall: () => hall, hideOutfit: () => tigerStage() === 2 && state.tigerLook !== 'outfit', leftOnly: () => !!HALLS[hall]?.npcLeftOnly });
 const drawnToday = () => (hall === 'main' ? !!state.fortune : SUB[hall].hasQianToday());
 function markNext() {
   const d = drawnToday();
@@ -1339,7 +1339,7 @@ const tigerStage = () => (level() >= 10 ? 2 : level() >= 3 ? 1 : 0);
 let tigerShown = -1;
 // 殿內換季（12-22 N7-C）：照節氣分四季，上方兩側掛飾、供桌兩旁供花
 const SEASON_OF = (i) => (i >= 2 && i <= 7 ? 'spring' : i >= 8 && i <= 13 ? 'summer' : i >= 14 && i <= 19 ? 'autumn' : 'winter');
-const VASE = [40, 330, 34, 46]; // 供花放在供桌兩端桌面上（避開地上的籤筒、磬、盆栽）
+const VASE = [40, 342, 34, 46]; // 供花放在供桌兩端桌面上（避開地上的籤筒、磬、盆栽）
 function paintSeason(dy = HALLS[hall].base - 536) {
   const g = S('seasonG'); if (!g) return;
   if (state.seasonDeco === false) { g.innerHTML = ''; return; }
@@ -1478,7 +1478,7 @@ function ringQing() {
 const OFFERS = [
   { id: 'flowers', name: '鮮花', mean: '表敬意', img: flowersUrl, els: ['offFlowerL', 'offFlowerR'], slots: [[109, 368], [257, 368]] },
   { id: 'fruit', name: '水果', mean: '求平安', img: fruitUrl, els: ['offFruit'], slots: [[139, 373]] },
-  { id: 'tea', name: '清茶', mean: '清心', img: teaUrl, els: ['offTea'], slots: [[180, 378]] },
+  { id: 'tea', name: '清茶', mean: '清心', img: teaUrl, els: ['offTea'], slots: [[180, 388]] },
   { id: 'cakes', name: '糕餅', mean: '圓滿', img: cakesUrl, els: ['offCakes'], slots: [[222, 374]] },
 ];
 const TABLE = { x0: 92, x1: 272, y0: 326, y1: 418 }; // 放在這個範圍內都算擺上供桌
