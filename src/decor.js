@@ -45,7 +45,7 @@ const byId = (id) => DECOR.find((d) => d.id === id);
 // 升級、集滿籤冊送的擺飾，照這個順序發（先便宜的）
 const GIFT_ORDER = ['plant-money', 'lantern-red', 'rug-peony', 'plant-kumquat', 'lantern-string', 'rug-cloud', 'plant-orchid', 'lantern-lotus', 'rug-lotus', 'plant-pine', 'lantern-gold', 'rug-dragon'];
 
-export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBase, hideOutfit }) {
+export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBase, hideOutfit, leftOnly }) {
   const d = () => (state.decor ||= { own: [], on: {} });
   const owns = (id) => d().own.includes(id);
   const grant = (id) => { if (!owns(id)) { d().own.push(id); if (!d().on[byId(id).slot]) d().on[byId(id).slot] = id; save(); } };
@@ -61,7 +61,7 @@ export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBas
     const on = d().on, dy = getBase() - 536;
     let h = '';
     if (on.rug && owns(on.rug)) h += `<image href="${byId(on.rug).img}" x="72" y="${512 + dy}" width="220" height="70" preserveAspectRatio="none" opacity=".96"/>`;
-    if (on.plant && owns(on.plant)) h += R(on.plant, 4, 438 + dy, 66, 80) + `<g transform="translate(360 0) scale(-1 1)">${R(on.plant, 4, 436 + dy, 66, 80)}</g>`;
+    if (on.plant && owns(on.plant)) h += R(on.plant, 4, 438 + dy, 66, 80) + (leftOnly?.() ? '' : `<g transform="translate(360 0) scale(-1 1)">${R(on.plant, 4, 436 + dy, 66, 80)}</g>`);
     if (on.lantern && owns(on.lantern)) h += R(on.lantern, 10, 96, 44, 62) + `<g transform="translate(360 0) scale(-1 1)">${R(on.lantern, 10, 96, 44, 62)}</g>`;
     if (on.fg && owns(on.fg)) h += `<image href="${byId(on.fg).img}" x="0" y="0" width="360" height="640" preserveAspectRatio="xMidYMid slice" opacity=".95"/>`; // 季節前景：中間是空的，只框四周
     g.innerHTML = h;

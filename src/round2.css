@@ -103,7 +103,7 @@
 .pc-mini { padding: 0; border: 1.5px solid #D9C29A; border-radius: 10px; overflow: hidden; background: #FFFDF6; font: inherit; text-align: left; }
 .pc-mini img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; } .pc-mini span { display: flex; justify-content: space-between; padding: 4px 8px; font-size: 13px; color: #4A2A1E; } .pc-mini small { color: #7A5A48; }
 /* 週末神明出巡：從左走到右 */
-.parade { position: absolute; left: 0; bottom: 9%; z-index: 6; display: flex; align-items: flex-end; gap: 2%; width: 150%; pointer-events: none; animation: paradeWalk 16s linear both; }
+.parade { position: absolute; left: 0; bottom: 1%; z-index: 6; display: flex; align-items: flex-end; gap: 2%; width: 150%; pointer-events: none; animation: paradeWalk 16s linear both; }
 .parade img { display: block; filter: drop-shadow(0 4px 4px rgba(40, 20, 10, .35)); }
 .pd-lead { width: 34%; } .pd-guards { width: 30%; } .pd-sedan { width: 44%; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; } .pd-sedan img { width: 100%; animation: paradeBob .5s ease-in-out infinite alternate; }
 .parade > img { animation: paradeBob .5s ease-in-out infinite alternate; }

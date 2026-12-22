@@ -23,7 +23,7 @@ body:has(#sheet:not([hidden])) .mini-invite { display: none !important; }
 .rite { transition: opacity .2s; }
 
 /* 12-22 D3：正殿左下角的實體香油錢箱（常駐、不閃爍、不跳視窗） */
-.dn-prop { position: absolute; left: 10px; bottom: 74px; z-index: 5; width: 62px; height: 50px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .35)); }
+.dn-prop { position: absolute; left: 10px; bottom: 14px; z-index: 5; width: 62px; height: 50px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .35)); }
 .dn-prop svg { width: 100%; height: 100%; display: block; }
 .dn-prop .dn-coin { animation: none; opacity: 0; }
 .dn-prop.knock svg { animation: dn-knock .35s ease-out; }
@@ -50,3 +50,8 @@ body:has(#sheet:not([hidden])) .mini-invite { display: none !important; }
 .jr-next { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
 .jr-next li { padding: 10px 12px; border-radius: 12px; background: #FFF3EC; border: 1px solid #EAD7BC; }
 .jr-next b { color: #B8322A; margin-right: 8px; }
+
+/* 12-22 圖片互相壓到檢查 */
+/* 節慶、小遊戲進行中：補香券小提示不要蓋住底下的道具和選項 */
+#sceneWrap:has(> #festHost:not([hidden])) > .quest-toast,
+#sceneWrap:has(> #miniHost:not([hidden])) > .quest-toast { opacity: 0 !important; }
