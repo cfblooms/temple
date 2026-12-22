@@ -146,10 +146,10 @@ export function trace(st, o, cfg, done) {
   const pts = cfg.pts, tol = cfg.tol ?? 24;
   E(`<path d="M${pts.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="${cfg.guide || '#FFFFFF'}" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round" opacity=".7"/><path id="ink" d="" fill="none" stroke="${cfg.color || '#C8382E'}" stroke-width="${cfg.width || 6}" stroke-linecap="round" stroke-linejoin="round"/>${pts.map((p, i) => `<circle id="td${i}" cx="${p[0]}" cy="${p[1]}" r="${i === 0 ? 9 : 5}" fill="${i === 0 ? '#FFE29A' : '#fff'}" opacity="${i === 0 ? 1 : .6}"/>`).join('')}`);
   let idx = 0, path = `M${pts[0].join(' ')}`, fin = false; const wander = 0;
-  const item = { id: 'brush', x: pts[0][0] + 10, y: pts[0][1] + 150, svg: cfg.brushSvg, hit: 54 };
+  const item = { id: 'brush', x: pts[0][0] + 10, y: Math.min(pts[0][1] + 95, 560), svg: cfg.brushSvg, hit: 60 };
   const g = draggable(st, item, {
     onMove(_, x, y) {
-      if (fin) return; place(g, x, y, 1.05);
+      if (fin) return; place(g, x, y, 1.2);
       while (idx < pts.length - 1 && D([x, y], pts[idx + 1]) < tol) {
         idx++; path += ` L${pts[idx].join(' ')}`; L.querySelector('#ink').setAttribute('d', path); L.querySelector(`#td${idx}`)?.setAttribute('fill', '#6BCB77');
         cfg.onStep?.(idx, pts.length);
