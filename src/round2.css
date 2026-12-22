@@ -48,3 +48,13 @@
 @media (prefers-color-scheme: dark) {
   .gx-opt, .rm-seg button { background: #2A201A; color: #F4E4CC; } .rm-row { color: #F4E4CC; }
 }
+/* 香客連載 */
+.today-face { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.st-text { margin: 6px 0 10px; font-size: 16px; line-height: 1.85; color: #3A2418; }
+.st-after { padding: 8px 12px; border-left: 3px solid #C99A3A; background: #FFF8E6; border-radius: 0 10px 10px 0; }
+.st-ask { margin: 4px 0 8px; font-weight: 700; color: #A0281E; font-size: 15px; }
+.st-dots { flex-shrink: 0; display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; }
+.st-dot { width: 32px; height: 32px; border-radius: 50%; border: 1.5px dashed #D9C29A; background: none; font: inherit; font-size: 13px; color: #B49A72; }
+.st-dot.on { border: 0; background: #C2372B; color: #FFF4E0; }
+.st-dot.now { box-shadow: 0 0 0 3px #FFB43A; } .st-dot:disabled { opacity: .4; }
+@media (prefers-color-scheme: dark) { .st-text { color: #F4E4CC; } .st-after { background: #3A2A20; } }

@@ -66,7 +66,7 @@ import { initCloud } from './cloud.js'; // 匿名雲端存檔＋復原碼
 import { initGuide } from './guide.js'; // 參拜流程進度條（新手引導）
 import { initAmulet, AMULETS } from './amulet.js';
 import { initFest } from './fest/index.js';
-import { lunarFix, lunarOf, FESTIVALS } from './fest/core.js';
+import { lunarFix, lunarOf, FESTIVALS, todayFests } from './fest/core.js';
 import { wallet, EARN } from './wallet.js';
 import { initShop, RESP, pantry, itemById, favOf, VEG_HALLS, notForHall, ITEMS as SHOP_ITEMS } from './shop.js';
 import { initComeback, BX_PRICE } from './comeback.js';
@@ -140,6 +140,7 @@ import { createHabit } from './habit.js';
 import { createJieqi } from './jieqi.js';
 import { createWeekend } from './weekend.js';
 import { createRemind } from './remind.js';
+import { createStory } from './story.js';
 import { initWeather } from './real/weather.js';
 import { notices, boardHtml, memoLine, weekNo } from './real/board.js';
 
@@ -1985,6 +1986,8 @@ function buildMap() {
 
 // 兩廂專科殿堂：一次列出所有殿，點了就進去
 // 新手 30 天旅程：還沒開門的殿，說第幾天開，可以選「我想先看全部」
+// 今天的節慶名稱（節慶小遊戲那 17 個優先，其次各殿神明聖誕）：全體祈福、連載特別篇用
+function bigFestName() { try { return todayFests()[0]?.f.name || (fest ? fest[3] : ''); } catch { return fest ? fest[3] : ''; } }
 function lockedHall(id) {
   const lk = journey?.lockDay(id); if (!lk) return false;
   sfx.knock();
@@ -2417,7 +2420,7 @@ if (!TEST) vows.boot();
 rhythm = createRhythm({ state, save, dayKey, toast: (h) => daily.showToast(h), sfx, burst, wrap: $('#sceneWrap'), say });
 { const hit0 = daily.hit; daily.hit = (k, ...a) => { rhythm.hit(k); return hit0(k, ...a); }; }
 if (!TEST) rhythm.boot();
-social = initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), sfx, track: (n, d) => stats.track(n, d), dayKey, shareUrl: (q) => siteUrl() + q, fest: () => (fest ? fest[3] : '') });
+social = initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), sfx, track: (n, d) => stats.track(n, d), dayKey, shareUrl: (q) => siteUrl() + q, fest: () => bigFestName() });
 if (!TEST) setTimeout(() => social.boot(), 6000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !TEST) setTimeout(() => social.inbox(), 2000); });
 const atlas = createAtlas({ state, save, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), decor: () => decor, cats: [
@@ -2447,6 +2450,7 @@ journey = createJourney({ state, save, dayKey, halls: HALLS, toast: (h) => daily
 habit = createHabit({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), halls: HALLS, thumb, social, sfx, burst, decor: () => decor, shard: shardAdd });
 jieqi = createJieqi({ state, save, dayKey, openSheet, esc, toast: (h) => daily.showToast(h) });
 const remind = createRemind({ state, save, openSheet, toast: (h) => daily.showToast(h), track: (n, d) => stats.track(n, d), siteUrl: () => siteUrl(), name: GAME });
+const story = createStory({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), chars: CHARS, fest: () => bigFestName(), sfx, track: (n, d) => stats.track(n, d) });
 weekend = createWeekend({ state, save, dayKey, toast: (h) => daily.showToast(h), decor: () => decor });
 { const hit2 = daily.hit; daily.hit = (k, ...a) => { jieqi.hit(k); return hit2(k, ...a); }; }
 if (!TEST) { journey.visit(); jieqi.boot(journey.active() ? 9000 : 4200); }
@@ -2462,6 +2466,7 @@ const ROW_SVG = {
 const extraRows = () => [
   ...(!remind.set() && (state.streak || 0) >= 2 ? [{ b: '提醒我回來', small: '自己選時間，或只在初一十五節慶提醒；也可以加到手機行事曆', hot: true, svg: ROW_SVG.bell, go: () => remind.open() }] : []),
   ...(journey.active() ? [{ b: `新手旅程・第 ${journey.day()}／30 天`, small: journey.line(), svg: ROW_SVG.journey, go: () => journeyOpen() }] : []),
+  { b: '香客連載', small: story.line(), hot: story.hot(), img: story.face(), go: () => story.open() },
   { b: '21 天小修行', small: habit.line(), hot: habit.has() && !habit.doneToday(), svg: ROW_SVG.habit, go: () => habit.open() },
   { b: '節氣冊', small: jieqi.line(), hot: !jieqi.done(), svg: ROW_SVG.jieqi, go: () => jieqi.open() },
   ...(social.avail ? [{ b: '全體共修', small: social.gxLine() || '每週全廟點燈、祈福牆話題', svg: ROW_SVG.gx, go: () => social.open() }] : []),
