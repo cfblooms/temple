@@ -440,7 +440,7 @@ const hiddenOpen = (h) => !!HIDDEN_NO[h] && (daily?.xh(h).lv || 0) >= 3; // 隱�
 const qbook = createQianBook({ state, save, QIAN_LISTS, HALLS, SUB, openSheet, esc, cn, HIDDEN_NO, hiddenOpen, goldOf: (h) => (daily?.xh(h).lv || 0) >= 4, onFull: (h) => setTimeout(() => daily?.showToast(`<b>${HALLS[h].god}的籤集滿了</b><br>擺飾：${decor.gift('籤詩冊')}`), 1500) });
 const ret = createRetention({ state, save, HALLS, FESTS, lunar, dayKey, get daily() { return daily; }, get decor() { return decor; }, qbook, openSheet, closeSheet, esc });
 const regs = createRegulars({ state, save, CHARS, openSheet, esc, daily: () => daily, decor: () => decor });
-const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base, hideOutfit: () => tigerStage() === 2 && state.tigerLook !== 'outfit' });
+const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base, hideOutfit: () => tigerStage() === 2 && state.tigerLook !== 'outfit', leftOnly: () => !!HALLS[hall]?.npcLeftOnly });
 const drawnToday = () => (hall === 'main' ? !!state.fortune : SUB[hall].hasQianToday());
 function markNext() {
   const d = drawnToday();
@@ -1342,7 +1342,7 @@ function paintSeason(dy = HALLS[hall].base - 536) {
   if (state.seasonDeco === false) { g.innerHTML = ''; return; }
   const k = SEASON_OF(termOf().i), hang = SEASON_IMG[`./assets/season/hang-${k}.webp`], vase = SEASON_IMG[`./assets/season/vase-${k}.webp`];
   const one = (href, x, y, w, h) => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMin meet"/>`;
-  const pair = (href, x, y, w, h) => one(href, x, y, w, h) + `<g transform="translate(360 0) scale(-1 1)">${one(href, x, y, w, h)}</g>`;
+  const pair = (href, x, y, w, h) => one(href, x, y, w, h) + (HALLS[hall].npcLeftOnly ? '' : `<g transform="translate(360 0) scale(-1 1)">${one(href, x, y, w, h)}</g>`); // 太歲殿右邊是光明燈櫃，只擺左邊
   g.innerHTML = (hang ? pair(hang, 28, 168, 36, 108) : '') + (vase ? pair(vase, VASE[0], VASE[1] + dy, VASE[2], VASE[3]) : '');
 }
 // 虎爺去旅行（12-22 N2）：出門時供桌下只剩紙條
@@ -2374,7 +2374,7 @@ function leaveStall() {
   for (const k of Object.keys(STALLS)) { $(`#${k}Host`).hidden = true; $(`#${k}Bar`).hidden = true; }
 }
 function showStall(k) {
-  festMod.stop(true);
+  festMod.stop(true); donateMod?.showBox(false); // 香油小木箱只放正殿，攤位不要蓋到東西
   if (tool.kind) unequip(); endOffer(0); camera(FULL, 0); markScene();
   if (stall && stall !== k) STALLS[stall].mod.leave();
   stall = k;
