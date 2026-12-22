@@ -9,6 +9,7 @@ import teaUrl from './assets/offer/tea.webp';
 import tigerAwake from './assets/tiger-awake.webp';
 import tigerHappy from './assets/tiger-happy.webp';
 import tubeUrl from './assets/tube.webp';
+import burnerUrl from './assets/burner.webp';
 import qingUrl from './assets/qing.webp';
 import jiaoFlat from './assets/jiao-flat.webp';
 import jiaoRound from './assets/jiao-round.webp';
@@ -115,11 +116,13 @@ export const SCENE_SVG = (bg) => `
   ${candle(106, 'L', candleUrl)}${candle(258, 'R', candleRUrl)}
 
   <g id="mainOnlyB">
+  <!-- 正殿的金爐（背景圖裡沒有爐，補一個；爐口對準 main.js POTS.main，香插在這裡） -->
+  <image id="mainBurner" href="${burnerUrl}" x="157" y="357" width="55" height="40" pointer-events="none"/>
   <!-- 供品：鮮花在最外側（五供：花、燭、爐、燭、花），前排水果、糕餅、清茶 -->
   <g id="offerings" class="hit" data-hit="offer" role="button" tabindex="0" aria-label="獻供">
     <rect x="120" y="355" width="125" height="40" fill="transparent"/>
     ${offer('offFlowerL', flowersUrl, 98, 345, 22, 40)}${offer('offFlowerR', flowersRUrl, 246, 345, 22, 40)}
-    ${offer('offFruit', fruitUrl, 123, 354, 31, 35)}${offer('offTea', teaUrl, 164, 364, 32, 23)}${offer('offCakes', cakesUrl, 205, 357, 34, 31)}
+    ${offer('offFruit', fruitUrl, 123, 354, 31, 35)}${offer('offTea', teaUrl, 164, 374, 32, 23)}${offer('offCakes', cakesUrl, 205, 357, 34, 31)}
   </g>
 
   </g>

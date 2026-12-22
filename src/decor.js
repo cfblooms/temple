@@ -45,7 +45,7 @@ const byId = (id) => DECOR.find((d) => d.id === id);
 // 升級、集滿籤冊送的擺飾，照這個順序發（先便宜的）
 const GIFT_ORDER = ['plant-money', 'lantern-red', 'rug-peony', 'plant-kumquat', 'lantern-string', 'rug-cloud', 'plant-orchid', 'lantern-lotus', 'rug-lotus', 'plant-pine', 'lantern-gold', 'rug-dragon'];
 
-export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBase, hideOutfit, leftOnly }) {
+export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBase, getHall, hideOutfit, leftOnly }) {
   const d = () => (state.decor ||= { own: [], on: {} });
   const owns = (id) => d().own.includes(id);
   const grant = (id) => { if (!owns(id)) { d().own.push(id); if (!d().on[byId(id).slot]) d().on[byId(id).slot] = id; save(); } };
@@ -61,7 +61,12 @@ export function createDecor({ state, save, openSheet, say, sfx, esc, svg, getBas
     const on = d().on, dy = getBase() - 536;
     let h = '';
     if (on.rug && owns(on.rug)) h += `<image href="${byId(on.rug).img}" x="72" y="${512 + dy}" width="220" height="70" preserveAspectRatio="none" opacity=".96"/>`;
-    if (on.plant && owns(on.plant)) h += R(on.plant, 4, 438 + dy, 66, 80) + (leftOnly?.() ? '' : `<g transform="translate(360 0) scale(-1 1)">${R(on.plant, 4, 436 + dy, 66, 80)}</g>`);
+    if (on.plant && owns(on.plant)) {
+      // 盆栽站在地上：正殿地上有籤筒、磬，往後（上）挪一點站在柱腳前，其他殿維持原位；腳下加一圈接地影子，不再像飄著
+      const mainHall = getHall?.() === 'main', py = mainHall ? 406 : 438, pdy = mainHall ? 0 : dy;
+      const one = (flip) => { const y = py + pdy - (flip ? 2 : 0), x = flip ? 4 : 4; return `<ellipse cx="${x + 33}" cy="${y + 78}" rx="22" ry="5" fill="#000" opacity=".28"/>` + R(on.plant, x, y, 66, 80); };
+      h += one(false) + (leftOnly?.() ? '' : `<g transform="translate(360 0) scale(-1 1)">${one(true)}</g>`);
+    }
     if (on.lantern && owns(on.lantern)) h += R(on.lantern, 10, 96, 44, 62) + `<g transform="translate(360 0) scale(-1 1)">${R(on.lantern, 10, 96, 44, 62)}</g>`;
     if (on.fg && owns(on.fg)) h += `<image href="${byId(on.fg).img}" x="0" y="0" width="360" height="640" preserveAspectRatio="xMidYMid slice" opacity=".95"/>`; // 季節前景：中間是空的，只框四周
     g.innerHTML = h;
