@@ -2,9 +2,9 @@ name = "temple-push-cron"
 main = "index.js"
 compatibility_date = "2026-01-01"
 
-# 台灣早上 8 點 = UTC 0 點
+# 每小時整點跑一次，照每個人選的時間送（台灣時間 6–22 點）
 [triggers]
-crons = ["0 0 * * *"]
+crons = ["0 * * * *"]
 
 # database_id 換成你在 Cloudflare 建立的那個 D1（跟遊戲網站綁的同一個）
 [[d1_databases]]

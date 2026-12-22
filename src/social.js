@@ -8,8 +8,8 @@ export const WISHES = ['平安', '健康', '發財', '上岸', '脫單', '順利
 const API = '/api/social';
 const INVITE_FU = 100, LAMP_FU = 3;
 
-export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast, sfx, track, dayKey, shareUrl }) {
-  let avail = false, me = '', last = null;
+export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast, sfx, track, dayKey, shareUrl, fest }) {
+  let avail = false, me = '', last = null, gx = null;
   const call = async (op, body) => {
     const r = await fetch(body ? API : `${API}?op=${op}`, { method: body ? 'POST' : 'GET', headers: { 'x-temple-key': cloud.code(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify({ op, ...body }) : undefined });
     const j = await r.json().catch(() => ({}));
@@ -33,6 +33,7 @@ export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toa
       if (r.ok || r.error === 'too-late' || r.error === 'bad-code') { state.invSent = 1; save(); }
     }
     inbox();
+    loadGx();
   }
 
   async function inbox() {
@@ -63,20 +64,57 @@ export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toa
     const r = await call('pray', { name: name() }).catch(() => null);
     if (!r?.ok) return;
     state.prayDay = dayKey(); last = r; save();
+    if (gx?.cur) gx.cur.n++, gx.cur.mine++;
+    festCheck();
     if (r.invited && !state.invGot) { state.invGot = 1; save(); wallet.earn(INVITE_FU, '受邀同行'); setTimeout(() => toast(`<b>朋友邀你來的，一起拜第一天</b><br>同行福氣幣 +${INVITE_FU}`), 3200); }
     setTimeout(() => toast(`<b>今天已經有 ${r.n} 人一起拜</b><br>到「今日 → 一起拜」送一句祝福到祈福牆。`), 4600);
+  }
+
+  // 全體共修（N6 A＋B＋C）：每週全廟點燈、節慶全體祈福、祈福牆每週話題
+  const GX_FU = 50, FEST_FU = 30;
+  async function loadGx() {
+    const r = await call('gx').catch(() => null); if (!r?.ok) return null;
+    gx = r;
+    // 上週全廟點燈達標、你也有點：補發一次
+    const L = r.last;
+    if (L && L.n >= L.goal && L.mine > 0 && state.gxClaim !== L.week) {
+      state.gxClaim = L.week; save(); wallet.earn(GX_FU, '全廟點燈達標');
+      setTimeout(() => toast(`<b>上週全廟點燈達標了！</b><br>大家一起點了 ${L.n} 盞（你點了 ${L.mine} 盞），福氣幣 +${GX_FU}`), 5200);
+    }
+    return r;
+  }
+  const festGoal = () => Math.max(20, Math.round((gx?.cur?.goal || 50) / 5));
+  function festCheck() {
+    const f = fest?.(); if (!f || !last || state.prayDay !== dayKey() || state.festGx === dayKey()) return;
+    if ((last.n || 0) >= festGoal()) { state.festGx = dayKey(); save(); wallet.earn(FEST_FU, `${f}全體祈福`); toast(`<b>${esc(f)}全體祈福圓滿</b><br>今天 ${last.n} 人一起拜，福氣幣 +${FEST_FU}`); }
+  }
+  const gxLine = () => (gx?.cur ? `這週全廟點燈 ${gx.cur.n}／${gx.cur.goal} 盞${gx.cur.n >= gx.cur.goal ? '（達標）' : ''}・你點了 ${gx.cur.mine} 盞` : '');
+  function gxHtml() {
+    if (!gx?.cur) return '';
+    const c = gx.cur, pct = Math.min(100, Math.round((c.n / c.goal) * 100)), t = gx.topic, sum = t.votes.reduce((a, b) => a + b, 0) || 1, f = fest?.();
+    return `
+      <h3 class="quest-h">每週全廟點燈</h3>
+      <div class="gx-bar" role="progressbar" aria-valuenow="${c.n}" aria-valuemax="${c.goal}"><i style="width:${pct}%"></i><b>${c.n}／${c.goal} 盞</b></div>
+      <p class="hint">${c.n >= c.goal ? '這週已經達標！' : `還差 ${c.goal - c.n} 盞。`}每個人每天上香就點亮一盞，達標後下週打開，有點燈的人都得福氣幣 ${GX_FU}。你這週點了 ${c.mine} 盞。</p>
+      ${f ? `<h3 class="quest-h">${esc(f)}全體祈福</h3><div class="gx-bar fest"><i style="width:${Math.min(100, Math.round(((last?.n || 0) / festGoal()) * 100))}%"></i><b>${last?.n || 0}／${festGoal()} 人</b></div>
+        <p class="hint">今天一起來拜的人到 ${festGoal()} 人就圓滿，有上香的人福氣幣 +${FEST_FU}。${state.festGx === dayKey() ? '你已經領到了。' : ''}</p>` : ''}
+      <h3 class="quest-h">祈福牆話題・${esc(t.q)}</h3>
+      <div class="gx-topic">${t.opts.map((o, i) => `<button type="button" class="gx-opt${t.my === i ? ' on' : ''}" data-v="${i}"><span>${esc(o)}</span><i style="width:${Math.round((t.votes[i] / sum) * 100)}%"></i><small>${t.votes[i]}</small></button>`).join('')}</div>
+      <p class="hint">${t.my == null ? '選一個，看看大家怎麼想。每週一換題。' : '你已經選了，可以改。每週一換題。'}</p>`;
   }
 
   async function open() {
     if (!avail) { openSheet('一起拜', '<p class="hint">一起拜要連上雲端才能用，現在連不上。你的參拜照常，不受影響。</p>'); return; }
     const body = openSheet('一起拜', '<p class="hint">讀取中……</p>');
-    const [t, fam] = await Promise.all([call('today').catch(() => last), call('fam').catch(() => ({}))]);
+    const [t, fam] = await Promise.all([call('today').catch(() => last), call('fam').catch(() => ({})), loadGx()]);
     if (t?.ok) last = t;
+    festCheck();
     const wishes = new Map((last?.wishes || []).map(([w, c]) => [w, c]));
     const friends = state.friends || [];
     const invUrl = me ? shareUrl(`?inv=${me}`) : '';
     body.innerHTML = `
       <div class="soc-count"><b>${last?.n || 0}</b><span>人今天來拜拜</span></div>
+      ${gxHtml()}
       <h3 class="quest-h">祈福牆</h3>
       <p class="hint">${state.wishDay === dayKey() ? '你今天的祝福已經掛上去了，可以換一句。' : '挑一句祝福，掛到今天的祈福牆（只能選，不能打字）。'}${state.prayDay === dayKey() ? '' : '先上一炷香才能掛。'}</p>
       <div class="soc-wishes">${WISHES.map((w, i) => `<button type="button" class="chip" data-w="${i}" ${state.prayDay === dayKey() ? '' : 'disabled'}>${w}<small>${wishes.get(w) || 0}</small></button>`).join('')}</div>
@@ -96,6 +134,10 @@ export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toa
         <div class="soc-add"><input type="text" id="famCode" maxlength="6" placeholder="家人給的家庭碼" autocapitalize="characters"><button type="button" class="btn" id="famJoin">加入</button></div>`}
       <p class="hint" id="socMsg" role="status"></p>`;
     const msg = (t) => { const m = body.querySelector('#socMsg'); if (m) m.textContent = t; };
+    body.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', async () => {
+      const r = await call('vote', { opt: +b.dataset.v }).catch(() => null);
+      if (r?.ok) { gx = { ...gx, ...r }; sfx?.chime?.(); track?.('social_topic'); open(); } else msg('現在連不上，等一下再試。');
+    }));
     body.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', async () => {
       const r = await call('pray', { wish: +b.dataset.w, name: name() }).catch(() => null);
       if (r?.ok) { state.wishDay = dayKey(); last = r; save(); sfx?.chime?.(); track?.('social_wish'); open(); } else msg('現在連不上，等一下再試。');
@@ -130,5 +172,5 @@ export function initSocial({ state, save, cloud, openSheet, closeSheet, esc, toa
   // 21 天小修行（N5-C）：蓋章時記一筆，家人在「全家共用一座廟」看得到
   const habit = (h) => { if (avail) call('habit', { h }).catch(() => null); };
   const famHabit = async () => (avail ? call('fam').catch(() => null) : null);
-  return { boot, pray, open, inbox, habit, famHabit, get avail() { return avail; }, count: () => last?.n || 0 };
+  return { boot, pray, open, inbox, habit, famHabit, gxLine, get avail() { return avail; }, count: () => last?.n || 0 };
 }

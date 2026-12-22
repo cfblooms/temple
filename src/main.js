@@ -63,12 +63,11 @@ import { initToday } from './today.js'; // 「今日」膠囊：節慶倒數＋�
 import { initAnalytics, onTrack } from './analytics.js';
 import { createSeason } from './season.js';
 import { createKeep, keepImg } from './keep.js'; // 節慶限定小物 // 香火季（每月一季的免費獎勵軌） // Umami 使用數據（沒設定就不載入）
-import { pushConfigured, pushState, enablePush, disablePush } from './push.js'; // 提醒推播（初一十五、節慶）
 import { initCloud } from './cloud.js'; // 匿名雲端存檔＋復原碼
 import { initGuide } from './guide.js'; // 參拜流程進度條（新手引導）
 import { initAmulet, AMULETS } from './amulet.js';
 import { initFest } from './fest/index.js';
-import { lunarFix, lunarOf, FESTIVALS } from './fest/core.js';
+import { lunarFix, lunarOf, FESTIVALS, todayFests } from './fest/core.js';
 import { wallet, EARN } from './wallet.js';
 import { initShop, RESP, pantry, itemById, favOf, VEG_HALLS, notForHall, ITEMS as SHOP_ITEMS } from './shop.js';
 import { initComeback, BX_PRICE } from './comeback.js';
@@ -141,6 +140,8 @@ import { createJourney, OPEN_DAY as JOURNEY_OPEN } from './journey.js';
 import { createHabit } from './habit.js';
 import { createJieqi } from './jieqi.js';
 import { createWeekend } from './weekend.js';
+import { createRemind } from './remind.js';
+import { createStory } from './story.js';
 import { initWeather } from './real/weather.js';
 import { notices, boardHtml, memoLine, weekNo } from './real/board.js';
 
@@ -1787,19 +1788,6 @@ async function cloudNote(el) {
     el.textContent = r.status === 200 || r.status === 404 ? '已開：進度會悄悄備份，換手機用「復原碼」接回（在人偶頁）。' : r.status === 503 ? '還沒開：網站還沒綁資料庫，進度只存在這支手機，清除瀏覽器資料就會消失。' : `暫時連不上（${r.status}），進度先存在這支手機。`;
   } catch { el.textContent = '目前沒有網路，進度先存在這支手機。'; }
 }
-async function pushRow(note, btn) {
-  const T = { 'need-install': ['iPhone 要先把遊戲「加入主畫面」，再從主畫面打開，才能開提醒（iOS 16.4 以上）。'], unsupported: ['這個瀏覽器不支援提醒。'], denied: ['通知被關掉了，要到手機的設定裡打開這個網站的通知。'], off: ['只在初一、十五和節慶當天早上 8 點提醒一次，不會天天吵你。', '開啟提醒'], on: ['已開啟：初一、十五和節慶當天早上 8 點會提醒你。', '關閉提醒'] };
-  const paint = async () => { const st = await pushState(), t = T[st] || ['提醒暫時不能用。']; note.textContent = t[0]; btn.hidden = !t[1]; btn.textContent = t[1] || ''; btn.dataset.s = st; };
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    try {
-      if (btn.dataset.s === 'on') await disablePush();
-      else { const r = await enablePush(); if (r === 'no-server') note.textContent = '網站還沒準備好提醒功能，過一陣子再試。'; else if (r === 'error' || r === 'denied') { await paint(); btn.disabled = false; return; } }
-    } catch { /* 失敗就維持原狀 */ }
-    btn.disabled = false; paint();
-  });
-  paint();
-}
 const ADV = new Set(['bells', 'wx', 'fxWalk']); // 預設不用動的開關，收在「進階」
 function openSound() {
   const row = ([k, t, d]) => `<div class="set-row"><div><b>${t}</b><small>${d}</small>${k === 'wx' ? '<small class="set-now" id="wxNow"></small>' : ''}</div>
@@ -1811,13 +1799,13 @@ function openSound() {
     <details class="set-adv"><summary>更多設定（晨鐘暮鼓、試震、天氣…）</summary><div class="set-list">${adv(SET_SOUND).map(row).join('')}${adv(SET_VIEW).map(row).join('')}
     <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div></details>
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>
-    ${pushConfigured() ? '<h3 class="set-h">提醒</h3><div class="set-list"><div class="set-row"><div><b>初一、十五和節慶提醒</b><small id="pushNote">檢查中……</small></div><button type="button" class="btn" id="pushBtn" hidden></button></div></div>' : ''}
+    <h3 class="set-h">提醒</h3><div class="set-list"><div class="set-row"><div><b>提醒我回來</b><small>${remind.set() ? `已設定：${remind.label()}` : '自己選時間、只在大日子，或加到手機行事曆'}</small></div><button type="button" class="btn" id="remindBtn">設定</button></div></div>
     <h3 class="set-h">關於</h3>
     <div class="set-list"><div class="set-row"><div><b>雲端備份</b><small id="cloudNow">檢查中……</small></div></div></div>
     <p class="hint">心靈大廟的籤詩、運勢和神明畫面僅供娛樂與心靈安定，不代表任何宗教機構，也不保證預測結果。真的有重要的事，請找家人、朋友或專業的人談。</p>`);
   SET_HOOKS.paint?.(body);
   cloudNote($('#cloudNow', body));
-  if (pushConfigured()) pushRow($('#pushNote', body), $('#pushBtn', body));
+  $('#remindBtn', body).addEventListener('click', () => { closeSheet(); setTimeout(() => remind.open(), 80); });
   const ht = $('#hapTest', body);
   sfx.tapHaptic(ht);
   ht.addEventListener('click', () => {
@@ -2001,6 +1989,8 @@ function buildMap() {
 
 // 兩廂專科殿堂：一次列出所有殿，點了就進去
 // 新手 30 天旅程：還沒開門的殿，說第幾天開，可以選「我想先看全部」
+// 今天的節慶名稱（節慶小遊戲那 17 個優先，其次各殿神明聖誕）：全體祈福、連載特別篇用
+function bigFestName() { try { return todayFests()[0]?.f.name || (fest ? fest[3] : ''); } catch { return fest ? fest[3] : ''; } }
 function lockedHall(id) {
   const lk = journey?.lockDay(id); if (!lk) return false;
   sfx.knock();
@@ -2433,7 +2423,7 @@ if (!TEST) vows.boot();
 rhythm = createRhythm({ state, save, dayKey, toast: (h) => daily.showToast(h), sfx, burst, wrap: $('#sceneWrap'), say });
 { const hit0 = daily.hit; daily.hit = (k, ...a) => { rhythm.hit(k); return hit0(k, ...a); }; }
 if (!TEST) rhythm.boot();
-social = initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), sfx, track: (n, d) => stats.track(n, d), dayKey, shareUrl: (q) => siteUrl() + q });
+social = initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), sfx, track: (n, d) => stats.track(n, d), dayKey, shareUrl: (q) => siteUrl() + q, fest: () => bigFestName() });
 if (!TEST) setTimeout(() => social.boot(), 6000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !TEST) setTimeout(() => social.inbox(), 2000); });
 const atlas = createAtlas({ state, save, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), decor: () => decor, cats: [
@@ -2452,7 +2442,7 @@ onTrack((name, d) => {
   if (name === 'checkin') season.add('checkin');
   else if (name === 'mini' && d.r === 'done' && d.stars >= 2) season.add('mini');
   else if (name === 'vow_answer') season.add('vow');
-  else if (name === 'social_wish' || name === 'social_lamp') season.add('social', name);
+  else if (name === 'social_wish' || name === 'social_lamp' || name === 'social_topic') season.add('social', name);
   else if (name === 'fest_stamp') { season.add('fest'); keep.grant(d.id, dayKey()); }
   else if (name === 'share') season.add('share');
 });
@@ -2462,6 +2452,8 @@ const shardAdd = (n) => { state.shard = (state.shard || 0) + n; while (state.sha
 journey = createJourney({ state, save, dayKey, halls: HALLS, toast: (h) => daily.showToast(h), esc, decor: () => decor, shard: shardAdd });
 habit = createHabit({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), halls: HALLS, thumb, social, sfx, burst, decor: () => decor, shard: shardAdd });
 jieqi = createJieqi({ state, save, dayKey, openSheet, esc, toast: (h) => daily.showToast(h) });
+const remind = createRemind({ state, save, openSheet, toast: (h) => daily.showToast(h), track: (n, d) => stats.track(n, d), siteUrl: () => siteUrl(), name: GAME });
+const story = createStory({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), chars: CHARS, fest: () => bigFestName(), sfx, track: (n, d) => stats.track(n, d) });
 weekend = createWeekend({ state, save, dayKey, toast: (h) => daily.showToast(h), decor: () => decor });
 { const hit2 = daily.hit; daily.hit = (k, ...a) => { jieqi.hit(k); return hit2(k, ...a); }; }
 if (!TEST) { journey.visit(); jieqi.boot(journey.active() ? 9000 : 4200); }
@@ -2470,12 +2462,17 @@ const ROW_SVG = {
   journey: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4-1 4-6 8-7s5-6 8-9" fill="none" stroke="#C2372B" stroke-width="1.8" stroke-dasharray="2 2.4" stroke-linecap="round"/><circle cx="4" cy="20" r="2" fill="#8A5A32"/><path d="M18 2l3 1-1 3z" fill="#FFB43A" stroke="#8A5A32"/></svg>',
   habit: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><g fill="#C2372B"><circle cx="8" cy="9" r="1.6"/><circle cx="12" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="8" cy="14" r="1.6"/></g><g fill="none" stroke="#C9B48A"><circle cx="12" cy="14" r="1.6"/><circle cx="16" cy="14" r="1.6"/></g></svg>',
   jieqi: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M12 3a9 9 0 0 1 0 18z" fill="#7FB069"/><circle cx="12" cy="12" r="2.4" fill="#C2372B"/></svg>',
+  gx: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" stroke="#8A5A32" stroke-width="1.6"/><g fill="#FFB43A" stroke="#C2372B" stroke-width="1"><path d="M6 20v-5a1.5 1.5 0 0 1 3 0v5z"/><path d="M10.5 20v-8a1.5 1.5 0 0 1 3 0v8z"/><path d="M15 20v-5a1.5 1.5 0 0 1 3 0v5z"/></g><path d="M12 9c-1.4-1.4-.5-3 0-4.5.5 1.5 1.4 3.1 0 4.5z" fill="#E0443E"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z" fill="#FFE08A" stroke="#8A5A32" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 21a2 2 0 0 0 4 0" fill="none" stroke="#8A5A32" stroke-width="1.3"/></svg>',
   weekend: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6z" fill="#E0443E" stroke="#7A2A10" stroke-width="1.2"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#8A5A32" stroke-width="1.5"/><path d="M9 14h6" stroke="#FFE08A" stroke-width="1.6"/></svg>',
 };
 const extraRows = () => [
+  ...(!remind.set() && (state.streak || 0) >= 2 ? [{ b: '提醒我回來', small: '自己選時間，或只在初一十五節慶提醒；也可以加到手機行事曆', hot: true, svg: ROW_SVG.bell, go: () => remind.open() }] : []),
   ...(journey.active() ? [{ b: `新手旅程・第 ${journey.day()}／30 天`, small: journey.line(), svg: ROW_SVG.journey, go: () => journeyOpen() }] : []),
+  { b: '香客連載', small: story.line(), hot: story.hot(), img: story.face(), go: () => story.open() },
   { b: '21 天小修行', small: habit.line(), hot: habit.has() && !habit.doneToday(), svg: ROW_SVG.habit, go: () => habit.open() },
   { b: '節氣冊', small: jieqi.line(), hot: !jieqi.done(), svg: ROW_SVG.jieqi, go: () => jieqi.open() },
+  ...(social.avail ? [{ b: '全體共修', small: social.gxLine() || '每週全廟點燈、祈福牆話題', svg: ROW_SVG.gx, go: () => social.open() }] : []),
   { b: '週末廟會', small: weekend.line(), hot: weekend.on(), svg: ROW_SVG.weekend, go: () => showStall('ys') },
 ];
 function journeyOpen() {

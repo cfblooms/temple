@@ -31,6 +31,8 @@ async function setup(DB) {
     DB.prepare('CREATE TABLE IF NOT EXISTS fam (code TEXT NOT NULL, id TEXT NOT NULL, name TEXT, joined INTEGER, PRIMARY KEY (code, id))'),
     // 21 天小修行：只記「第幾個習慣」和哪天做到，不存自己打的字
     DB.prepare('CREATE TABLE IF NOT EXISTS habit (id TEXT PRIMARY KEY, h INTEGER, day TEXT)'),
+    // 全體共修（N6-C）：祈福牆每週話題，一人一週一票，只能選固定選項
+    DB.prepare('CREATE TABLE IF NOT EXISTS topic (week TEXT NOT NULL, id TEXT NOT NULL, opt INTEGER NOT NULL, PRIMARY KEY (week, id))'),
   ]);
   ready = true;
 }
@@ -47,6 +49,38 @@ async function auth(request, env) {
   return { id, pub, created: row.created };
 }
 
+// 全體共修（12-22 回訪新點子 N6）：每週全廟點燈（這週上香人次）、祈福牆每週話題
+export const TOPICS = [
+  ['這週你最想求什麼？', ['工作順利', '身體健康', '家人平安', '好好睡覺']],
+  ['最近最需要哪一位神明？', ['媽祖', '財神', '月老', '文昌']],
+  ['這週想對自己說什麼？', ['辛苦了', '慢慢來', '你很棒', '放輕鬆']],
+  ['這週最想吃什麼供品？', ['鳳梨', '湯圓', '麻糬', '珍奶']],
+  ['最近什麼事最讓你煩？', ['工作', '錢', '感情', '考試']],
+  ['這週想替誰祈福？', ['爸媽', '另一半', '朋友', '自己']],
+  ['週末最想做什麼？', ['睡飽', '出去走走', '陪家人', '追劇']],
+  ['今年最想完成的事？', ['存到錢', '找到對的人', '換個工作', '變健康']],
+];
+const monday = (d) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
+const plusDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const topicOf = (wk) => TOPICS[Math.floor(new Date(wk + 'T00:00:00Z').getTime() / (7 * 864e5)) % TOPICS.length];
+async function weekStat(DB, id, wk) {
+  const end = plusDays(wk, 6);
+  const n = (await DB.prepare('SELECT COUNT(*) AS n FROM pray WHERE day BETWEEN ? AND ?').bind(wk, end).first())?.n || 0;
+  const mine = (await DB.prepare('SELECT COUNT(*) AS n FROM pray WHERE id = ? AND day BETWEEN ? AND ?').bind(id, wk, end).first())?.n || 0;
+  return { week: wk, n, mine };
+}
+// 目標跟著人數長：上週人次的 1.1 倍，最少 50 盞，取整到 10
+const goalOf = (prev) => Math.max(50, Math.ceil((prev * 1.1) / 10) * 10);
+async function gongxiu(DB, id) {
+  const wk = monday(day()), lw = plusDays(wk, -7), llw = plusDays(wk, -14);
+  const [cur, last, before] = await Promise.all([weekStat(DB, id, wk), weekStat(DB, id, lw), weekStat(DB, id, llw)]);
+  cur.goal = goalOf(last.n); last.goal = goalOf(before.n);
+  const [q, opts] = topicOf(wk);
+  const rows = (await DB.prepare('SELECT opt, COUNT(*) AS c FROM topic WHERE week = ? GROUP BY opt').bind(wk).all()).results || [];
+  const my = await DB.prepare('SELECT opt FROM topic WHERE week = ? AND id = ?').bind(wk, id).first();
+  return { cur, last, topic: { week: wk, q, opts, votes: opts.map((_, i) => rows.find((r) => r.opt === i)?.c || 0), my: my ? my.opt : null } };
+}
+
 async function today(DB) {
   const d = day();
   const n = (await DB.prepare('SELECT COUNT(*) AS n FROM pray WHERE day = ?').bind(d).first())?.n || 0;
@@ -61,6 +95,7 @@ export async function onRequestGet({ request, env }) {
   if (op === 'today') return json(await today(env.DB));
   const a = await auth(request, env); if (a.err) return a.err;
   if (op === 'me') return json({ pub: a.pub });
+  if (op === 'gx') return json(await gongxiu(env.DB, a.id));
   if (op === 'inbox') {
     const rows = (await env.DB.prepare('SELECT gid, from_pub, from_name, kind, day FROM gifts WHERE to_pub = ? AND seen = 0 ORDER BY gid LIMIT 30').bind(a.pub).all()).results || [];
     return json({ pub: a.pub, gifts: rows });
@@ -143,6 +178,13 @@ export async function onRequestPost({ request, env }) {
     }
     await DB.prepare('INSERT INTO fam (code, id, name, joined) VALUES (?, ?, ?, ?)').bind(code, a.id, cleanName(b.name), Date.now()).run();
     return json({ ok: true, code });
+  }
+  // 祈福牆每週話題：投一票（一週一次，可以改）
+  if (b.op === 'vote') {
+    const wk = monday(d), [, opts] = topicOf(wk);
+    if (!Number.isInteger(b.opt) || b.opt < 0 || b.opt >= opts.length) return json({ error: 'bad-opt' }, 400);
+    await DB.prepare('INSERT INTO topic (week, id, opt) VALUES (?1, ?2, ?3) ON CONFLICT(week, id) DO UPDATE SET opt = ?3').bind(wk, a.id, b.opt).run();
+    return json({ ok: true, ...(await gongxiu(DB, a.id)) });
   }
   // 21 天小修行：今天做到了（h = 習慣索引，-1 = 自訂）
   if (b.op === 'habit') {
