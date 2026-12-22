@@ -36,3 +36,17 @@ body:has(#sheet:not([hidden])) .mini-invite { display: none !important; }
 .dn-thanks { flex-direction: column; align-items: center; margin-top: 8px; }
 .dn-links { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
 .dn-links .btn small { opacity: .85; margin-left: 6px; }
+
+/* 12-22 解鎖 C：剪影、開門儀式、接下來 */
+.god.locked img, .hall-pick button.locked img { filter: brightness(.08) contrast(1.2); opacity: .75; }
+.god.locked span { font-size: 10px; color: #A0522D; }
+.jr-sil { display: grid; place-items: center; margin: 4px 0 10px; }
+.jr-sil img { width: 96px; height: 96px; object-fit: cover; border-radius: 50%; filter: brightness(.08) contrast(1.2); opacity: .8; box-shadow: 0 0 0 3px #EAD7BC; }
+.jr-open { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.jr-open button { display: grid; justify-items: center; gap: 2px; padding: 10px 14px; border-radius: 14px; border: 2px solid #D9A04A; background: #FFF4D8; cursor: pointer; animation: jr-pop .5s ease-out; }
+.jr-open img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 14px 3px #F2C14E88; }
+.jr-open b { font-size: 17px; color: #B8322A; } .jr-open small { color: #7A5A48; }
+@keyframes jr-pop { from { transform: scale(.7); opacity: 0 } to { transform: none; opacity: 1 } }
+.jr-next { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.jr-next li { padding: 10px 12px; border-radius: 12px; background: #FFF3EC; border: 1px solid #EAD7BC; }
+.jr-next b { color: #B8322A; margin-right: 8px; }
