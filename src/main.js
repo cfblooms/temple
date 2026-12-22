@@ -142,6 +142,7 @@ import { createJieqi } from './jieqi.js';
 import { createWeekend } from './weekend.js';
 import { createRemind } from './remind.js';
 import { createStory } from './story.js';
+import { createOverseas, MAP_ICON as OVERSEAS_ICON } from './overseas.js';
 import { initWeather } from './real/weather.js';
 import { notices, boardHtml, memoLine, weekNo } from './real/board.js';
 
@@ -1887,7 +1888,7 @@ const AREAS = [
   { id: 'wenchang', name: '文昌閣', x: 14.4, y: 31.3, w: 9, main: true, info: '文昌閣：求考運，准考證順時針過香爐三圈。' },
   { id: 'caishen', name: '財神聚寶閣', x: 87.2, y: 31.3, w: 16, main: true, info: '財神聚寶閣：摸摸大金元寶，今日財氣 +88。' },
   { id: 'board', name: '媽祖遶境看板', x: 76.7, y: 61.1, w: 14, h: 4.4, main: true, info: '媽祖遶境看板：三月瘋媽祖，跟著神轎路線，用走路步數換算隨香公里數。' },
-  { id: 'overseas', name: '海外香火驛站', x: 10.5, y: 61.1, w: 15, h: 4.4, main: true, info: '海外香火驛站：從台灣出發，看看遠方香客如何把平安帶到海外。' },
+  { id: 'overseas', name: '海外參訪', x: 10.5, y: 61.1, w: 15, h: 4.4, main: true, info: '海外參訪：搭飛機到 10 個有華人香火的城市，留一句平安、蓋護照印章。' },
   { id: 'banquet', name: '流水席辦桌', x: 50.1, y: 77.7, w: 20.5, main: true, info: '流水席紅圓桌：拜完一起吃平安宴。' },
   { id: 'jinting', name: '環保金亭', x: 64.4, y: 74.4, w: 12.5, h: 4.4, main: true, info: '環保金亭：把寫好的祈願疏文化成青煙，上達天聽。' },
   { id: 'pond', name: '許願放生池', x: 86.2, y: 81.1, w: 12, main: true, info: '許願放生池：每天餵魚、放小烏龜、放蓮花水燈，池子會一天天變熱鬧。' },
@@ -1904,37 +1905,11 @@ const AREAS = [
   ...(donateOn() ? [{ id: 'donate', name: '香油錢箱', x: 36, y: 43.5, w: 11, cls: 'donate' }] : []),
 ];
 
-const OVERSEAS_STATIONS = [
-  { id: 'singapore', name: '新加坡・天福香火驛站', unlock: 0, title: '平安抵岸', story: '海風吹過南洋街。離開家鄉的人，在節日時仍會替家人留一盞燈。', line: '願想念的人，都平安抵岸。' },
-  { id: 'malaysia', name: '馬來西亞・南洋香火驛站', unlock: 3, title: '同桌吃飯', story: '香火沿著商船與移民的腳步走遠了。供桌上的茶與水果，讓遠方的人想起家裡。', line: '人在遠方，心還是可以一起吃飯。' },
-  { id: 'thailand', name: '曼谷・遠行平安驛站', unlock: 7, title: '遠行平安', story: '旅人把平安符收進行李，也把家鄉的祝福帶到新的城市。', line: '走得再遠，也有一盞燈替你留著。' },
-];
+// 海外參訪（12-22 改搭飛機、10 站）：src/overseas.js
+let overseasMod = null;
 function openOverseas() {
-  const o = state.overseas || (state.overseas = { visits: 0, stamps: [], last: '', station: 'singapore' });
-  const today = dayKey();
-  const hasToday = o.last === today;
-  const current = OVERSEAS_STATIONS.find((x) => x.id === o.station) || OVERSEAS_STATIONS[0];
-  const canVisit = (x) => o.visits >= x.unlock;
-  const body = openSheet('海外香火驛站', '');
-  let stamped = false; // 剛留完祝福：面板不關，印章「啪」蓋在籤上
-  const paint = () => {
-    const station = OVERSEAS_STATIONS.find((x) => x.id === o.station) || OVERSEAS_STATIONS[0];
-    body.innerHTML = `
-      <p class="hint">這是心靈大廟的虛構參訪點，先用故事認識海外香火；不是現實中的合作廟宇，也不代表已經替你完成真實點燈或捐款。</p>
-      <div class="slip"><div class="slip-side"><span>海外參訪</span><span class="lv">${o.stamps.includes(station.id) ? '已蓋' : '新'}</span></div><p class="poem"><span>${station.name.split('・').pop()}</span><span>${station.line}</span><span>遠方香客共一盞燈</span></p>${stamped ? `<div class="over-stamp" aria-live="polite">${station.title}<small>福氣幣 +8</small></div>` : ''}</div>
-      <p>${station.story}</p><p><b>海外參訪護照</b>：已蓋 ${o.stamps.length}／${OVERSEAS_STATIONS.length} 枚印章・累計參訪 <b>${o.visits}</b> 次${hasToday ? '・今天已留過祝福' : ''}</p>
-      <div class="chips">${OVERSEAS_STATIONS.map((x) => `<button type="button" class="chip${x.id === station.id ? ' on' : ''}" data-over="${x.id}" ${canVisit(x) ? '' : 'disabled'}>${canVisit(x) ? x.name.split('・')[0] : `參訪 ${x.unlock} 次解鎖`}</button>`).join('')}</div>
-      <div class="row"><button type="button" class="btn gold" id="overVisit" ${hasToday ? 'disabled' : ''}>${hasToday ? '今天已留祝福' : `在${station.name.split('・')[0]}留下平安祝福`}</button></div>`;
-    body.querySelectorAll('[data-over]').forEach((b) => b.addEventListener('click', () => { o.station = b.dataset.over; save(); paint(); }));
-    body.querySelector('#overVisit')?.addEventListener('click', () => {
-      o.last = today; o.visits++;
-      if (!o.stamps.includes(station.id)) o.stamps.push(station.id);
-      save(); wallet.earn(8, '海外參訪平安祝福', 180, 300); sfx.chime();
-      stamped = true; paint(); try { navigator.vibrate?.(18); } catch {}
-      say(`你在${station.name.split('・')[0]}替遠方的人留下一句平安。${station.title}印章已蓋入參訪護照，${station.line}`, 'temple');
-    });
-  };
-  paint();
+  overseasMod ||= createOverseas({ state, save, dayKey, openSheet, esc, sfx, say, toast: (h) => daily?.showToast(h), track: (n, d) => stats.track(n, d) });
+  overseasMod.open();
 }
 
 function buildMap() {
@@ -1950,7 +1925,7 @@ function buildMap() {
   $('#mapLabels').addEventListener('click', (e) => { const f = wrap.classList.toggle('few'); e.currentTarget.textContent = f ? '顯示全部標籤' : '只看主要地點'; });
   $('#mapView').insertAdjacentHTML('beforeend', '<div class="map-foot"><button type="button" class="map-home" id="mapHome">回正殿參拜</button></div>');
   $('#mapHome').addEventListener('click', () => go('fade', () => SHOW[HALLS[state.home] ? state.home : 'main']()));
-  wrap.insertAdjacentHTML('beforeend', `<button type="button" class="hall-hit" data-area="hall" aria-label="進入正殿參拜"></button><div class="plaque">心靈大廟</div>${html}`);
+  wrap.insertAdjacentHTML('beforeend', `<button type="button" class="hall-hit" data-area="hall" aria-label="進入正殿參拜"></button><div class="plaque">心靈大廟</div><button type="button" class="map-ov-icon" data-area="overseas" aria-label="海外參訪"><img src="${OVERSEAS_ICON}" alt=""></button>${html}`);
   $('#mapRec').addEventListener('click', (e) => { wrap.querySelector(`.area[data-area="${e.currentTarget.dataset.area}"]`)?.click(); });
   wrap.addEventListener('click', (e) => {
     const b = e.target.closest('[data-area]'); if (!b) return;
