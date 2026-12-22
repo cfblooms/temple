@@ -214,7 +214,7 @@ export function initFest({ $, state, save, say, sfx, openSheet, closeSheet, esc,
     if (real && !can) note = '這個節慶的章已經蓋過了，玩得開心！';
     if (can) {
       const first = !stamped(f.id);
-      state.festStamps[f.id] = dayKey(); state.fish += 6; save(); updateFish?.();
+      state.festStamps[f.id] = dayKey(); state.fish += 6; save(); updateFish?.(); dispatchEvent(new CustomEvent('temple:track', { detail: { name: 'fest_stamp', data: { id: f.id } } }));
       got.push(first ? `節慶印章「${f.name}」` : '節慶印章（今天的）', '小魚乾 ×6');
       if (FU[f.id] && wallet) { wallet.earn(FU[f.id], f.name); got.push(`福氣幣 +${FU[f.id]}`); }
       makeupId = null;

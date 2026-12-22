@@ -14,8 +14,12 @@
 //   tiger_gift    離開 6 小時以上回來領虎爺禮物，data.h = 離開幾小時
 //   shop_open / shop_buy / decor_open / decor_buy  供品店、擺飾店（看付費外觀之前，大家會不會逛商店）
 //   其他模組用 dispatchEvent(new CustomEvent('temple:track', { detail: { name, data } })) 送事件，不用把 track 一路傳進去
+//   fest_stamp    玩完節慶蓋到印章，data.id = 節慶代號
 //   rite          抽到的籤擲出聖筊＝完成一輪參拜（第一次另外送 first_rite，data.min = 從第一次打開到完成過了幾分鐘）
 const SRC = import.meta.env.VITE_UMAMI_SRC || '';
+const HOOKS = [];
+/** 遊戲裡其他地方也想知道「發生了什麼事」（例如香火季加點）：不管有沒有開 Umami 都會呼叫 */
+export const onTrack = (fn) => { HOOKS.push(fn); };
 const ID = import.meta.env.VITE_UMAMI_ID || '';
 
 export function initAnalytics({ state, save, enabled = true }) {
@@ -30,6 +34,7 @@ export function initAnalytics({ state, save, enabled = true }) {
   }
   function send(name, data) { try { window.umami?.track(name, data); } catch {} }
   function track(name, data) {
+    for (const f of HOOKS) { try { f(name, data || {}); } catch { /* 掛勾出錯不影響記錄 */ } }
     if (!on) return;
     if (window.umami) send(name, data); else if (queue.length < 30) queue.push([name, data]);
   }

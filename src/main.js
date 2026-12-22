@@ -58,7 +58,9 @@ import { initXitai } from './xitai.js';
 import { initTiangong } from './tiangong.js';
 import { tossJiao } from './jiaotoss.js';
 import { initToday } from './today.js'; // 「今日」膠囊：節慶倒數＋每日小任務合成一顆
-import { initAnalytics } from './analytics.js'; // Umami 使用數據（沒設定就不載入）
+import { initAnalytics, onTrack } from './analytics.js';
+import { createSeason } from './season.js';
+import { createKeep, keepImg } from './keep.js'; // 節慶限定小物 // 香火季（每月一季的免費獎勵軌） // Umami 使用數據（沒設定就不載入）
 import { pushConfigured, pushState, enablePush, disablePush } from './push.js'; // 提醒推播（初一十五、節慶）
 import { initCloud } from './cloud.js'; // 匿名雲端存檔＋復原碼
 import { initGuide } from './guide.js'; // 參拜流程進度條（新手引導）
@@ -425,7 +427,7 @@ const hiddenOpen = (h) => !!HIDDEN_NO[h] && (daily?.xh(h).lv || 0) >= 3; // 隱�
 const qbook = createQianBook({ state, save, QIAN_LISTS, HALLS, SUB, openSheet, esc, cn, HIDDEN_NO, hiddenOpen, goldOf: (h) => (daily?.xh(h).lv || 0) >= 4, onFull: (h) => setTimeout(() => daily?.showToast(`<b>${HALLS[h].god}的籤集滿了</b><br>擺飾：${decor.gift('籤詩冊')}`), 1500) });
 const ret = createRetention({ state, save, HALLS, FESTS, lunar, dayKey, get daily() { return daily; }, get decor() { return decor; }, qbook, openSheet, closeSheet, esc });
 const regs = createRegulars({ state, save, CHARS, openSheet, esc, daily: () => daily, decor: () => decor });
-const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base });
+const decor = createDecor({ state, save, openSheet, say: (...a) => say(...a), sfx, esc, svg: () => svg, getBase: () => HALLS[hall].base, hideOutfit: () => tigerStage() === 2 && state.tigerLook !== 'outfit' });
 const drawnToday = () => (hall === 'main' ? !!state.fortune : SUB[hall].hasQianToday());
 function markNext() {
   const d = drawnToday();
@@ -1309,7 +1311,30 @@ function catHappy() {
 const level = () => 1 + Math.floor(state.affection / 50);
 // 虎爺好感升級送服裝（擺飾店買得到的那四件）
 const TIGER_GIFTS = [[3, 'tiger-hat', '小帽'], [6, 'tiger-flower', '花環'], [10, 'tiger-cape', '披風'], [15, 'tiger-robe', '長袍']];
+// 虎爺成長（12-21 黏著度方案 R4 B）：小虎（心情 Lv.1–2）→ 虎爺（Lv.3–9）→ 大虎爺（Lv.10 起）。穿服裝時是「虎爺」的樣子。
+const TIGER_GROW = import.meta.glob('./assets/tiger-grow/*.webp', { eager: true, import: 'default' });
+const TIGER_STAGES = [
+  { name: '小虎', lv: 1, open: 'small-awake', happy: 'small-happy', box: [122, 428, 36, 42] },
+  { name: '虎爺', lv: 3, box: [119, 419, 42, 51] },
+  { name: '大虎爺', lv: 10, open: 'big-awake', happy: 'big-happy', box: [112, 402, 56, 68] },
+];
+const tigerStage = () => (level() >= 10 ? 2 : level() >= 3 ? 1 : 0);
+let tigerShown = -1;
+function paintTiger() {
+  const i = tigerStage(), st = TIGER_STAGES[i], o = S('catEyesOpen'), c = S('catEyesClosed');
+  if (!o || !c) return;
+  if (tigerShown === -1) tigerShown = i;
+  for (const im of [o, c]) if (!im.dataset.base) im.dataset.base = im.getAttribute('href');
+  const g = (k) => (k && TIGER_GROW[`./assets/tiger-grow/${k}.webp`]);
+  o.setAttribute('href', g(st.open) || o.dataset.base); c.setAttribute('href', g(st.happy) || c.dataset.base);
+  for (const im of [o, c]) { const [x, y, w, h] = st.box; im.setAttribute('x', x); im.setAttribute('y', y); im.setAttribute('width', w); im.setAttribute('height', h); im.setAttribute('preserveAspectRatio', 'xMidYMax meet'); }
+  if (i !== tigerShown) {
+    tigerShown = i; burst('star', 140, 430, 18);
+    setTimeout(() => daily?.showToast(`<b>虎爺長大了：${st.name}！</b><br>${i === 2 ? '修成正果，背後有了金色光環。' : '從小虎長成虎爺，可以穿服裝了。'}`), 1600);
+  }
+}
 function tigerGifts() {
+  paintTiger();
   const got = TIGER_GIFTS.filter(([lv, id]) => level() >= lv && !decor.owns(id));
   for (const [, id] of got) decor.grant(id);
   if (got.length) { decor.paint(); setTimeout(() => daily?.showToast(`<b>虎爺心情 Lv.${level()}</b><br>送你虎爺${got.map((g) => g[2]).join('、')}，到「廟宇擺飾」換上`), 1200); }
@@ -1376,6 +1401,8 @@ function openTiger() {
         <div class="stat"><small>虎爺印記${state.tigerDay?.date === dayKey() && state.tigerDay.marked ? '（今天蓋好了）' : '（摸＋餵）'}</small><b>${(state.tigerMarks || []).length}</b></div>
         <div class="stat"><small>心情 Lv.${lv}${TIGER_GIFTS.find(([l]) => l > lv) ? `・Lv.${TIGER_GIFTS.find(([l]) => l > lv)[0]} 送虎爺${TIGER_GIFTS.find(([l]) => l > lv)[2]}` : ''}</small><b>${state.affection}</b><div class="meter"><i style="width:${pct}%"></i></div></div>
       </div>
+      <div class="field"><span>虎爺成長（心情 Lv.3 長成虎爺、Lv.10 長成大虎爺）</span><div class="t-grow">${TIGER_STAGES.map((g, i) => `<b class="${i <= tigerStage() ? 'on' : ''}">${g.name}</b>`).join('<i>›</i>')}</div>
+        ${tigerStage() === 2 && decor.owns(state.decor?.on?.tiger || '') ? `<div class="row"><button class="btn" id="tLook">${state.tigerLook === 'outfit' ? '換回大虎爺的樣子' : '穿上服裝（變回虎爺的樣子）'}</button></div>` : ''}</div>
       <div class="field"><span>這週簽到（第 7 天送 5 條${isYa ? '，今天做牙雙倍' : ''}）</span><div class="week">${Array.from({ length: 7 }, (_, i) => `<i class="${i < days ? 'on' : ''}"></i>`).join('')}</div></div>
       <div class="field"><span>補香券（漏一天也能接上連續參拜；每月送 1 張，最多 ${comeback.max} 張）</span><div class="row"><b>${comeback.tickets()} 張</b><button class="btn" id="tBx" ${comeback.tickets() >= comeback.max ? 'disabled' : ''}>用福氣幣 ${BX_PRICE} 買一張</button></div></div>
       <div class="row">
@@ -1386,6 +1413,7 @@ function openTiger() {
   const body = openSheet('照顧虎爺', draw());
   const rebind = () => {
     $('#tCheck', body).addEventListener('click', () => { petTiger(); body.innerHTML = draw(); rebind(); });
+    $('#tLook', body)?.addEventListener('click', () => { state.tigerLook = state.tigerLook === 'outfit' ? 'big' : 'outfit'; save(); decor.paint(); sfx.pop(); body.innerHTML = draw(); rebind(); });
     $('#tBx', body).addEventListener('click', () => { if (comeback.buy()) { sfx.pop(); body.innerHTML = draw(); rebind(); } });
     $('#tFeed', body).addEventListener('click', () => {
       if (!state.fish) return;
@@ -2109,7 +2137,7 @@ function switchHall(h) {
     if (dt) { dt.setAttribute('x', M ? 142 : 150); dt.setAttribute('y', M ? 198 : 255); dt.setAttribute('width', M ? 76 : 65); dt.setAttribute('height', M ? 170 : 100); } }
   paintBlink();
   for (const id of ['mainOnlyA', 'mainOnlyB', 'mainOnlyC']) S(id).style.display = h === 'main' ? '' : 'none';
-  S('avatarG').setAttribute('transform', `translate(0 ${dy})`); decor.paint();
+  S('avatarG').setAttribute('transform', `translate(0 ${dy})`); decor.paint(); paintTiger();
   if (daily && lineFor(h) && daily.xh(h).lv >= 5 && state.lineDay?.[h] !== dayKey()) { (state.lineDay ||= {})[h] = dayKey(); setTimeout(() => say(`<b>${HALLS[h].god}</b>輕聲對你說：「${lineFor(h)}」`, 'god'), 1200); }
   S('burnerG').setAttribute('transform', `translate(0 ${H.burnerDy})`);
   // 蠟燭：預設在供桌兩端；背景兩旁有神像擋住的殿（正殿千里眼、順風耳）往內挪到香爐兩側
@@ -2397,7 +2425,19 @@ const atlas = createAtlas({ state, save, openSheet, closeSheet, esc, toast: (h) 
   { id: 'qiyu', name: '隱藏奇遇', have: () => QIYU.filter((e) => state.qiyu?.[e.id]).length, total: () => QIYU.length, open: () => daily.chip.click(), month: 1, hint: '沒遇過的是？？？' },
 ] });
 setTimeout(() => atlas.check(), 15000);
-initToday({ $, social: () => social.open(), socialOn: () => social.avail, socialN: () => social.count(), atlas: () => atlas.open(), atlasPct: () => atlas.pct(), unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
+const keep = createKeep({ state, save, esc, toast: (h) => daily.showToast(h) });
+const season = createSeason({ state, save, dayKey, esc, openSheet, toast: (h) => daily.showToast(h), decor: () => decor, keep, badge: keepImg('season-badge'),
+  shard: (n) => { state.shard = (state.shard || 0) + n; while (state.shard >= 10) { state.shard -= 10; decor.gift('擺飾碎片集滿'); } save(); } });
+onTrack((name, d) => {
+  if (name === 'checkin') season.add('checkin');
+  else if (name === 'mini' && d.r === 'done' && d.stars >= 2) season.add('mini');
+  else if (name === 'vow_answer') season.add('vow');
+  else if (name === 'social_wish' || name === 'social_lamp') season.add('social', name);
+  else if (name === 'fest_stamp') { season.add('fest'); keep.grant(d.id, dayKey()); }
+  else if (name === 'share') season.add('share');
+});
+{ const hit1 = daily.hit; daily.hit = (k, ...a) => { season.add('quest', k); return hit1(k, ...a); }; }
+initToday({ $, season: () => season.open(), seasonLine: () => season.line(), social: () => social.open(), socialOn: () => social.avail, socialN: () => social.count(), atlas: () => atlas.open(), atlasPct: () => atlas.pct(), unlocked: () => (state.streak || 0) >= 2 || !!state.qbookDone, wrap: $('#sceneWrap'), openSheet, closeSheet, sfx, qianBook: () => qbook.open(hall), decorShop: () => decor.open(), regulars: () => regs.open(),
   extras: () => { const c = ret.challenge(), g = HALLS[ret.godOfDay()]; return { rule: rhythm?.ruleLine(), challenge: `${c.text}${c.done ? '（完成）' : `・福氣幣 +${c.reward}`}`, challengeDone: c.done, god: `今天${g.god}值日：在那一殿上香福氣加碼`, growth: ret.growth() }; },
   vows: () => vows.open(), vowCount: () => vows.openCount(),
   report: async () => { const body = openSheet('香火成績單', '<p class="hint">成績單製作中……</p>'); const c = await ret.renderReport(me().face); showShareImage(body, c, { alt: '香火成績單', filename: 'temple-report.png', title: `${GAME}・香火成績單`, text: `我在${GAME}連續參拜 ${state.streak || 0} 天，收集了 ${qbook.sum()}／${qbook.all()} 支籤。` }); } });
