@@ -25,7 +25,7 @@ const store = {
 };
 
 const stage = (extra = '') => `${backdrop('tiangong', { wall: ['#3A2A50', '#6A3A40'], table: 470, tableColor: ['#8A3020', '#5A2014'] })}
-  ${hasArt('tg-seat') ? `<g pointer-events="none" transform="translate(180 282)">${sitArt('tg-seat', 124, 197, '', .3)}</g>` : ''}${extra}`;
+  ${hasArt('tg-seat') ? `<g pointer-events="none" transform="translate(180 297)">${sitArt('tg-seat', 124, 197, '', .3)}</g>` : ''}${extra}`;
 
 /* ---------- A：疊柑塔（固定） ---------- */
 const R = 11, BASE = 296;

@@ -53,7 +53,7 @@ const NAMES = Array.from({ length: 60 }, (_, i) => { const n = i + 1, d = '一�
 /* ---------- 場景 ---------- */
 // 參考點：關公臉 (180,285)、供桌桌面 y≈378、拜墊中心 (184,525)
 const STRIP = [182, 318, 46, 108]; // 紙條中心 x、y、寬、高
-const BLADE_REST = [300, 566];
+const BLADE_REST = [300, 596];
 const BLADE_TIP = [19, -30]; // 刀頭相對手拿的位置
 export const GG_SVG = (bg) => `
 <svg viewBox="0 0 360 645" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="關帝殿" class="gg-svg">
@@ -80,7 +80,7 @@ export const GG_SVG = (bg) => `
   <g id="qHalfB" style="display:none"><use href="#qStripArt" clip-path="url(#qCutB)"/></g>
 
   <!-- 春秋（供桌左邊，點一下翻開） -->
-  <image class="hit gg-book" data-gg="book" role="button" tabindex="0" aria-label="春秋，翻開看一句" href="${bookUrl}" x="122" y="348" width="40" height="37" filter="url(#qLit)"/>
+  <image class="hit gg-book" data-gg="book" role="button" tabindex="0" aria-label="春秋，翻開看一句" href="${bookUrl}" x="108" y="352" width="40" height="37" filter="url(#qLit)"/>
 
   <!-- 青龍刀（拜墊右前方，拿起來往下一揮） -->
   <ellipse id="qBladeShadow" cx="${BLADE_REST[0]}" cy="${BLADE_REST[1] + 30}" rx="26" ry="4" fill="url(#qContact)"/>
