@@ -1336,13 +1336,14 @@ const tigerStage = () => (level() >= 10 ? 2 : level() >= 3 ? 1 : 0);
 let tigerShown = -1;
 // 殿內換季（12-22 N7-C）：照節氣分四季，上方兩側掛飾、供桌兩旁供花
 const SEASON_OF = (i) => (i >= 2 && i <= 7 ? 'spring' : i >= 8 && i <= 13 ? 'summer' : i >= 14 && i <= 19 ? 'autumn' : 'winter');
+const VASE = [40, 330, 34, 46]; // 供花放在供桌兩端桌面上（避開地上的籤筒、磬、盆栽）
 function paintSeason(dy = HALLS[hall].base - 536) {
   const g = S('seasonG'); if (!g) return;
   if (state.seasonDeco === false) { g.innerHTML = ''; return; }
   const k = SEASON_OF(termOf().i), hang = SEASON_IMG[`./assets/season/hang-${k}.webp`], vase = SEASON_IMG[`./assets/season/vase-${k}.webp`];
   const one = (href, x, y, w, h) => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMin meet"/>`;
   const pair = (href, x, y, w, h) => one(href, x, y, w, h) + (HALLS[hall].npcLeftOnly ? '' : `<g transform="translate(360 0) scale(-1 1)">${one(href, x, y, w, h)}</g>`); // 太歲殿右邊是光明燈櫃，只擺左邊
-  g.innerHTML = (hang ? pair(hang, 28, 168, 36, 108) : '') + (vase ? pair(vase, 10, 400 + dy, 48, 62) : '');
+  g.innerHTML = (hang ? pair(hang, 28, 168, 36, 108) : '') + (vase ? pair(vase, VASE[0], VASE[1] + dy, VASE[2], VASE[3]) : '');
 }
 // 虎爺去旅行（12-22 N2）：出門時供桌下只剩紙條
 function paintTripAway() {
