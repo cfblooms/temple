@@ -1,0 +1,19 @@
+/* 12/22 全遊戲試玩修正 */
+/* N4 地圖紅標籤只有 17px 高：外加看不見的點擊範圍（外觀不變） */
+.area:not(.due)::before { content: ''; position: absolute; inset: -13px -6px; }
+/* N8 提示條不再擋住底下的敲晨鐘與底欄：只有帶「分享」鈕的奇遇條才吃點擊，其他提示條點穿 */
+.quest-toast:not(:has(.qiyu-share)) { pointer-events: none !important; }
+/* N1 手機矮螢幕：奇遇條縮小、貼近頂欄，少蓋神明 */
+@media (max-height: 700px) {
+  .quest-toast:has(.qiyu-line) { top: 56px !important; padding: 4px 10px; font-size: 12px; }
+}
+/* N5 海外驛站：留下祝福後印章蓋在籤上 */
+.slip { position: relative; }
+.over-stamp { position: absolute; left: 50%; top: 46%; translate: -50% -50%; rotate: -12deg; padding: 8px 16px; border: 3px solid #C2372B; border-radius: 10px; color: #C2372B; background: rgb(255 244 216 / .92); font: 900 22px/1.2 var(--serif, serif); text-align: center; box-shadow: 0 0 0 2px rgb(255 244 216 / .9); animation: overStamp .5s cubic-bezier(.2, 1.6, .4, 1) both; pointer-events: none; }
+.over-stamp small { display: block; font-size: 12px; font-weight: 700; }
+@keyframes overStamp { from { scale: 2.2; opacity: 0; } to { scale: 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .over-stamp { animation: none; } }
+/* N7 今日面板：值日神明與小規則拆成一行小字，不塞在挑戰格裡 */
+.today-sub { margin: -2px 4px 4px; padding: 0 10px; font-size: 12.5px; line-height: 1.5; color: #8A6B4A; }
+/* N10 面板開著時，「要不要試試加碼」小泡泡不要浮在面板上蓋住內容 */
+body:has(#sheet:not([hidden])) .mini-invite { display: none !important; }

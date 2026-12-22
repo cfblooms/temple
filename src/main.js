@@ -6,6 +6,7 @@ import './readable.css'; // 文字可讀性：紅底白字加深、照片上的�
 import './review.css'; // 1216 審查：泡泡縮小、小徽章、說明字底色
 import './hall-top.css';
 import './fixes-1220.css'; // 12/20 試玩修正 // 手機殿內上方：神明列收合、小按鈕排一列，不擋神像
+import './fixes-1222.css'; // 12/22 試玩修正
 import './launch.css'; // 上線前整理：觸控範圍
 import './desktop.css'; // 電腦版版面
 import './focus.css'; // 專注模式＋統一結果卡
@@ -1915,11 +1916,12 @@ function openOverseas() {
   const current = OVERSEAS_STATIONS.find((x) => x.id === o.station) || OVERSEAS_STATIONS[0];
   const canVisit = (x) => o.visits >= x.unlock;
   const body = openSheet('海外香火驛站', '');
+  let stamped = false; // 剛留完祝福：面板不關，印章「啪」蓋在籤上
   const paint = () => {
     const station = OVERSEAS_STATIONS.find((x) => x.id === o.station) || OVERSEAS_STATIONS[0];
     body.innerHTML = `
       <p class="hint">這是心靈大廟的虛構參訪點，先用故事認識海外香火；不是現實中的合作廟宇，也不代表已經替你完成真實點燈或捐款。</p>
-      <div class="slip"><div class="slip-side"><span>海外參訪</span><span class="lv">${o.stamps.includes(station.id) ? '已蓋' : '新'}</span></div><p class="poem"><span>${station.name.split('・').pop()}</span><span>${station.line}</span><span>遠方香客共一盞燈</span></p></div>
+      <div class="slip"><div class="slip-side"><span>海外參訪</span><span class="lv">${o.stamps.includes(station.id) ? '已蓋' : '新'}</span></div><p class="poem"><span>${station.name.split('・').pop()}</span><span>${station.line}</span><span>遠方香客共一盞燈</span></p>${stamped ? `<div class="over-stamp" aria-live="polite">${station.title}<small>福氣幣 +8</small></div>` : ''}</div>
       <p>${station.story}</p><p><b>海外參訪護照</b>：已蓋 ${o.stamps.length}／${OVERSEAS_STATIONS.length} 枚印章・累計參訪 <b>${o.visits}</b> 次${hasToday ? '・今天已留過祝福' : ''}</p>
       <div class="chips">${OVERSEAS_STATIONS.map((x) => `<button type="button" class="chip${x.id === station.id ? ' on' : ''}" data-over="${x.id}" ${canVisit(x) ? '' : 'disabled'}>${canVisit(x) ? x.name.split('・')[0] : `參訪 ${x.unlock} 次解鎖`}</button>`).join('')}</div>
       <div class="row"><button type="button" class="btn gold" id="overVisit" ${hasToday ? 'disabled' : ''}>${hasToday ? '今天已留祝福' : `在${station.name.split('・')[0]}留下平安祝福`}</button></div>`;
@@ -1928,7 +1930,8 @@ function openOverseas() {
       o.last = today; o.visits++;
       if (!o.stamps.includes(station.id)) o.stamps.push(station.id);
       save(); wallet.earn(8, '海外參訪平安祝福', 180, 300); sfx.chime();
-      closeSheet(); say(`你在${station.name.split('・')[0]}替遠方的人留下一句平安。${station.title}印章已蓋入參訪護照，${station.line}`, 'temple');
+      stamped = true; paint(); try { navigator.vibrate?.(18); } catch {}
+      say(`你在${station.name.split('・')[0]}替遠方的人留下一句平安。${station.title}印章已蓋入參訪護照，${station.line}`, 'temple');
     });
   };
   paint();

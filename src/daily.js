@@ -148,7 +148,7 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
     state.qiyu[id] = (state.qiyu[id] || 0) + 1; save();
     if (first) wallet.earn(QIYU_FU, '奇遇');
     fx?.();
-    showToast(`<span class="qiyu-line"><b>✦ 奇遇・${e.name}</b>${first ? `　福氣 +${QIYU_FU}` : ''}${shareQiyu ? `<button type="button" class="qiyu-share" data-qshare="${e.id}">分享</button>` : ''}</span>`, shareQiyu ? 4200 : 2400);
+    showToast(`<span class="qiyu-line"><b>✦ 奇遇・${e.name}</b>${first ? `　福氣 +${QIYU_FU}` : ''}${shareQiyu ? `<button type="button" class="qiyu-share" data-qshare="${e.id}">分享</button>` : ''}</span>`, shareQiyu ? 2800 : 2000);
     return true;
   }
   const chance = (p) => Math.random() < (qiyuBoost ? Math.max(p, .5) : p); // 試玩模式可以調成很容易遇到
@@ -178,7 +178,7 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
     const qiyuGoal = found >= 10 ? '奇遇圖鑑已過半，剩下的故事值得慢慢等。' : `再找到 ${Math.min(10, found + 1)} 種，可完成下一個收集小目標。`;
     const back = !t.claimed && !doneN() && state.stampDays?.length && !stampDays().includes(dayKey(new Date(Date.now() - 864e5)));
     const n = doneN(), wk = weekKeys(), ws = weekStamped();
-    const body = openSheet('今日在廟裡', `
+    const body = openSheet('今日小任務', `
       <p class="hint">${back ? '歡迎回來，之前收下的印章都還在。今天想從哪裡開始？' : '挑一件想做的小事，<b>完成其中一件</b>就能領今日印章。另外兩件是加碼，不做也沒關係。'}</p>
       <ol class="quest-list">${t.list.map((q) => { const T = TASKS[q.id]; return `<li class="${q.done ? 'done' : ''}">
         <span>${q.done ? '✓' : ''}</span><div class="q-txt"><b>${esc(T.name)}</b><small>${esc(T.how)}・${T.sec}</small></div>
