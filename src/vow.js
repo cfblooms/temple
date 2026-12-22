@@ -10,7 +10,7 @@ const DONE_FU = 66;
 const TRY_FU = 6;
 const MAX_OPEN = 12;
 
-export function createVows({ state, save, dayKey, HALLS, openSheet, closeSheet, sheetOpen, toast, sfx, esc, burst, track, curHall }) {
+export function createVows({ state, save, dayKey, HALLS, openSheet, closeSheet, sheetOpen, donateAsk, toast, sfx, esc, burst, track, curHall }) {
   const list = () => (state.vows ||= []);
   const addDays = (n, d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() + n); return dayKey(x); };
   const toDate = (k) => new Date(k.replace(/-/g, '/'));
@@ -70,6 +70,7 @@ export function createVows({ state, save, dayKey, HALLS, openSheet, closeSheet, 
       body.innerHTML = `<p class="vow-god">「放下也是一種圓滿。有新的心事，隨時來找我。」</p><button class="btn gold" id="vowOk">好</button>`;
     }
     body.querySelector('#vowOk').addEventListener('click', closeSheet);
+    if (how === 'done') donateAsk?.(v.id, body); // 12-22 D1：還願那一刻問一次要不要添香油
   }
 
   // 心願簿：今日面板進來

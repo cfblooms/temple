@@ -1,12 +1,20 @@
 // 香油錢箱：玩家自願贊助作者（真的錢，不是福氣幣）。
-// 原則：不擋任何玩法、不給任何遊戲內好處、不跳出來催，只在地圖上放一個安靜的香油錢箱。
+// 原則：不擋任何玩法、不影響任何遊戲內容、不在開機或玩到一半打斷，只在「心情好的時刻」問一次，而且永遠可以說「下次再說」。
+// 12-22 試玩清單 D1/D2/D3/D5/D6：
+//   D1 還願（心願簿標「成真了」）那一刻問一次；D2 連續 7 天、第 30 天兩張感謝卡；
+//   D3 正殿左下角一個實體小木箱（常駐、不閃）；D5 捐了可以領一張感謝卡、名字寫進香客簿（只有好看，不給玩法）；
+//   D6 金額三檔（豆漿 30／滷肉飯 60／平安宴 168），每檔一個收款連結。
+// 規則：同一個請求只問一次；除了「還願」之外，兩次主動請求至少隔 30 天。
 //
 // 要開啟：把收款連結填進 LINKS（或在 Cloudflare Pages 設環境變數 VITE_DONATE_URL）。
 // LINKS 是空的時候，地圖上不會出現香油錢箱。
 const ENV_URL = import.meta.env.VITE_DONATE_URL;
 export const LINKS = [
-  // { name: '綠界贊助（信用卡・ATM・超商）', url: 'https://p.ecpay.com.tw/XXXXXX' },
-  // { name: 'Ko-fi（海外・PayPal）', url: 'https://ko-fi.com/XXXXXX' },
+  // 金額三檔：amt 是顯示用的數字，url 是那一檔的收款連結（沒有 amt 的就當作自訂金額）
+  // { name: '請廟公喝杯豆漿', amt: 30, url: 'https://…' },
+  // { name: '一碗滷肉飯', amt: 60, url: 'https://…' },
+  // { name: '一桌平安宴', amt: 168, url: 'https://…' },
+  // { name: '自己決定金額', url: 'https://…' },
   ...(ENV_URL ? [{ name: '添香油錢', url: ENV_URL }] : []),
 ];
 export const donateOn = () => LINKS.length > 0;
@@ -23,16 +31,102 @@ const BOX_SVG = `<svg viewBox="0 0 120 96" width="120" height="96" aria-hidden="
   <g class="dn-coin"><circle cx="60" cy="10" r="8" fill="#F2C14E" stroke="#A8761E" stroke-width="2"/><rect x="57" y="7" width="6" height="6" fill="#A8761E"/></g>
 </svg>`;
 
-export function openDonate({ openSheet, sfx }) {
+// ---- 狀態：state.donate = { ask: { 要問的key: 日期 }, last: 上次主動請求日, pend: 等著問的里程碑, gave: 按「我添過了」的日期, book: [{d,name}] }
+const MILESTONES = {
+  streak7: { title: '連續參拜七天', say: '謝謝你連續七天都來。廟是一個人慢慢蓋的，有你在，這裡才像廟。' },
+  day30: { title: '陪廟走了三十天', say: '三十天了，謝謝你。這一個月，神明和廟公都記得你。' },
+};
+
+export function createDonate({ state, save, dayKey, openSheet, closeSheet, sfx, esc, track, toast, busy, renderThanks, shareCanvas, wrapEl }) {
+  const D = (state.donate ||= { ask: {}, last: '', pend: '', gave: '', book: [] });
+  D.ask ||= {}; D.book ||= [];
+  const daysAgo = (k) => (k ? Math.floor((new Date(dayKey()) - new Date(k)) / 86400000) : 9999);
+  const links = () => LINKS.map((l) => ({ ...l, url: safeUrl(l.url) })).filter((l) => l.url);
+
+  // ---- 面板（D6 金額、D5 感謝卡）
+  function open(from) {
+    sfx?.knock?.(); track?.('donate_open', { from: from || 'box' });
+    const L = links(), tiers = L.filter((l) => l.amt), other = L.filter((l) => !l.amt);
+    const gave = D.gave;
+    const body = openSheet('香油錢箱', `
+      <div class="dn">
+        <div class="dn-box">${BOX_SVG}</div>
+        <p>心靈大廟是一個人慢慢蓋起來的小廟，<b>免費、沒有廣告</b>。</p>
+        <p>如果這裡曾經讓你心安一點，可以隨喜添一點香油，幫忙付主機和畫神明的費用。</p>
+        <p class="hint">不添也完全沒關係。所有殿、所有籤、所有玩法都一樣開著，<b>添了也不會多一支籤或更快</b>。想謝謝你的話，會送你一張可以分享的感謝卡，名字也會寫進香客簿。</p>
+        <div class="dn-links">${tiers.map((l) => `<a class="btn gold" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(l.name)}</b> <small>NT$ ${+l.amt}</small></a>`).join('')}${other.map((l) => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`).join('')}</div>
+        <p class="hint dn-small">會開到外部的付款頁面，金額你自己決定。</p>
+        <div class="dn-thanks"><button type="button" class="btn ghost" id="dnDone">${gave ? '再看一次感謝卡' : '我添過了，領感謝卡'}</button>
+          <p class="hint dn-small">這是你自己按的，遊戲不會去查帳；按了只會得到一張好看的卡，不會多任何玩法。</p></div>
+        ${D.book.length ? `<p class="hint dn-small">香客簿：${D.book.slice(-5).map((b) => esc(b.name)).join('、')}</p>` : ''}
+      </div>`);
+    body.querySelector('#dnDone').addEventListener('click', () => thanks(body));
+  }
+
+  async function thanks(body) {
+    if (!D.gave) {
+      D.gave = dayKey(); const name = state.name || '香客';
+      D.book.push({ d: dayKey(), name }); D.book = D.book.slice(-50);
+      const t = (state.seasonTitles ||= []); if (!t.includes('護廟香客')) t.push('護廟香客');
+      save(); track?.('donate_claimed');
+    }
+    body.innerHTML = '<p class="hint">感謝卡製作中……</p>';
+    try {
+      const c = await renderThanks({ name: state.name || '香客', date: D.gave });
+      const url = c.toDataURL('image/png');
+      body.innerHTML = `<p class="hint">謝謝你。你的名字已經寫進香客簿，稱號「護廟香客」收下了。</p><img src="${url}" alt="感謝卡" style="width:100%;border-radius:12px"><div class="row"><button type="button" class="btn gold" id="dnShare">分享／存圖</button><button type="button" class="btn ghost" id="dnClose">關閉</button></div>`;
+      body.querySelector('#dnShare').addEventListener('click', () => shareCanvas(c, { filename: '心靈大廟-感謝卡.png', title: '心靈大廟感謝卡', text: '我是心靈大廟的護廟香客。' }));
+      body.querySelector('#dnClose').addEventListener('click', closeSheet);
+    } catch { body.innerHTML = '<p class="hint">謝謝你。你的名字已經寫進香客簿。</p>'; }
+  }
+
+  // ---- 請求（D1 還願、D2 里程碑）：一個 key 只問一次；說「下次再說」就不再問
+  const can = (key, major) => donateOn() && !D.ask[key] && (!major || daysAgo(D.last) >= 30);
+  const markAsked = (key, major) => { D.ask[key] = dayKey(); if (major) D.last = dayKey(); save(); };
+
+  /** D1：還願畫面底下加一段（不跳新視窗）。回傳 true 表示有加。 */
+  function vowAsk(vowId, body) {
+    const key = 'vow:' + vowId;
+    if (!can(key, false)) return false;
+    markAsked(key, false); track?.('donate_ask', { k: 'vow' });
+    const box = document.createElement('div'); box.className = 'dn-ask';
+    box.innerHTML = `<p><b>願望成真，想還個願、添點香油嗎？</b></p><div class="row"><button type="button" class="btn gold" data-a="go">隨喜添香油</button><button type="button" class="btn ghost" data-a="no">下次再說</button></div>`;
+    body.appendChild(box);
+    box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'go') { track?.('donate_ask_go', { k: 'vow' }); open('vow'); } else { track?.('donate_ask_no', { k: 'vow' }); box.remove(); } });
+    return true;
+  }
+
+  /** D2：里程碑。當下在玩東西就先放著，之後回到殿裡再問。 */
+  function milestone(id) {
+    const m = MILESTONES[id]; if (!m || !can('ms:' + id, true)) return;
+    D.pend = id; save(); setTimeout(flush, 3500);
+  }
+  function flush() {
+    const id = D.pend; if (!id) return;
+    if (!donateOn()) { D.pend = ''; return; }
+    if (busy?.()) return; // 等一下下次回到殿裡再問
+    const m = MILESTONES[id]; D.pend = ''; markAsked('ms:' + id, true); track?.('donate_ask', { k: id });
+    const body = openSheet('謝謝你', `<div class="dn-ask"><p class="vow-god"><b>${m.title}</b></p><p>${m.say}</p><p class="hint">如果你想，可以添一點香油。不添也一樣，神明照樣保佑你。</p><div class="row"><button type="button" class="btn gold" data-a="go">隨喜添香油</button><button type="button" class="btn ghost" data-a="no">下次再說</button></div></div>`);
+    body.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'go') { track?.('donate_ask_go', { k: id }); open(id); } else { track?.('donate_ask_no', { k: id }); closeSheet(); } });
+  }
+
+  // ---- D3：正殿左下角的實體小木箱
+  let boxBtn = null;
+  function mountBox() {
+    if (boxBtn || !donateOn() || !wrapEl) return;
+    boxBtn = document.createElement('button'); boxBtn.type = 'button'; boxBtn.className = 'dn-prop'; boxBtn.hidden = true;
+    boxBtn.setAttribute('aria-label', '香油錢箱');
+    boxBtn.innerHTML = BOX_SVG; wrapEl.appendChild(boxBtn);
+    boxBtn.addEventListener('click', () => { boxBtn.classList.remove('knock'); void boxBtn.offsetWidth; boxBtn.classList.add('knock'); open('prop'); });
+  }
+  const showBox = (on) => { mountBox(); if (boxBtn) boxBtn.hidden = !on; };
+  return { open, vowAsk, milestone, flush, showBox, thanks };
+}
+
+// 舊的入口（地圖上的香油錢箱）：面板內容跟上面一樣，不需要 createDonate 也能開
+export function openDonate({ openSheet, sfx, mod }) {
+  if (mod) { mod.open('map'); return; }
   sfx?.knock?.();
   const links = LINKS.map((l) => ({ ...l, url: safeUrl(l.url) })).filter((l) => l.url);
-  openSheet('香油錢箱', `
-    <div class="dn">
-      <div class="dn-box">${BOX_SVG}</div>
-      <p>心靈大廟是一個人慢慢蓋起來的小廟，<b>免費、沒有廣告</b>。</p>
-      <p>如果這裡曾經讓你心安一點，可以隨喜添一點香油錢，幫忙付主機和畫神明的費用。</p>
-      <p class="hint">不添也完全沒關係。所有殿、所有籤、所有玩法都一樣開著，神明不會因此少保佑你，遊戲裡也不會多送什麼。</p>
-      <div class="dn-links">${links.map((l) => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`).join('')}</div>
-      <p class="hint dn-small">會開到外部的付款頁面，金額你自己決定。</p>
-    </div>`);
+  openSheet('香油錢箱', `<div class="dn"><div class="dn-box">${BOX_SVG}</div><div class="dn-links">${links.map((l) => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`).join('')}</div></div>`);
 }

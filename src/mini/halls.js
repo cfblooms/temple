@@ -245,8 +245,8 @@ export const wa = {
   scene: (st) => st.set(`<g transform="translate(180 322.5)">${ai('pl/wa-bg', 360, 645, '<rect x="-180" y="-322.5" width="360" height="645" fill="#CFE0D6"/>')}</g>`),
   A(st, o, next) {
     const n = 3 + Math.floor(Math.random() * 4); const me = o.me?.kneel || o.me?.face; let side = 0, left = n, wet = false;
-    const slotsP = shuffle([[135, 250], [225, 255], [130, 330], [230, 335], [150, 410], [212, 405], [180, 300]]); const spots = Array.from({ length: n }, (_, i) => ({ side: i % 3 === 2 ? 1 : 0, x: 235 + (slotsP[i][0] - 180) * .66, y: 410 + (slotsP[i][1] - 330) * .66 })); // 人縮小站在石槽旁的地面上
-    st.add(`<g id="body" transform="translate(235 410) scale(.66 .66)">${me ? `<image href="${me}" x="-110" y="-190" width="220" height="280" preserveAspectRatio="xMidYMid meet"/>` : '<circle r="60" fill="#FFE0B8"/>'}</g><g id="sp"></g><text x="122" y="452" text-anchor="middle" class="fest-tip">石槽（先沾水）</text>${sign('wc', `晦氣 ${n}`, 120)}`);
+    const slotsP = shuffle([[135, 250], [225, 255], [130, 330], [230, 335], [150, 410], [212, 405], [180, 300]]); const spots = Array.from({ length: n }, (_, i) => ({ side: i % 3 === 2 ? 1 : 0, x: 235 + (slotsP[i][0] - 180) * .66, y: 440 + (slotsP[i][1] - 330) * .66 })); // 人縮小站在石槽旁的地面上
+    st.add(`<g id="body" transform="translate(235 440) scale(.66 .66)">${me ? `<image href="${me}" x="-110" y="-190" width="220" height="280" preserveAspectRatio="xMidYMid meet"/>` : '<circle r="60" fill="#FFE0B8"/>'}</g><g id="sp"></g><text x="122" y="452" text-anchor="middle" class="fest-tip">石槽（先沾水）</text>${sign('wc', `晦氣 ${n}`, 120)}`);
     const draw = () => { st.$('#sp').innerHTML = spots.filter((s) => s.side === side && !s.gone).map((s, i) => `<g transform="translate(${s.x} ${s.y})" data-i="${spots.indexOf(s)}"><ellipse rx="22" ry="16" fill="#555" opacity=".7"/><ellipse rx="12" ry="8" cx="-6" cy="-4" fill="#333" opacity=".6"/></g>`).join(''); setText(st, 'wc', `晦氣 ${left}`); };
     draw(); say2(st, `身上有 <b>${n} 團晦氣</b>，有的在背後，按「轉身」。楊柳枝浮在手指上方，<b>先在石槽沾水</b>，再拍到晦氣上。`, 'temple');
     const g = draggable(st, { id: 'wl', x: 290, y: 560, svg: `<path d="M0 40 q-6 -60 0 -90" stroke="#7A5A2A" stroke-width="5" fill="none"/>${[-50, -34, -18].map((y, i) => `<path d="M0 ${y} q${-22 - i * 3} 24 ${-10 - i * 3} 56" stroke="#6BAA55" stroke-width="3" fill="none"/>`).join('')}`, hit: 50 }, {
@@ -254,7 +254,7 @@ export const wa = {
         if (wet) for (const s of spots) if (!s.gone && s.side === side && D([x, y], [s.x, s.y]) < 28) { s.gone = true; left--; wet = false; st.burst('star', s.x, s.y, 8); st.sfx.pop(); draw(); if (left <= 0) { st.buttons([]); st.burst('star', 235, 380, 30); st.later(700, () => next('身上的晦氣都拍掉了，整個人亮晶晶的，可以進廟了。')); } } },
       onDrop() { return false; },
     });
-    st.buttons([{ label: '轉身', on: () => { side = 1 - side; st.$('#body').setAttribute('transform', `translate(235 410) scale(${side ? -.66 : .66} .66)`); draw(); } }]);
+    st.buttons([{ label: '轉身', on: () => { side = 1 - side; st.$('#body').setAttribute('transform', `translate(235 440) scale(${side ? -.66 : .66} .66)`); draw(); } }]);
   },
   B(st, o, next) { say2(st, '洗手順序：<b>先左手，再右手，最後漱口</b>。', 'god'); tapSeq(st, o, { items: [{ label: '左手' }, { label: '右手' }, { label: '漱口' }], pos: [[80, 430], [180, 430], [280, 430]], hint: '順序是左手、右手、漱口' }, () => next('洗手漱口完成，心裡也清清爽爽。')); },
   C(st, o, next) {

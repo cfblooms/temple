@@ -31,7 +31,7 @@ import { initNpc } from './npc.js'; // 殿裡的其他香客
 import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js';
 import * as sfx from './audio.js';
 import { renderCard } from './card.js';
-import { renderQianImage, renderAmuletImage, shareCanvas, canShareFiles, GAME, siteUrl } from './share.js';
+import { renderQianImage, renderAmuletImage, renderThanksImage, shareCanvas, canShareFiles, GAME, siteUrl } from './share.js';
 import { furnaceSvg, bindJoss } from './joss.js';
 import { initCaishen } from './caishen.js';
 import { initYuelao } from './yuelao.js';
@@ -73,7 +73,7 @@ import { initShop, RESP, pantry, itemById, favOf, VEG_HALLS, notForHall, ITEMS a
 import { initComeback, BX_PRICE } from './comeback.js';
 import { createVows } from './vow.js'; // 心願簿＋還願＋年底心願回顧卡 // 補香券、虎爺離線禮物
 import { lazyHosts } from './lazyhost.js'; // 還沒打開的殿／攤位先不下載圖
-import { openDonate, donateOn } from './donate.js'; // 香油錢箱（真的錢，自願贊助作者）
+import { openDonate, donateOn, createDonate } from './donate.js'; // 香油錢箱（真的錢，自願贊助作者）
 import mapUrl from './assets/temple-map.webp';
 import hallBg from './assets/hall-bg.webp';
 import hallFest from './assets/hall-festival.webp';
@@ -1366,6 +1366,7 @@ function checkin() {
   if (isYa) gain *= 2;
   state.fish += gain; save(); updateFish();
   ret.milestone(state.streak);
+  if (state.streak === 7) donateMod?.milestone('streak7');
   checkin.fu = EARN.checkin + (state.streak % 7 === 0 ? EARN.week : 0);
   wallet.earn(checkin.fu, '每日上香');
   weekend?.checkin(checkin.fu);
@@ -1956,7 +1957,7 @@ function buildMap() {
     if (PLACE[a.id]) { showStall(PLACE[a.id]); return; }
     if (a.id === 'wings') { pickHall(); return; }
     if (a.id === 'shop') { shop.openShop(); return; }
-    if (a.id === 'donate') { stats.track('donate_open'); openDonate({ openSheet, sfx }); return; }
+    if (a.id === 'donate') { stats.track('donate_open'); openDonate({ openSheet, sfx, mod: donateMod }); return; }
     sfx.knock();
     say(`${a.info}這一區還在興建中。想拜拜可以點<b>兩廂專科殿堂</b>，十四位神明的殿都開了；廟埕的流水席辦桌、青衣阿嬤收驚、鵝頸橋打小人，還有後院的靜心閣、許願放生池、山門外的廟口夜市也開張了。`);
   }
@@ -2105,7 +2106,9 @@ function showMap() {
     : '今天的巡禮都走完了，圓滿！');
 }
 
+let donateMod = null; // 香油錢箱（donate.js）：還願／里程碑請求、正殿小木箱
 function switchHall(h) {
+  donateMod?.showBox(h === 'main');
   if (tool.kind) unequip(); endOffer(0); camera(FULL, 0); markScene(); SUB[hall]?.leave?.();
   hall = h;
   const r = rite(h); // 今天這殿點過的蠟燭、上過的香（有存檔，重新整理也還在）
@@ -2387,7 +2390,8 @@ daily.chip.addEventListener('click', () => {
 ret.visit(); ret.festHeadsUp();
 const comeback = initComeback({ state, save, dayKey, openSheet, closeSheet, sheetOpen: () => !$('#sheet').hidden, toast: (h) => daily.showToast(h), burst, sfx, esc, pantry, items: () => SHOP_ITEMS, track: (n, d) => stats.track(n, d) });
 if (!TEST) comeback.boot();
-vows = createVows({ state, save, dayKey, HALLS, openSheet, closeSheet, sheetOpen: () => !$('#sheet').hidden, toast: (h) => daily.showToast(h), sfx, esc, burst, track: (n, d) => stats.track(n, d), curHall: () => hall });
+donateMod = createDonate({ state, save, dayKey, openSheet, closeSheet, sfx, esc, track: (n, d) => stats.track(n, d), busy: () => !$('#sheet').hidden || $('#sceneWrap').classList.contains('festing') || !$('#mapView').hidden, renderThanks: (m) => renderThanksImage({ ...m, face: me().face }), shareCanvas, wrapEl: $('#sceneWrap') });
+vows = createVows({ state, save, dayKey, HALLS, openSheet, closeSheet, donateAsk: (id, body) => donateMod.vowAsk(id, body), sheetOpen: () => !$('#sheet').hidden, toast: (h) => daily.showToast(h), sfx, esc, burst, track: (n, d) => stats.track(n, d), curHall: () => hall });
 vows.open.onYear = async () => {
   const body = openSheet('心願回顧卡', '<p class="hint">回顧卡製作中……</p>');
   const top = HALLS_IDS_REWARD().map((h) => [h, daily.xh(h)?.days || 0]).sort((a, b) => b[1] - a[1])[0];
@@ -2424,14 +2428,14 @@ onTrack((name, d) => {
 { const hit1 = daily.hit; daily.hit = (k, ...a) => { season.add('quest', k); return hit1(k, ...a); }; }
 // 12-22 回訪新點子第 1 批：新手 30 天旅程、21 天小修行、24 節氣小任務、週末廟會
 const shardAdd = (n) => { state.shard = (state.shard || 0) + n; while (state.shard >= 10) { state.shard -= 10; decor.gift('擺飾碎片集滿'); } save(); };
-journey = createJourney({ state, save, dayKey, halls: HALLS, toast: (h) => daily.showToast(h), esc, decor: () => decor, shard: shardAdd });
+journey = createJourney({ state, save, dayKey, halls: HALLS, toast: (h) => daily.showToast(h), esc, decor: () => decor, shard: shardAdd, onDay: (d) => { if (d === 30) donateMod?.milestone('day30'); } });
 habit = createHabit({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), halls: HALLS, thumb, social, sfx, burst, decor: () => decor, shard: shardAdd });
 jieqi = createJieqi({ state, save, dayKey, openSheet, esc, toast: (h) => daily.showToast(h) });
 const remind = createRemind({ state, save, openSheet, toast: (h) => daily.showToast(h), track: (n, d) => stats.track(n, d), siteUrl: () => siteUrl(), name: GAME });
 const story = createStory({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), chars: CHARS, fest: () => bigFestName(), sfx, track: (n, d) => stats.track(n, d) });
 weekend = createWeekend({ state, save, dayKey, toast: (h) => daily.showToast(h), decor: () => decor });
 { const hit2 = daily.hit; daily.hit = (k, ...a) => { jieqi.hit(k); return hit2(k, ...a); }; }
-if (!TEST) { journey.visit(); jieqi.boot(journey.active() ? 9000 : 4200); }
+if (!TEST) { setTimeout(() => donateMod?.flush(), 9000); journey.visit(); jieqi.boot(journey.active() ? 9000 : 4200); }
 paintGods();
 const ROW_SVG = {
   journey: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4-1 4-6 8-7s5-6 8-9" fill="none" stroke="#C2372B" stroke-width="1.8" stroke-dasharray="2 2.4" stroke-linecap="round"/><circle cx="4" cy="20" r="2" fill="#8A5A32"/><path d="M18 2l3 1-1 3z" fill="#FFB43A" stroke="#8A5A32"/></svg>',
