@@ -29,6 +29,8 @@ async function setup(DB) {
     DB.prepare('CREATE INDEX IF NOT EXISTS gifts_to ON gifts (to_pub, seen)'),
     DB.prepare('CREATE TABLE IF NOT EXISTS invites (new_id TEXT PRIMARY KEY, inviter TEXT NOT NULL, day TEXT NOT NULL, paid INTEGER DEFAULT 0)'),
     DB.prepare('CREATE TABLE IF NOT EXISTS fam (code TEXT NOT NULL, id TEXT NOT NULL, name TEXT, joined INTEGER, PRIMARY KEY (code, id))'),
+    // 21 天小修行：只記「第幾個習慣」和哪天做到，不存自己打的字
+    DB.prepare('CREATE TABLE IF NOT EXISTS habit (id TEXT PRIMARY KEY, h INTEGER, day TEXT)'),
   ]);
   ready = true;
 }
@@ -67,8 +69,8 @@ export async function onRequestGet({ request, env }) {
     const mine = await env.DB.prepare('SELECT code FROM fam WHERE id = ?').bind(a.id).first();
     if (!mine) return json({ code: '' });
     const d = day();
-    const rows = (await env.DB.prepare('SELECT f.name, f.id = ? AS me, p.day IS NOT NULL AS prayed FROM fam f LEFT JOIN pray p ON p.id = f.id AND p.day = ? WHERE f.code = ? ORDER BY f.joined').bind(a.id, d, mine.code).all()).results || [];
-    return json({ code: mine.code, members: rows.map((r) => ({ name: r.name, me: !!r.me, prayed: !!r.prayed })) });
+    const rows = (await env.DB.prepare('SELECT f.name, f.id = ? AS me, p.day IS NOT NULL AS prayed, h.h AS habit, h.day = ? AS habitDone FROM fam f LEFT JOIN pray p ON p.id = f.id AND p.day = ? LEFT JOIN habit h ON h.id = f.id WHERE f.code = ? ORDER BY f.joined').bind(a.id, d, d, mine.code).all()).results || [];
+    return json({ code: mine.code, members: rows.map((r) => ({ name: r.name, me: !!r.me, prayed: !!r.prayed, habit: r.habit ?? null, habitDone: !!r.habitDone })) });
   }
   return json({ error: 'bad-op' }, 400);
 }
@@ -141,6 +143,12 @@ export async function onRequestPost({ request, env }) {
     }
     await DB.prepare('INSERT INTO fam (code, id, name, joined) VALUES (?, ?, ?, ?)').bind(code, a.id, cleanName(b.name), Date.now()).run();
     return json({ ok: true, code });
+  }
+  // 21 天小修行：今天做到了（h = 習慣索引，-1 = 自訂）
+  if (b.op === 'habit') {
+    const h = Number.isInteger(b.h) && b.h >= -1 && b.h < 20 ? b.h : -1;
+    await DB.prepare('INSERT INTO habit (id, h, day) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET h = ?2, day = ?3').bind(a.id, h, d).run();
+    return json({ ok: true });
   }
   if (b.op === 'famLeave') {
     await DB.prepare('DELETE FROM fam WHERE id = ?').bind(a.id).run();
