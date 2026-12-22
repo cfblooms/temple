@@ -53,7 +53,7 @@ const FU_H = PROP_ART['./assets/sj/fu.webp'] ? 54 : 46; // 符的圖比較細長
 const CUP = [180, 364];
 // 阿嬤：平常站在櫃台後面（下半身被櫃台擋住），收驚時走出來站到你右手邊
 const GW = 92, GH = 221;
-const G_HOME = [180, 462, 1], G_SIDE = [272, 608, .9];
+const G_HOME = [180, 527, 1], G_SIDE = [272, 608, .9];
 
 function fuSVG() {
   return `<rect x="-10" y="${-FU_H}" width="20" height="${FU_H}" rx="1" fill="#F6D24A" stroke="#D9A92E" stroke-width=".8"/>
@@ -68,7 +68,7 @@ const svgOf = () => `
     <radialGradient id="sjCalm"><stop offset="0" stop-color="#BFE6FF" stop-opacity="0"/><stop offset=".75" stop-color="#BFE6FF" stop-opacity=".18"/><stop offset="1" stop-color="#E8F6FF" stop-opacity=".55"/></radialGradient>
   </defs>
   <image href="${bgUrl}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>
-  <clipPath id="sjGClip" clipPathUnits="userSpaceOnUse"><rect x="-200" y="-400" width="400" height="${400 - (G_HOME[1] - 350)}"/></clipPath>
+  <clipPath id="sjGClip" clipPathUnits="userSpaceOnUse"><rect x="-200" y="-400" width="400" height="${400 - (G_HOME[1] - 413)}"/></clipPath>
   <g id="sjGrannyG" transform="translate(${G_HOME[0]} ${G_HOME[1]})"><g class="sj-granny-idle"><image id="sjGranny" href="${grannyUrl}" x="${-GW / 2}" y="${-GH}" width="${GW}" height="${GH}"/></g></g>
   <text id="sjGrannyTag" x="180" y="${G_HOME[1] - GH - 6}" text-anchor="middle" class="xr-tag" style="fill:#FFF4E0">青衣阿嬤</text>
   <!-- 米卦杯 -->
