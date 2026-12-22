@@ -143,6 +143,10 @@ import { createWeekend } from './weekend.js';
 import { createRemind } from './remind.js';
 import { createStory } from './story.js';
 import { createOverseas, MAP_ICON as OVERSEAS_ICON, STATIONS as OVERSEAS_STATIONS } from './overseas.js';
+import { createTrip } from './trip.js';
+import { createParade } from './parade.js';
+import { termOf } from './jieqi.js';
+const SEASON_IMG = import.meta.glob('./assets/season/*.webp', { eager: true, import: 'default' });
 import { initWeather } from './real/weather.js';
 import { notices, boardHtml, memoLine, weekNo } from './real/board.js';
 
@@ -169,6 +173,7 @@ wallet.bind(state, save, { emit });
 const stats = initAnalytics({ state, save, enabled: KEY === REAL_KEY && window.top === window.self });
 // 只在這次參拜有效的狀態
 const session = { lit: false, incenseUntil: 0, xiaoRun: 0, busy: false, drawFails: 0, shengRun: 0, confirming: false };
+let trip = null, parade = null;
 let daily = null, npc = null, vows = null, rhythm = null, social = null, journey = null, habit = null, jieqi = null, weekend = null; // 最後面才建立（要等各殿、攤位都準備好）
 let weather = null; // 真實天氣（real/weather.js），沒開就是 null
 const wxSmoke = () => weather?.smokeOpts() || {}; // 冷天香煙比較濃
@@ -1329,6 +1334,21 @@ const TIGER_STAGES = [
 ];
 const tigerStage = () => (level() >= 10 ? 2 : level() >= 3 ? 1 : 0);
 let tigerShown = -1;
+// 殿內換季（12-22 N7-C）：照節氣分四季，上方兩側掛飾、供桌兩旁供花
+const SEASON_OF = (i) => (i >= 2 && i <= 7 ? 'spring' : i >= 8 && i <= 13 ? 'summer' : i >= 14 && i <= 19 ? 'autumn' : 'winter');
+function paintSeason(dy = HALLS[hall].base - 536) {
+  const g = S('seasonG'); if (!g) return;
+  if (state.seasonDeco === false) { g.innerHTML = ''; return; }
+  const k = SEASON_OF(termOf().i), hang = SEASON_IMG[`./assets/season/hang-${k}.webp`], vase = SEASON_IMG[`./assets/season/vase-${k}.webp`];
+  const one = (href, x, y, w, h) => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMin meet"/>`;
+  const pair = (href, x, y, w, h) => one(href, x, y, w, h) + `<g transform="translate(360 0) scale(-1 1)">${one(href, x, y, w, h)}</g>`;
+  g.innerHTML = (hang ? pair(hang, 28, 168, 36, 108) : '') + (vase ? pair(vase, 10, 400 + dy, 48, 62) : '');
+}
+// 虎爺去旅行（12-22 N2）：出門時供桌下只剩紙條
+function paintTripAway() {
+  const a = !!trip?.away(), b = S('catBody'), n = S('tripNote');
+  if (b) b.style.display = a ? 'none' : ''; if (n) n.style.display = a ? '' : 'none';
+}
 function paintTiger() {
   const i = tigerStage(), st = TIGER_STAGES[i], o = S('catEyesOpen'), c = S('catEyesClosed');
   if (!o || !c) return;
@@ -2150,7 +2170,7 @@ function switchHall(h) {
     if (dt) { dt.setAttribute('x', M ? 142 : 150); dt.setAttribute('y', M ? 198 : 255); dt.setAttribute('width', M ? 76 : 65); dt.setAttribute('height', M ? 170 : 100); } }
   paintBlink();
   for (const id of ['mainOnlyA', 'mainOnlyB', 'mainOnlyC']) S(id).style.display = h === 'main' ? '' : 'none';
-  S('avatarG').setAttribute('transform', `translate(0 ${dy})`); decor.paint(); paintTiger();
+  S('avatarG').setAttribute('transform', `translate(0 ${dy})`); decor.paint(); paintTiger(); paintSeason(dy); paintTripAway(); parade?.enter();
   if (daily && lineFor(h) && daily.xh(h).lv >= 5 && state.lineDay?.[h] !== dayKey()) { (state.lineDay ||= {})[h] = dayKey(); setTimeout(() => say(`<b>${HALLS[h].god}</b>輕聲對你說：「${lineFor(h)}」`, 'god'), 1200); }
   S('burnerG').setAttribute('transform', `translate(0 ${H.burnerDy})`);
   // 蠟燭：預設在供桌兩端；背景兩旁有神像擋住的殿（正殿千里眼、順風耳）往內挪到香爐兩側
@@ -2457,6 +2477,10 @@ journey = createJourney({ state, save, dayKey, halls: HALLS, toast: (h) => daily
 habit = createHabit({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), halls: HALLS, thumb, social, sfx, burst, decor: () => decor, shard: shardAdd });
 jieqi = createJieqi({ state, save, dayKey, openSheet, esc, toast: (h) => daily.showToast(h) });
 const remind = createRemind({ state, save, openSheet, toast: (h) => daily.showToast(h), track: (n, d) => stats.track(n, d), siteUrl: () => siteUrl(), name: GAME });
+trip = createTrip({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), sfx, burst, track: (n, d) => stats.track(n, d), onChange: () => paintTripAway() });
+parade = createParade({ state, save, dayKey, wrap: $('#sceneWrap'), toast: (h) => daily.showToast(h), sfx, burst, track: (n, d) => stats.track(n, d) });
+if (!TEST) trip.boot();
+paintTripAway(); paintSeason(); if (!$('#sceneWrap').hidden) parade.enter();
 const story = createStory({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), chars: CHARS, fest: () => bigFestName(), sfx, track: (n, d) => stats.track(n, d) });
 weekend = createWeekend({ state, save, dayKey, toast: (h) => daily.showToast(h), decor: () => decor });
 { const hit2 = daily.hit; daily.hit = (k, ...a) => { jieqi.hit(k); return hit2(k, ...a); }; }
@@ -2467,6 +2491,8 @@ const ROW_SVG = {
   habit: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><g fill="#C2372B"><circle cx="8" cy="9" r="1.6"/><circle cx="12" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="8" cy="14" r="1.6"/></g><g fill="none" stroke="#C9B48A"><circle cx="12" cy="14" r="1.6"/><circle cx="16" cy="14" r="1.6"/></g></svg>',
   jieqi: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M12 3a9 9 0 0 1 0 18z" fill="#7FB069"/><circle cx="12" cy="12" r="2.4" fill="#C2372B"/></svg>',
   gx: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" stroke="#8A5A32" stroke-width="1.6"/><g fill="#FFB43A" stroke="#C2372B" stroke-width="1"><path d="M6 20v-5a1.5 1.5 0 0 1 3 0v5z"/><path d="M10.5 20v-8a1.5 1.5 0 0 1 3 0v8z"/><path d="M15 20v-5a1.5 1.5 0 0 1 3 0v5z"/></g><path d="M12 9c-1.4-1.4-.5-3 0-4.5.5 1.5 1.4 3.1 0 4.5z" fill="#E0443E"/></svg>',
+  trip: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="1.5" fill="#FFF4D8" stroke="#8A5A32" stroke-width="1.3"/><path d="M3 7l9 6 9-6" fill="none" stroke="#C2372B" stroke-width="1.3"/><rect x="15" y="8.5" width="4" height="4" fill="#E0443E"/></svg>',
+  parade: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6-5 6 5z" fill="#FFB43A" stroke="#8A5A32"/><rect x="7" y="9" width="10" height="9" fill="#C2372B" stroke="#7A2A10"/><path d="M2 13h20" stroke="#8A5A32" stroke-width="1.6"/><circle cx="12" cy="13" r="2" fill="#FFE08A"/></svg>',
   bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z" fill="#FFE08A" stroke="#8A5A32" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 21a2 2 0 0 0 4 0" fill="none" stroke="#8A5A32" stroke-width="1.3"/></svg>',
   weekend: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6z" fill="#E0443E" stroke="#7A2A10" stroke-width="1.2"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#8A5A32" stroke-width="1.5"/><path d="M9 14h6" stroke="#FFE08A" stroke-width="1.6"/></svg>',
 };
@@ -2498,6 +2524,8 @@ const extraRows = () => [
   ...(journey.active() ? [{ b: `新手旅程・拜過 ${journey.prayed()} 天`, small: journey.line(), svg: ROW_SVG.journey, go: () => journeyOpen() }] : []),
   ...(nextUpLine() ? [{ b: '接下來有什麼', small: nextUpLine(), svg: ROW_SVG.journey, go: () => nextUpOpen() }] : []),
   { b: '香客連載', small: story.line(), hot: story.hot(), img: story.face(), go: () => story.open() },
+  { b: '虎爺去旅行', small: trip.line(), hot: trip.hot(), svg: ROW_SVG.trip, go: () => trip.open() },
+  ...(parade.on() ? [{ b: '週末神明出巡', small: parade.line(), hot: true, svg: ROW_SVG.parade, go: () => { if ($('#sceneWrap').hidden) SHOW[hall](); setTimeout(() => parade.run(), 500); } }] : []),
   { b: '21 天小修行', small: habit.line(), hot: habit.has() && !habit.doneToday(), svg: ROW_SVG.habit, go: () => habit.open() },
   { b: '節氣冊', small: jieqi.line(), hot: !jieqi.done(), svg: ROW_SVG.jieqi, go: () => jieqi.open() },
   ...(social.avail ? [{ b: '全體共修', small: social.gxLine() || '每週全廟點燈、祈福牆話題', svg: ROW_SVG.gx, go: () => social.open() }] : []),
