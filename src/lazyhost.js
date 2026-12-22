@@ -45,7 +45,7 @@ export function lazyHosts(hosts, { first } = {}) {
   // 手機開了「省數據」或網路很慢（2G／3G）時只抓背景，不把其他殿整包抓下來。
   const warm = () => {
     const net = navigator.connection || {};
-    const thrifty = net.saveData || /(^|-)(2g|3g)$/.test(net.effectiveType || '');
+    const thrifty = net.saveData || net.type === 'cellular' || /(^|-)(2g|3g)$/.test(net.effectiveType || ''); // 用行動網路也只抓背景，要進殿再抓
     const bgs = (first?.() || []).filter((u) => typeof u === 'string' && !u.startsWith('data:'));
     const rest = thrifty ? [] : hosts.flatMap((h) => [...h.querySelectorAll('image[data-lz]')].map((i) => i.dataset.lz));
     const urls = [...new Set([...bgs, ...rest])];

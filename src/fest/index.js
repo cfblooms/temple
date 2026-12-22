@@ -12,7 +12,7 @@ const PLAYABLE = new Set(['dongzhi', 'songshen', 'chuxi', 'chunjie', 'tiangong',
 let GAMES = null, gamesP = null;
 const loadGames = () => (gamesP ||= import('./games-all.js').then((m) => { GAMES = m.GAMES; return GAMES; }));
 const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2500));
-idle(() => setTimeout(loadGames, 3000)); // 第一畫面出來、安靜幾秒後先在背景載好
+idle(() => { const n = navigator.connection || {}; if (!(n.saveData || n.type === 'cellular' || /(^|-)(2g|3g)$/.test(n.effectiveType || ''))) setTimeout(loadGames, 3000); }); // 第一畫面出來、安靜幾秒後先在背景載好
 // 好幾天的節慶（春節初一～初五、中元十四～十五）：今天是第幾天、每天的標籤
 const CN = '一二三四五';
 const dayOf = (id, L) => { const g = META[id]; if (!g?.days) return 1; return g.dayOf ? g.dayOf(L) : Math.min(g.days.length, Math.max(1, L?.day || 1)); };
