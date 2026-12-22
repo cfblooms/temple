@@ -92,3 +92,22 @@
 .pp-gifts figure { margin: 0; text-align: center; } .pp-gifts img { width: 100%; aspect-ratio: 1; object-fit: contain; } .pp-gifts img.ph { opacity: .5; }
 .pp-gifts figcaption { font-size: 11px; color: #7A5A48; }
 @media (prefers-color-scheme: dark) { .ov-story { color: #F4E4CC; } }
+/* 虎爺去旅行 */
+.tr-hero { flex-shrink: 0; display: grid; place-items: center; } .tr-hero img { width: 46%; max-width: 200px; } .tr-hero.small img { width: 30%; }
+.tr-bags { display: flex; gap: 8px; justify-content: center; margin: 6px 0; }
+.pc { flex-shrink: 0; border-radius: 10px; overflow: hidden; background: #FFFDF6; border: 1.5px solid #D9C29A; box-shadow: 0 4px 12px rgba(80, 40, 10, .2); }
+.pc-pic { position: relative; aspect-ratio: 3 / 2; } .pc-pic > img:first-child { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc-me { position: absolute; left: 4%; bottom: 0; width: 30%; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .3)); }
+.pc-back { padding: 10px 14px; font-size: 15px; line-height: 1.7; color: #4A2A1E; } .pc-back p { margin: 0 0 4px; } .pc-sign { text-align: right; color: #A0281E; font-weight: 700; }
+.pc-book { flex-shrink: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.pc-mini { padding: 0; border: 1.5px solid #D9C29A; border-radius: 10px; overflow: hidden; background: #FFFDF6; font: inherit; text-align: left; }
+.pc-mini img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; } .pc-mini span { display: flex; justify-content: space-between; padding: 4px 8px; font-size: 13px; color: #4A2A1E; } .pc-mini small { color: #7A5A48; }
+/* 週末神明出巡：從左走到右 */
+.parade { position: absolute; left: 0; bottom: 9%; z-index: 6; display: flex; align-items: flex-end; gap: 2%; width: 150%; pointer-events: none; animation: paradeWalk 16s linear both; }
+.parade img { display: block; filter: drop-shadow(0 4px 4px rgba(40, 20, 10, .35)); }
+.pd-lead { width: 34%; } .pd-guards { width: 30%; } .pd-sedan { width: 44%; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; } .pd-sedan img { width: 100%; animation: paradeBob .5s ease-in-out infinite alternate; }
+.parade > img { animation: paradeBob .5s ease-in-out infinite alternate; }
+@keyframes paradeWalk { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes paradeBob { to { transform: translateY(-3%); } }
+@media (prefers-reduced-motion: reduce) { .parade, .parade img { animation-duration: 24s; } .parade img { animation: none; } }
+@media (prefers-color-scheme: dark) { .pc, .pc-mini { background: #2A201A; } .pc-back, .pc-mini span { color: #F4E4CC; } }

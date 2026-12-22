@@ -155,6 +155,12 @@ export const SCENE_SVG = (bg) => `
       <image id="catEyesClosed" href="${tigerHappy}" x="119" y="419" width="42" height="51" style="display:none"/>
       <image id="catOutfit" x="112" y="410" width="56" height="62" preserveAspectRatio="xMidYMax meet" style="display:none"/>
     </g>
+    <!-- 虎爺去旅行時：供桌下只剩一張小紙條 -->
+    <g id="tripNote" style="display:none" transform="translate(140 452) rotate(-6)">
+      <rect x="-24" y="-15" width="48" height="30" rx="3" fill="#FFF8E6" stroke="#C99A3A" stroke-width="1.2"/>
+      <text x="0" y="-2" text-anchor="middle" font-size="9" fill="#A0281E" font-weight="700">去旅行了</text>
+      <text x="0" y="10" text-anchor="middle" font-size="7.5" fill="#7A5A48">明天回來</text>
+    </g>
   </g>
 
   <!-- 磬（右邊地上） -->
@@ -165,6 +171,8 @@ export const SCENE_SVG = (bg) => `
   </g>
 
   </g>
+  <!-- 殿內換季（12-22 N7-C）：上方兩側掛飾、供桌兩旁供花，照節氣自動換；main.js paintSeason 會填 -->
+  <g id="seasonG" pointer-events="none"></g>
   <!-- 廟宇擺飾（桌巾、燈籠、盆栽），decor.js 會填 -->
   <g id="decorG" pointer-events="none"></g>
   <!-- 人偶跪在拜墊上 -->
