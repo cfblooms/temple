@@ -58,9 +58,22 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
   let toastT = 0;
   // 點一下就收起來；手指一碰遊戲畫面也收起來，不擋著玩
   const dismiss = () => { if (toast.hidden) return; clearTimeout(toastT); toast.hidden = true; setTimeout(next, 200); };
-  toast.addEventListener('click', (e) => { const sb = e.target.closest('[data-qshare]'); if (sb) { e.stopPropagation(); const q = QIYU.find((x) => x.id === sb.dataset.qshare); dismiss(); if (q) shareQiyu?.(q); return; } dismiss(); });
+  toast.addEventListener('click', (e) => { const ab = e.target.closest('[data-dcact]'); if (ab) { e.stopPropagation(); dismiss(); window.dispatchEvent(new CustomEvent('temple:dcact', { detail: ab.dataset.dcact })); return; } const sb = e.target.closest('[data-qshare]'); if (sb) { e.stopPropagation(); const q = QIYU.find((x) => x.id === sb.dataset.qshare); dismiss(); if (q) shareQiyu?.(q); return; } dismiss(); });
   wrap.addEventListener('pointerdown', (e) => { if (e.target !== toast && !toast.contains(e.target)) dismiss(); }, true);
-  const showToast = (html, ms) => { queue.push({ html, ms }); if (!busy) next(); };
+  // 12-22 UX N1：完成參拜後一小段時間內的提示合併成一張卡（不要 4 則輪流跳）
+  let hold = null;
+  const showToast = (html, ms) => { if (hold) { hold.parts.push(html); return; } queue.push({ html, ms }); if (!busy) next(); };
+  const collect = (ms, head, tail, quiet) => {
+    if (hold) return; hold = { parts: [] };
+    setTimeout(() => {
+      const h = hold; hold = null;
+      if (quiet && !h.parts.length) return;
+      const body = [head, ...h.parts.map((x) => `<span class="dc-row">${x}</span>`), tail ? `<span class="dc-next">${tail}</span>` : ''].filter(Boolean).join('');
+      queue.length = 0; // 完成卡插隊：前面排著的小提示都已經併進卡片或不重要了
+      queue.unshift({ html: `<span class="done-card">${body}<button type="button" class="dc-ok">好</button></span>`, ms: 10000 });
+      if (busy) { clearTimeout(toastT); toast.hidden = true; } next();
+    }, ms);
+  };
 
   const hallIds = Object.keys(halls);
   const H = (h) => halls[h];
@@ -206,5 +219,5 @@ export function initDaily({ $, state, save, sfx, wallet, halls, stalls, qianName
   }
 
   paintChip();
-  return { hit, qiyu, chance, xh, incense, open, paintChip, chip, showToast, isMoonDay: () => { const L = lunar(); return !!L && (L.day === 1 || L.day === 15); } };
+  return { hit, qiyu, chance, xh, incense, open, paintChip, chip, showToast, collect, isMoonDay: () => { const L = lunar(); return !!L && (L.day === 1 || L.day === 15); } };
 }

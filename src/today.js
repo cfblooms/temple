@@ -19,13 +19,14 @@ export function initToday({ $, season, seasonLine, unlocked, wrap, openSheet, cl
     const q = questTxt().replace('今日小任務 ', '任務 ').replace('今日已收下', '✓');
     const t = questReady() ? '印章待領' : festToday() ? festTxt() : q;
     $('#todayTxt').textContent = t;
+    try { const e = extras?.(); const n = (rows?.() || []).filter((r) => r.hot).length + (e && !e.challengeDone ? 1 : 0); chip.classList.toggle('todo', n > 0 && !questReady()); } catch { /* 開機時還沒準備好，之後 paint 會補上 */ }
     chip.classList.toggle('ready', !!questReady());
     chip.classList.toggle('fest', !questReady() && !!festToday());
     chip.setAttribute('aria-label', `今日：${questReady() ? '今日印章待領' : questTxt()}；${festTxt()}。點開看今天有什麼`);
   }
   const mo = new MutationObserver(paint);
   for (const el of [fest, quest]) if (el) mo.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
-  paint();
+  paint(); setTimeout(paint, 3000); setInterval(paint, 30000); addEventListener('focus', paint);
 
   chip.addEventListener('click', () => {
     sfx?.knock?.();
@@ -81,6 +82,7 @@ export function initToday({ $, season, seasonLine, unlocked, wrap, openSheet, cl
         </button>
         </details>` : '<p class="hint">連續參拜 3 天，會解鎖籤詩冊、香客圖鑑、成績單和廟宇擺飾。</p>'}
       </div>`);
+    regroup(body);
     { const rs = rows?.() || []; body.querySelectorAll('[data-row]').forEach((b) => b.addEventListener('click', () => { closeSheet(); setTimeout(() => rs[+b.dataset.row]?.go?.(), 60); })); }
     body.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.go === 'season') { closeSheet(); setTimeout(() => season?.(), 60); return; }
@@ -95,5 +97,31 @@ export function initToday({ $, season, seasonLine, unlocked, wrap, openSheet, cl
       closeSheet(); setTimeout(() => go?.click(), 60);
     }));
   });
+  // 12-22 UX V2：「現在可以做」放最上面（最多 4 個、沒做完的），其餘收進「慢慢收集」，做完的沉到底
+  function regroup(body) {
+    const list = body.querySelector('.today-list'); if (!list) return;
+    const kids = [...list.children].filter((el) => el.matches('.today-row, .temple-growth'));
+    const done = (el) => /已收下|✓|已完成|（完成）/.test(el.textContent);
+    const must = (el) => el.dataset.go === 'quest' || (el.dataset.go === 'fest' && festToday());
+    const keepSub = new Set();
+    const now = kids.filter((el) => !el.classList.contains('temple-growth') && !done(el) && (el.classList.contains('hot') || must(el))).slice(0, 4);
+    const rest = kids.filter((el) => !now.includes(el));
+    rest.sort((a, b) => done(a) - done(b));
+    if (now.length) {
+      const h = document.createElement('h4'); h.className = 'today-h'; h.textContent = '現在可以做';
+      const fr = document.createDocumentFragment(); fr.appendChild(h);
+      for (const el of now) { const sub = el.nextElementSibling; fr.appendChild(el); if (sub?.matches('.today-sub')) { fr.appendChild(sub); keepSub.add(sub); } }
+      list.prepend(fr);
+    }
+    list.querySelectorAll('.today-sub').forEach((x) => { if (!keepSub.has(x)) x.remove(); });
+    if (rest.length) {
+      const d = document.createElement('details'); d.className = 'today-more collect'; if (!now.length) d.open = true;
+      const names = rest.filter((el) => !done(el)).map((el) => el.querySelector('b')?.textContent).filter(Boolean).slice(0, 3).join('、');
+      d.innerHTML = `<summary>慢慢收集（${rest.length}）<small>${names ? `${names}…` : '都做完了'}</small></summary>`;
+      for (const el of rest) d.appendChild(el);
+      const mine = list.querySelector('details.today-more:not(.collect)');
+      list.insertBefore(d, mine || null);
+    }
+  }
   return { chip, paint };
 }

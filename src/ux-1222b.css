@@ -1,0 +1,28 @@
+/* 12-22 試玩 UX 第二輪（N4/N5…） */
+/* N4 神明列展開時不蓋住右上「供品」「今日」 */
+@media (max-width: 600px), (pointer: coarse) {
+  .gods.open { right: 88px; padding-right: 6px; }
+  .gods.open { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
+}
+/* 鎖住的神明：字放大、淺色，深色底也看得到 */
+.gods .god.locked span { font-size: 11px; font-weight: 700; color: #FFD9A0; }
+/* N5 小按鈕：外觀不變，可點範圍擴大到 44px */
+.today-chip::before, .basket-chip::before, .god-cur::before { content: ''; position: absolute; inset: -8px -6px; }
+.rite-x::after { inset: -14px !important; }
+/* N1 完成卡：一張卡裝完所有提示 */
+.done-card { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.done-card .dc-row { display: block; font-size: .92em; opacity: .95; }
+.done-card .dc-next { display: block; margin-top: 2px; padding: 5px 8px; border-radius: 8px; background: rgb(255 214 120 / .2); color: #FFE7B0; font-weight: 700; }
+.done-card .dc-ok { align-self: flex-end; min-height: 40px; min-width: 64px; padding: 4px 18px; border: 0; border-radius: 999px; background: #E2B04A; color: #4A2410; font: inherit; font-weight: 700; }
+.quest-toast:has(.done-card) { pointer-events: auto !important; }
+/* V2 今日列分區 */
+.today-h { margin: 6px 2px 4px; font-size: 14px; color: #A8321F; font-weight: 700; }
+.today-more.collect > summary small { display: block; margin-top: 2px; font-weight: 400; font-size: 12.5px; color: #8A6B4A; }
+.today-more.collect .today-row { margin-top: 6px; }
+/* V3 今日鈕紅點：有沒做完的事 */
+.today-chip.todo::after { content: ''; position: absolute; top: 1px; right: 1px; width: 9px; height: 9px; border-radius: 50%; background: #E0443E; border: 1.5px solid #FFF4E0; }
+/* H1 明天預告小條 */
+.tm-strip { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 4; max-width: 86%; padding: 3px 12px; border-radius: 999px; background: rgb(40 16 8 / .55); color: #FFE7B0; font-size: 12px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+#sceneWrap.festing > .tm-strip, #sceneWrap.close-up > .tm-strip { display: none; }
+/* H2 */
+.done-card .dc-ask { align-self: flex-start; min-height: 40px; padding: 4px 14px; border: 1.5px solid #E2B04A; border-radius: 999px; background: transparent; color: #FFE7B0; font: inherit; font-weight: 700; }
