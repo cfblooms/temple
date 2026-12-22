@@ -23,9 +23,12 @@ export const DECOR = [
   { id: 'tiger-flower', slot: 'tiger', name: '虎爺花環', price: 1000, img: img('tiger', 'flower') },
   { id: 'tiger-cape', slot: 'tiger', name: '虎爺披風', price: 1200, img: img('tiger', 'cape') },
   { id: 'tiger-robe', slot: 'tiger', name: '虎爺長袍', price: 1500, img: img('tiger', 'robe') },
-  // 支持者款（12-21 doc 77：1 月臘梅、3 月櫻花禮包；2 月新春的燈籠、桌巾還沒生）
+  // 支持者款（doc 77：1 月臘梅、2 月新春、3 月櫻花禮包）
   { id: 'lantern-plum', slot: 'lantern', name: '臘梅燈籠', support: '1 月禮包', img: img('decor', 'lantern-plum') },
   { id: 'rug-plum', slot: 'rug', name: '臘梅桌巾', support: '1 月禮包', img: img('decor', 'rug-plum') },
+  { id: 'tiger-knit', slot: 'tiger', name: '虎爺毛線帽', support: '1 月禮包', img: img('tiger', 'knit') },
+  { id: 'lantern-ingot', slot: 'lantern', name: '元寶燈籠', support: '2 月禮包', img: img('decor', 'lantern-ingot') },
+  { id: 'rug-firecracker', slot: 'rug', name: '鞭炮桌巾', support: '2 月禮包', img: img('decor', 'rug-firecracker') },
   { id: 'tiger-lion', slot: 'tiger', name: '虎爺舞獅頭', support: '2 月禮包', img: img('tiger', 'lion') },
   { id: 'lantern-sakura', slot: 'lantern', name: '櫻花燈籠', support: '3 月禮包', img: img('decor', 'lantern-sakura') },
   { id: 'rug-sakura', slot: 'rug', name: '櫻花桌巾', support: '3 月禮包', img: img('decor', 'rug-sakura') },
