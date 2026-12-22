@@ -56,7 +56,7 @@ import { initShoujing } from './shoujing.js';
 import { initFahui, fahuiNews } from './fahui.js';
 import { initJingxin } from './jingxin.js';
 import { initJieqian, TOPICS as ASK_TOPICS } from './jieqian.js';
-import { initXitai } from './xitai.js';
+import { initXitai, BIRTHDAYS } from './xitai.js';
 import { initTiangong } from './tiangong.js';
 import { tossJiao } from './jiaotoss.js';
 import { initToday } from './today.js'; // 「今日」膠囊：節慶倒數＋每日小任務合成一顆
@@ -142,7 +142,7 @@ import { createJieqi } from './jieqi.js';
 import { createWeekend } from './weekend.js';
 import { createRemind } from './remind.js';
 import { createStory } from './story.js';
-import { createOverseas, MAP_ICON as OVERSEAS_ICON } from './overseas.js';
+import { createOverseas, MAP_ICON as OVERSEAS_ICON, STATIONS as OVERSEAS_STATIONS } from './overseas.js';
 import { createTrip } from './trip.js';
 import { createParade } from './parade.js';
 import { termOf } from './jieqi.js';
@@ -1990,16 +1990,16 @@ function bigFestName() { try { return todayFests()[0]?.f.name || (fest ? fest[3]
 function lockedHall(id) {
   const lk = journey?.lockDay(id); if (!lk) return false;
   sfx.knock();
-  const body = openSheet(`${HALLS[id].god}・第 ${lk} 天開門`, `<p class="hb-say">${HALLS[id].name}正在打掃準備，你來廟裡的第 ${lk} 天就會開門（現在是第 ${journey.day()} 天）。一天開一點，慢慢認識每一位神明。</p>
-    <p class="hint">中間沒來不會錯過：算的是「來過幾天」。</p><div class="row"><button type="button" class="btn ghost" id="jSkip">我想先看全部</button><button type="button" class="btn gold" id="jOk">好，等祂開門</button></div>`);
+  const left = journey.daysLeft(id);
+  const body = openSheet(`${HALLS[id].god}・還要拜 ${left} 天`, `<div class="jr-sil"><img src="${thumb(id)}" alt=""></div><p class="hb-say">${HALLS[id].name}正在打掃準備。你已經拜過 ${journey.prayed()} 天，<b>再拜 ${left} 天</b>祂就會開門。一天開一點，慢慢認識每一位神明。</p>
+    <p class="hint">算的是「上香過幾天」，不用連續；中間沒來不會歸零。</p><div class="row"><button type="button" class="btn gold" id="jOk">好，等祂開門</button></div>`);
   body.querySelector('#jOk').addEventListener('click', () => closeSheet());
-  body.querySelector('#jSkip').addEventListener('click', () => { journey.skipAll(); stats.track('journey_skip', { day: journey.day() }); closeSheet(); paintGods(); go('smoke', () => SHOW[id]()); });
   return true;
 }
 function pickHall() {
   sfx.knock();
   const body = openSheet('兩廂專科殿堂', `<p style="margin:0 0 8px;color:#7A5A48;font-size:13px">想拜哪一位？點了就進殿。</p><div class="hall-pick">`
-    + Object.entries(HALLS).map(([id, H]) => { const lk = journey?.lockDay(id); return `<button type="button" data-pick="${id}" class="${id === state.home ? 'on' : ''}${lk ? ' locked' : ''}"><img src="${thumb(id)}" alt=""><span>${H.god}</span><small>${lk ? `第 ${lk} 天開門` : H.name}</small></button>`; }).join('')
+    + Object.entries(HALLS).map(([id, H]) => { const lk = journey?.lockDay(id); return `<button type="button" data-pick="${id}" class="${id === state.home ? 'on' : ''}${lk ? ' locked' : ''}"><img src="${thumb(id)}" alt=""><span>${H.god}</span><small>${lk ? `再拜 ${journey.daysLeft(id)} 天開門` : H.name}</small></button>`; }).join('')
     + SOON.map(([name, face]) => `<button type="button" class="soon" disabled><img src="${face}" alt=""><span>${name}</span><small>籌備中</small></button>`).join('')
     + '</div>');
   body.querySelector('.hall-pick').addEventListener('click', (e) => {
@@ -2126,9 +2126,34 @@ function showMap() {
     : '今天的巡禮都走完了，圓滿！');
 }
 
+// 12-22 開門儀式：上香天數到了的那一天，辦一個小儀式，神明出場
+function openRitual(ids, n = 0) {
+  if (!ids.length) return;
+  if (!$('#sheet').hidden || $('#sceneWrap').classList.contains('festing') || !$('#mapView').hidden) { if (n < 8) setTimeout(() => openRitual(ids, n + 1), 4000); return; }
+  sfx.chime?.();
+  const body = openSheet('廟門打開了', `<div class="jr-open">${ids.map((id) => `<button type="button" data-id="${id}"><img src="${thumb(id)}" alt=""><b>${HALLS[id].god}</b><small>${HALLS[id].name}開門了</small></button>`).join('')}</div><p class="hint">你拜了 ${journey.prayed()} 天，${ids.map((id) => HALLS[id].god).join('、')}準備好見你了。點祂進殿，或之後從神明列去。</p><div class="row"><button type="button" class="btn ghost" id="rtLater">晚點再去</button></div>`);
+  stats.track('journey_open', { ids: ids.join(','), prayed: journey.prayed() });
+  body.querySelector('.jr-open').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; closeSheet(); go('door', () => SHOW[b.dataset.id]()); });
+  body.querySelector('#rtLater').addEventListener('click', closeSheet);
+  paintGods();
+}
+// 請神入殿：第一次進新開的殿，花 20 福氣幣請祂入座，得 1 片擺飾碎片；先看看也可以（今天不再問）
+const inviteAsked = {};
+function inviteGod(h) {
+  if (!journey?.needInvite(h) || inviteAsked[h]) return;
+  inviteAsked[h] = 1;
+  const body = openSheet(`請${HALLS[h].god}入殿`, `<p class="hb-say">${HALLS[h].god}第一次來到你的廟裡。真實的廟裡，新神像要先「請神入座」。要不要請祂？</p><p class="hint">花 20 福氣幣，換 1 片擺飾碎片。不請也可以進殿、上香，之後想請再來。</p><div class="row"><button type="button" class="btn gold" id="ivYes">請神入殿（福氣幣 20）</button><button type="button" class="btn ghost" id="ivNo">我先看看</button></div>`);
+  body.querySelector('#ivYes').addEventListener('click', () => {
+    if (!wallet.spend(20, '請神入殿')) { daily?.showToast('福氣幣不夠，先看看也可以'); closeSheet(); return; }
+    journey.invite(h); shardAdd?.(1); sfx.chime?.(); burst('heart', 182, 360, 8); stats.track('journey_invite', { hall: h }); closeSheet();
+    daily?.showToast(`<b>${HALLS[h].god}入殿了</b><br>擺飾碎片 +1。之後每天上香，結緣等級會慢慢升。`);
+  });
+  body.querySelector('#ivNo').addEventListener('click', closeSheet);
+}
 let donateMod = null; // 香油錢箱（donate.js）：還願／里程碑請求、正殿小木箱
 function switchHall(h) {
   donateMod?.showBox(h === 'main');
+  setTimeout(() => { if (hall === h) inviteGod(h); }, 1200);
   if (tool.kind) unequip(); endOffer(0); camera(FULL, 0); markScene(); SUB[hall]?.leave?.();
   hall = h;
   const r = rite(h); // 今天這殿點過的蠟燭、上過的香（有存檔，重新整理也還在）
@@ -2206,7 +2231,7 @@ function paintGods() {
   // 手機：神明列平常收成左上角一顆「目前的神明 ▾」，點開才整排展開（不擋神像頭頂）；電腦上這顆按鈕不顯示
   const cur = HALLS[hall];
   bar.innerHTML = `<button type="button" class="god-cur" data-fold aria-expanded="${bar.classList.contains('open')}" aria-label="換神明（目前：${stall ? '廟埕' : cur.god}）"><img src="${thumb(hall)}" alt=""><b>${stall ? '換神明' : cur.god}</b><i aria-hidden="true"></i></button>`
-    + pick.map((id) => { const H = HALLS[id], x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}${ret.isDayGod(id) ? ' daygod' : ''}${journey?.lockDay(id) ? ' locked' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${H.god}</span></button>`; }).join('')
+    + pick.map((id) => { const H = HALLS[id], x = daily?.xh(id); return `<button type="button" class="god${id === hall && !stall ? ' on' : ''}${ret.isDayGod(id) ? ' daygod' : ''}${journey?.lockDay(id) ? ' locked' : ''}" data-god="${id}" role="tab" aria-selected="${id === hall}" style="--xh:${x ? x.pct.toFixed(3) : 0}">${x?.lv ? `<i class="xh-lv">${x.lv}</i>` : ''}<img src="${thumb(id)}" alt=""><span>${journey?.lockDay(id) ? `還${journey.daysLeft(id)}天` : H.god}</span></button>`; }).join('')
     + SOON.map(([name, face], i) => `<button type="button" class="god soon" data-soon="${i}" aria-label="${name}（籌備中）"><img src="${face}" alt=""><span>${name}</span></button>`).join('')
     + (`<button type="button" class="god more" data-more="1" aria-expanded="${open}" aria-label="${open ? '收起，只看今日三尊' : `全部神明（${n} 位）`}"><i aria-hidden="true">${open ? '‹' : n}</i><span>${open ? '收起' : '全部神明'}</span></button>`);
   // 廟埕攤位（辦桌、收驚、打小人）不放神明列，從地圖走過去
@@ -2459,7 +2484,7 @@ paintTripAway(); paintSeason(); if (!$('#sceneWrap').hidden) parade.enter();
 const story = createStory({ state, save, dayKey, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), chars: CHARS, fest: () => bigFestName(), sfx, track: (n, d) => stats.track(n, d) });
 weekend = createWeekend({ state, save, dayKey, toast: (h) => daily.showToast(h), decor: () => decor });
 { const hit2 = daily.hit; daily.hit = (k, ...a) => { jieqi.hit(k); return hit2(k, ...a); }; }
-if (!TEST) { setTimeout(() => donateMod?.flush(), 9000); journey.visit(); jieqi.boot(journey.active() ? 9000 : 4200); }
+if (!TEST) { setTimeout(() => donateMod?.flush(), 9000); journey.visit(); setTimeout(() => openRitual(journey.newlyOpened()), 5200); jieqi.boot(journey.active() ? 9000 : 4200); }
 paintGods();
 const ROW_SVG = {
   journey: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4-1 4-6 8-7s5-6 8-9" fill="none" stroke="#C2372B" stroke-width="1.8" stroke-dasharray="2 2.4" stroke-linecap="round"/><circle cx="4" cy="20" r="2" fill="#8A5A32"/><path d="M18 2l3 1-1 3z" fill="#FFB43A" stroke="#8A5A32"/></svg>',
@@ -2471,9 +2496,33 @@ const ROW_SVG = {
   bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z" fill="#FFE08A" stroke="#8A5A32" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 21a2 2 0 0 0 4 0" fill="none" stroke="#8A5A32" stroke-width="1.3"/></svg>',
   weekend: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6z" fill="#E0443E" stroke="#7A2A10" stroke-width="1.2"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#8A5A32" stroke-width="1.5"/><path d="M9 14h6" stroke="#FFE08A" stroke-width="1.6"/></svg>',
 };
+// 12-22「接下來有什麼」：把殿以外的期待也串起來（下一殿、海外下一站、下一個神明生日）
+function nextBirthday() {
+  for (let i = 0; i <= 400; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i); const l = lunar(d); if (!l || l.leap) continue;
+    const b = BIRTHDAYS.find(([m, dd, id]) => m === l.mon && dd === l.day && HALLS[id]);
+    if (b) return { days: i, name: b[3] };
+  }
+  return null;
+}
+function nextUpParts() {
+  const out = [];
+  const nx = journey.active() && journey.nextOpen();
+  if (nx && HALLS[nx[0]]) out.push({ k: '下一殿', t: `再拜 ${Math.max(1, nx[1] - journey.ud())} 天，${HALLS[nx[0]].god}開門` });
+  const v = state.overseas?.visits || 0, ns = OVERSEAS_STATIONS.find((s) => s.unlock > v);
+  if (ns) out.push({ k: '海外', t: `再飛 ${ns.unlock - v} 次，${ns.city}開航` });
+  const bd = nextBirthday();
+  if (bd) out.push({ k: '戲台', t: bd.days === 0 ? `今天是${bd.name}，酬神戲台開演` : `${bd.days} 天後${bd.name}，酬神戲台開演` });
+  return out;
+}
+const nextUpLine = () => nextUpParts().map((p) => p.t).slice(0, 2).join('・');
+function nextUpOpen() {
+  openSheet('接下來有什麼', `<p class="hint">這些都是已經做好的，只是以前沒有串在一起給你看。</p><ul class="jr-next">${nextUpParts().map((p) => `<li><b>${p.k}</b>${esc(p.t)}</li>`).join('')}</ul>`);
+}
 const extraRows = () => [
   ...(!remind.set() && (state.streak || 0) >= 2 ? [{ b: '提醒我回來', small: '自己選時間，或只在初一十五節慶提醒；也可以加到手機行事曆', hot: true, svg: ROW_SVG.bell, go: () => remind.open() }] : []),
-  ...(journey.active() ? [{ b: `新手旅程・第 ${journey.day()}／30 天`, small: journey.line(), svg: ROW_SVG.journey, go: () => journeyOpen() }] : []),
+  ...(journey.active() ? [{ b: `新手旅程・拜過 ${journey.prayed()} 天`, small: journey.line(), svg: ROW_SVG.journey, go: () => journeyOpen() }] : []),
+  ...(nextUpLine() ? [{ b: '接下來有什麼', small: nextUpLine(), svg: ROW_SVG.journey, go: () => nextUpOpen() }] : []),
   { b: '香客連載', small: story.line(), hot: story.hot(), img: story.face(), go: () => story.open() },
   { b: '虎爺去旅行', small: trip.line(), hot: trip.hot(), svg: ROW_SVG.trip, go: () => trip.open() },
   ...(parade.on() ? [{ b: '週末神明出巡', small: parade.line(), hot: true, svg: ROW_SVG.parade, go: () => { if ($('#sceneWrap').hidden) SHOW[hall](); setTimeout(() => parade.run(), 500); } }] : []),
@@ -2483,10 +2532,10 @@ const extraRows = () => [
   { b: '週末廟會', small: weekend.line(), hot: weekend.on(), svg: ROW_SVG.weekend, go: () => showStall('ys') },
 ];
 function journeyOpen() {
-  const d = journey.day();
+  const d = journey.ud();
   const list = Object.entries(JOURNEY_OPEN).filter(([id]) => HALLS[id]).sort((a, b) => a[1] - b[1]);
-  const body = openSheet('新手 30 天旅程', `<p class="hint">第 ${d} 天。來過一天開一點，30 天把整座廟走熟。前 30 天每天第一次來都有見面禮，前 7 天廟公帶路。</p>
-    <div class="hall-pick">${list.map(([id, n]) => `<button type="button" data-j="${id}" class="${n > d ? 'locked' : ''}"><img src="${thumb(id)}" alt=""><span>${HALLS[id].god}</span><small>${n > d ? `第 ${n} 天` : '已開門'}</small></button>`).join('')}</div>
+  const body = openSheet('新手 30 天旅程', `<p class="hint">你已經拜過 ${journey.prayed()} 天。每上香一天開一點（不用連續），30 天把整座廟走熟。前 30 天每天第一次來都有見面禮，前 7 天廟公帶路。</p>
+    <div class="hall-pick">${list.map(([id, n]) => `<button type="button" data-j="${id}" class="${n > d ? 'locked' : ''}"><img src="${thumb(id)}" alt=""><span>${HALLS[id].god}</span><small>${n > d ? `再拜 ${n - d} 天` : '已開門'}</small></button>`).join('')}</div>
     <div class="row"><button type="button" class="btn ghost" id="jSkipAll">我想先看全部</button></div>`);
   body.querySelector('.hall-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-j]'); if (!b) return; const id = b.dataset.j; if (lockedHall(id)) return; closeSheet(); go('smoke', () => SHOW[id]()); });
   body.querySelector('#jSkipAll').addEventListener('click', () => { journey.skipAll(); stats.track('journey_skip', { day: d }); closeSheet(); paintGods(); });
