@@ -24,10 +24,10 @@ export function createHabit({ state, save, dayKey, openSheet, closeSheet, esc, t
         <label class="hb-own"><input type="text" maxlength="12" placeholder="或自己寫一個（12 字內）" id="hbOwn"></label></div>
       <p class="hint" style="margin-top:10px">陪你的神明：</p>
       <div class="hb-gods">${gods.map((g) => `<button type="button" class="hb-god${g === (state.home || 'main') ? ' on' : ''}" data-g="${g}"><img src="${thumb(g)}" alt=""><span>${esc(halls[g].god)}</span></button>`).join('')}</div>
-      <div class="row" style="margin-top:12px"><button type="button" class="btn gold" id="hbGo" disabled>開始修行</button></div>`);
+      <div class="row" style="margin-top:12px"><button type="button" class="btn gold" id="hbGo" disabled>先選一個習慣</button></div>`);
     let h = null, g = state.home || 'main';
     const go = body.querySelector('#hbGo'), own = body.querySelector('#hbOwn');
-    const ready = () => { go.disabled = h == null && !own.value.trim(); };
+    const ready = () => { go.disabled = h == null && !own.value.trim(); go.textContent = go.disabled ? '先選一個習慣' : '開始修行'; };
     body.querySelector('.hb-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; h = +b.dataset.h; own.value = ''; body.querySelectorAll('.hb-opt').forEach((x) => x.classList.toggle('on', x === b)); ready(); });
     own.addEventListener('input', () => { if (own.value.trim()) { h = null; body.querySelectorAll('.hb-opt').forEach((x) => x.classList.remove('on')); } ready(); });
     body.querySelector('.hb-gods').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; g = b.dataset.g; body.querySelectorAll('.hb-god').forEach((x) => x.classList.toggle('on', x === b)); });

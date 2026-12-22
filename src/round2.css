@@ -59,7 +59,7 @@
 .st-dot.now { box-shadow: 0 0 0 3px #FFB43A; } .st-dot:disabled { opacity: .4; }
 @media (prefers-color-scheme: dark) { .st-text { color: #F4E4CC; } .st-after { background: #3A2A20; } }
 /* 海外參訪（搭飛機、10 站） */
-.map-ov-icon { position: absolute; left: 3.5%; top: 53.5%; width: 20%; padding: 0; border: 0; background: none; animation: ovFloat 3.2s ease-in-out infinite; }
+.map-ov-icon { position: absolute; left: 1.5%; top: 37%; width: 16%; padding: 0; border: 0; background: none; animation: ovFloat 3.2s ease-in-out infinite; }
 .map-wrap .map-ov-icon img { position: static; display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 4px rgba(60, 30, 10, .35)); }
 @keyframes ovFloat { 50% { transform: translateY(-4%); } }
 @media (prefers-reduced-motion: reduce) { .map-ov-icon { animation: none; } }

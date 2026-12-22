@@ -4,14 +4,16 @@ import { wallet } from './wallet.js';
 
 export function createRetention(ctx) {
   const { state, save, HALLS, FESTS, lunar, dayKey, qbook, openSheet, closeSheet, esc } = ctx; // daily、decor 要晚一點才建好，用到才取
-  const ids = Object.keys(HALLS);
+  const allIds = Object.keys(HALLS), ids = allIds;
+  const openIds = () => { const o = allIds.filter((i) => !ctx.lockDay?.(i)); return o.length ? o : allIds; }; // 還沒開門的殿不挑（30 天旅程）
   const hash = (s) => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h; };
 
   /* ---- 值日神明：初一媽祖、十五觀音，其他日子輪流 ---- */
   function godOfDay(d = new Date()) {
     const L = lunar(d);
+    const ids = openIds();
     if (L?.day === 1) return 'main';
-    if (L?.day === 15) return 'gy';
+    if (L?.day === 15 && ids.includes('gy')) return 'gy';
     return ids[hash(dayKey(d)) % ids.length];
   }
   const isDayGod = (h) => godOfDay() === h;
@@ -19,8 +21,8 @@ export function createRetention(ctx) {
   /* ---- 今日挑戰：指定某殿做一次招牌動作 ---- */
   const KINDS = [['incense', '上一炷香'], ['draw', '求一支籤']];
   function challenge() {
-    if (state.challenge?.date !== dayKey()) {
-      const r = hash('ch' + dayKey());
+    if (state.challenge?.date !== dayKey() || (!state.challenge.done && ctx.lockDay?.(state.challenge.hall))) {
+      const ids = openIds(), r = hash('ch' + dayKey());
       const kind = KINDS[r % KINDS.length], hall = ids[(r >>> 3) % ids.length];
       state.challenge = { date: dayKey(), kind: kind[0], hall, done: false }; save();
     }
