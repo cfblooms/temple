@@ -69,8 +69,9 @@ export function createJieqi({ state, save, dayKey, openSheet, esc, toast }) {
   // 新節氣第一天打開：提醒一次
   function boot(wait = 4200) {
     const t = cur(); if (s.seen === key(t)) return;
+    if (!state.lastCheckin) return; // 新玩家第一天先不跳節氣卡，等他第一次上香後下次開機再提
     s.seen = key(t); save();
-    setTimeout(() => toast(`<b>今天起是${t.name}</b><br>${esc(task()[5])}<br>節氣小任務：${esc(task()[4])}`), wait);
+    setTimeout(() => toast(`<b>${t.first ? '今天起是' : '現在是'}${t.name}</b><br>${esc(task()[5])}<br>節氣小任務：${esc(task()[4])}`), wait);
   }
   return { hit, line, open, boot, done, cur };
 }

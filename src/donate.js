@@ -34,6 +34,8 @@ const BOX_SVG = `<svg viewBox="0 0 120 96" width="120" height="96" aria-hidden="
 // ---- 狀態：state.donate = { ask: { 要問的key: 日期 }, last: 上次主動請求日, pend: 等著問的里程碑, gave: 按「我添過了」的日期, book: [{d,name}] }
 const MILESTONES = {
   streak7: { title: '連續參拜七天', say: '謝謝你連續七天都來。廟是一個人慢慢蓋的，有你在，這裡才像廟。' },
+  streak14: { title: '連續參拜兩週', say: '十四天沒有斷，謝謝你每天都來。' },
+  topqian: { title: '抽到上上籤', say: '恭喜你抽到上上籤，神明替你高興。' },
   day30: { title: '陪廟走了三十天', say: '三十天了，謝謝你。這一個月，神明和廟公都記得你。' },
 };
 

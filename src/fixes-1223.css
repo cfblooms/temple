@@ -1,0 +1,11 @@
+/* 12/23 重玩檢查 */
+.streak-pill { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; color: #8A3A12; background: rgb(201 138 30 / .16); border: 1px solid rgb(201 138 30 / .4); }
+.streak-pill.done { color: #5A3A00; background: linear-gradient(180deg, #FFE08A, #F2B84B); border-color: #C98A1E; }
+.streak-pill[hidden] { display: none; }
+@media (max-width: 380px) { .streak-pill { margin-left: 4px; padding: 2px 6px; font-size: 11px; } }
+/* D2：正殿香油小木箱放大一成，加很輕的左右晃動（不閃） */
+.dn-prop { width: 78px !important; height: 62px !important; transform-origin: 50% 100%; animation: dn-sway 6s ease-in-out infinite; }
+.dn-prop.knock { animation: none; }
+@keyframes dn-sway { 0%, 82%, 100% { transform: rotate(0); } 88% { transform: rotate(-3deg); } 94% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .dn-prop { animation: none; } }
+@media (max-width: 380px) { .purse .fish .fish-lb { display: none; } .streak-pill { margin-left: 2px; } }
