@@ -15,8 +15,14 @@ export const LINKS = [
   // { name: '一碗滷肉飯', amt: 60, url: 'https://…' },
   // { name: '一桌平安宴', amt: 168, url: 'https://…' },
   // { name: '自己決定金額', url: 'https://…' },
+  // 兩個收款（台灣／海外）：每一筆加 region: 'tw' 或 'intl'，面板會分兩組，依玩家所在地把比較可能用得到的那組放前面。
+  //   台灣：{ region: 'tw', name: '台灣（信用卡、ATM、超商）', url: 'https://…' }
+  //   海外：{ region: 'intl', name: '海外（PayPal／信用卡）', url: 'https://ko-fi.com/…' }
+  // 沒寫 region 的就當作不分地區，維持原本的樣子。
   ...(ENV_URL ? [{ name: '添香油錢', url: ENV_URL }] : []),
 ];
+// 玩家大概在不在台灣：語言是繁中台灣、或時區是 Asia/Taipei 就算（只用來排順序，兩組連結都一直看得到）
+const inTaiwan = () => { try { return /^zh-TW/i.test(navigator.language || '') || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Taipei'; } catch { return true; } };
 export const donateOn = () => LINKS.length > 0;
 
 const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null; } catch { return null; } };
@@ -51,15 +57,20 @@ export function createDonate({ state, save, dayKey, openSheet, closeSheet, sfx, 
   // ---- 面板（D6 金額、D5 感謝卡）
   function open(from) {
     sfx?.knock?.(); track?.('donate_open', { from: from || 'box' });
-    const L = links(), tiers = L.filter((l) => l.amt), other = L.filter((l) => !l.amt);
-    const gave = D.gave;
+    const L = links(), gave = D.gave;
+    const linkHtml = (list) => `${list.filter((l) => l.amt).map((l) => `<a class="btn gold" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(l.name)}</b> <small>${l.region === 'intl' ? 'US$' : 'NT$'} ${+l.amt}</small></a>`).join('')}${list.filter((l) => !l.amt).map((l) => `<a class="btn${l.region ? ' gold' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`).join('')}`;
+    const regions = ['tw', 'intl'].filter((r) => L.some((l) => l.region === r));
+    // 兩個地區都有：按玩家所在地決定誰放前面；只有一個地區或沒分地區：照原樣
+    const linksBlock = regions.length > 1
+      ? (inTaiwan() ? regions : [...regions].reverse()).map((r) => `<p class="hint dn-small"><b>${r === 'tw' ? '在台灣' : '在海外'}</b></p>${linkHtml(L.filter((l) => l.region === r))}`).join('') + linkHtml(L.filter((l) => !l.region))
+      : linkHtml(L);
     const body = openSheet('香油錢箱', `
       <div class="dn">
         <div class="dn-box">${BOX_SVG}</div>
         <p>心靈大廟是一個人慢慢蓋起來的小廟，<b>免費、沒有廣告</b>。</p>
         <p>如果這裡曾經讓你心安一點，可以隨喜添一點香油，幫忙付主機和畫神明的費用。</p>
         <p class="hint">不添也完全沒關係。所有殿、所有籤、所有玩法都一樣開著，<b>添了也不會多一支籤或更快</b>。想謝謝你的話，會送你一張可以分享的感謝卡，名字也會寫進香客簿。</p>
-        <div class="dn-links">${tiers.map((l) => `<a class="btn gold" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(l.name)}</b> <small>NT$ ${+l.amt}</small></a>`).join('')}${other.map((l) => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`).join('')}</div>
+        <div class="dn-links">${linksBlock}</div>
         <p class="hint dn-small">會開到外部的付款頁面，金額你自己決定。</p>
         <div class="dn-thanks"><button type="button" class="btn ghost" id="dnDone">${gave ? '再看一次感謝卡' : '我添過了，領感謝卡'}</button>
           <p class="hint dn-small">這是你自己按的，遊戲不會去查帳；按了只會得到一張好看的卡，不會多任何玩法。</p></div>
