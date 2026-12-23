@@ -44,7 +44,8 @@ export function tossJiao({ tip = '在心裡稟報想問的事', faces = null, ke
   const tipEl = el.querySelector('.jt-tip'), pair = el.querySelector('.jt-pair'), res = el.querySelector('.jt-result');
   const swipe = el.querySelector('.jt-swipe'), row = el.querySelector('.jt-row'), cancelBtn = el.querySelector('.jt-cancel');
   const a = el.querySelector('.jt-a'), b = el.querySelector('.jt-b'), tapBtn = el.querySelector('.jt-tap');
-  tapBtn.hidden = true;
+  // iPhone（iOS 26.5 起）只有「手指真的點到」才會震，滑動中丟出去不會震；所以 iPhone 一直給一個「按一下擲筊」，點下去有輕觸
+  tapBtn.hidden = !sfx.IOS; if (sfx.IOS) sfx.tapHaptic(tapBtn);
   a.src = jiaoRound; b.src = jiaoRound; a.className = 'jt-a round'; b.className = 'jt-b round';
   pair.className = 'jt-pair'; res.textContent = ''; res.className = 'jt-result';
   row.hidden = false; cancelBtn.hidden = !cancel; swipe.hidden = false;
@@ -89,7 +90,7 @@ export function tossJiao({ tip = '在心裡稟報想問的事', faces = null, ke
     };
     const miss = (html) => {
       tipEl.innerHTML = html; place(rest(), true); swipe.hidden = false;
-      if (++misses >= 2 && tapBtn.hidden) { tapBtn.hidden = false; tipEl.innerHTML = `${html}<br><small>滑不太順的話，按下面「按一下擲筊」也可以。</small>`; }
+      if (++misses >= 2 && tapBtn.hidden && !sfx.IOS) { tapBtn.hidden = false; tipEl.innerHTML = `${html}<br><small>滑不太順的話，按下面「按一下擲筊」也可以。</small>`; }
     };
 
     const noScroll = (e) => { if (!e.target.closest('button')) e.preventDefault(); }; // 不讓頁面或外層視窗被一起拖動

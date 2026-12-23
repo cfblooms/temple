@@ -7,6 +7,7 @@ import './review.css'; // 1216 審查：泡泡縮小、小徽章、說明字底�
 import './hall-top.css';
 import './fixes-1220.css'; // 12/20 試玩修正 // 手機殿內上方：神明列收合、小按鈕排一列，不擋神像
 import './fixes-1222.css'; // 12/22 試玩修正
+import './fixes-1223.css'; // 12/23 重玩檢查：連續天數膠囊、香油錢入口
 import './launch.css'; // 上線前整理：觸控範圍
 import './desktop.css'; // 電腦版版面
 import './focus.css'; // 專注模式＋統一結果卡
@@ -392,7 +393,18 @@ function paintAvatar() {
 }
 paintAvatar();
 
-function updateFish() { $('#fishCount').textContent = state.fish; const f = $('.fish'); if (f) f.hidden = !state.fish && !(state.affection > 0); } // 還沒有小魚乾也沒餵過虎爺：先不顯示「虎爺 0」
+// 頂列連續天數：今天上過＝金色「連續 N 天」；昨天上過、今天還沒＝「今天上香＝第 N+1 天」；更早就不顯示（已經斷了）
+function paintStreak() {
+  const el = $('#streakPill'); if (!el) return;
+  const n = state.streak || 0, y = new Date(); y.setDate(y.getDate() - 1);
+  const today = state.lastCheckin === dayKey(), alive = today || state.lastCheckin === dayKey(y);
+  if (n < 2 || !alive) { el.hidden = true; return; }
+  el.hidden = false; el.classList.toggle('done', today);
+  el.textContent = today ? `連續 ${n} 天` : `上香＝第 ${n + 1} 天`;
+  el.setAttribute('aria-label', today ? `已連續參拜 ${n} 天` : `連續 ${n} 天，今天上香就是第 ${n + 1} 天`);
+}
+setInterval(() => paintStreak(), 30000);
+function updateFish() { paintStreak(); $('#fishCount').textContent = state.fish; const f = $('.fish'); if (f) f.hidden = !state.fish && !(state.affection > 0); } // 還沒有小魚乾也沒餵過虎爺：先不顯示「虎爺 0」
 updateFish();
 
 /* ---------- 福氣幣（全廟共用的遊戲幣，見 wallet.js） ---------- */
@@ -426,6 +438,7 @@ function compactBars() {
     more.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="var(--red)"/><circle cx="17" cy="7" r="3" fill="var(--gold)"/><circle cx="7" cy="17" r="3" fill="var(--gold)"/><circle cx="17" cy="17" r="3" fill="var(--jade)"/></svg><span>更多</span><i hidden></i>`;
     pop.className = 'bar-pop'; pop.hidden = true; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', '更多動作');
     pop.append(...btns.slice(4));
+    if (donateOn()) { const dn = document.createElement('button'); dn.type = 'button'; dn.className = 'pop-donate'; dn.textContent = '香油錢'; dn.addEventListener('click', () => donateMod?.open('more')); pop.append(dn); } // 12-23 D2：香油錢箱也放進「更多」
     const st = document.createElement('button'); st.type = 'button'; st.className = 'pop-set'; st.innerHTML = `${UI_ART['./assets/ui/gear.webp'] ? `<img class="set-ic" src="${UI_ART['./assets/ui/gear.webp']}" alt="" width="22" height="22">` : ''}設定`; st.addEventListener('click', () => openSound()); pop.append(st); // 音效鈕從頂欄移進「更多」
     nav.classList.add('has-more'); nav.append(more, pop);
     more.addEventListener('click', () => { closeAll(pop); pop.hidden = !pop.hidden; more.setAttribute('aria-expanded', String(!pop.hidden)); });
@@ -1152,7 +1165,7 @@ async function confirmStick() {
     sfx.chime();
     if (daily) {
       const qf = QIAN_LISTS[hall]?.find((x) => x.no === draft.no);
-      if (qf?.level === '上上') setTimeout(() => daily.qiyu('topqian'), 1200);
+      if (qf?.level === '上上') { setTimeout(() => daily.qiyu('topqian'), 1200); setTimeout(() => donateMod?.milestone('topqian'), 4000); }
     }
     const ask = askNow();
     if (ask) { // 問事：籤拿去給廟公解
@@ -1391,6 +1404,7 @@ function checkin() {
   state.fish += gain; save(); updateFish();
   ret.milestone(state.streak);
   if (state.streak === 7) donateMod?.milestone('streak7');
+  if (state.streak === 14) donateMod?.milestone('streak14');
   checkin.fu = EARN.checkin + (state.streak % 7 === 0 ? EARN.week : 0);
   wallet.earn(checkin.fu, '每日上香');
   weekend?.checkin(checkin.fu);
@@ -1878,7 +1892,15 @@ sfx.setAmbience('off', { incense: () => !$('#sceneWrap').hidden && !stall && ses
 // 一進來的招呼
 if (state.fortune && state.fortune.date !== dayKey()) state.fortune = null;
 function greet() {
-if (state.lastCheckin !== dayKey()) say(`歡迎來參拜！先點下面「點燭」。${isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : ''}`);
+if (state.lastCheckin !== dayKey()) {
+  // 老玩家不要每天聽新手招呼：依連續天數、昨天有沒有來換句（只有第一次來才說「歡迎來參拜」）
+  const yk = (() => { const y = new Date(); y.setDate(y.getDate() - 1); return dayKey(y); })();
+  const ya = isYa ? '今天是做牙日，虎爺的小魚乾雙倍。' : '';
+  if (!state.lastCheckin) say(`歡迎來參拜！先點下面「點燭」。${ya}`);
+  else if (state.lastCheckin === yk && (state.streak || 0) >= 2) say(`連續 ${state.streak} 天了，今天上香就是第 ${state.streak + 1} 天。先點下面「點燭」。${ya}`);
+  else if (state.lastCheckin === yk) say(`昨天有來，今天再上一炷香，連續天數就累積起來了。${ya}`);
+  else say(`好久不見，慢慢來。先點下面「點燭」就好。${ya}`);
+}
 else say('又見面了。今天想問什麼？擲筊可以隨時問神明。');
 const fl = festMod.greetLine(); if (fl) say(`${$('#sayText').innerHTML}<br>${fl}`);
 const tl = timeLine(light.phase()); if (tl && !fl) say(`${$('#sayText').innerHTML}<br>${tl}`);
@@ -2490,7 +2512,7 @@ weekend = createWeekend({ state, save, dayKey, toast: (h) => daily.showToast(h),
 { const hit2 = daily.hit; daily.hit = (k, ...a) => { jieqi.hit(k); return hit2(k, ...a); }; }
 if (!TEST) { setTimeout(() => { // H3：離開 3 天以上回來
     const gap = state.lastCheckin ? Math.round((new Date(dayKey()) - new Date(state.lastCheckin)) / 864e5) : 0;
-    if (gap >= 3 && state.wbDay !== dayKey()) { state.wbDay = dayKey(); save(); const nu = nextUpLine(); daily.showToast(`<b>歡迎回來，${gap} 天不見了</b><br>虎爺一直在供桌下等你，今天上一炷香，連續天數從 1 重新算。${nu ? `<br>接下來：${esc(nu)}` : ''}`); }
+    if (gap >= 3 && state.wbDay !== dayKey()) { state.wbDay = dayKey(); save(); const nu = nextUpLine(); daily.showToast(`<b>歡迎回來，${gap} 天不見了</b><br>虎爺一直在供桌下等你。漏的天數超過補香券能補的，這次連續天數從 1 重新算，今天上一炷香就開始。${nu ? `<br>接下來：${esc(nu)}` : ''}`); }
   }, 1600); setTimeout(() => daily.collect(5200, '<b>今天的小消息</b>', '', true), 1200); setTimeout(() => donateMod?.flush(), 9000); journey.visit(); setTimeout(() => openRitual(journey.newlyOpened()), 5200); jieqi.boot(journey.active() ? 9000 : 4200); }
 paintGods();
 const ROW_SVG = {
@@ -2555,6 +2577,7 @@ const extraRows = () => [
   { b: '節氣冊', small: jieqi.line(), hot: !jieqi.done(), svg: ROW_SVG.jieqi, go: () => jieqi.open() },
   ...(social.avail ? [{ b: '全體共修', small: social.gxLine() || '每週全廟點燈、祈福牆話題', svg: ROW_SVG.gx, go: () => social.open() }] : []),
   { b: '週末廟會', small: weekend.line(), hot: weekend.on(), svg: ROW_SVG.weekend, go: () => { if (weekend.on()) { showStall('ys'); return; } const left = (6 - new Date().getDay() + 7) % 7 || 7; const wb = openSheet('週末廟會', `<p class="hint">每個週六、週日：<br>・夜市彩券加倍<br>・當天第一次上香，福氣幣多送一份<br>・逛夜市蓋「週末章」，集滿 4 個送擺飾</p><p class="hb-say">下一個週末還有 <b>${left}</b> 天（已集 ${state.wkend?.stamps?.length || 0} 章）。平常日也可以逛夜市，只是沒有加倍。</p><div class="row"><button type="button" class="btn ghost" id="wkSkip">先不用</button><button type="button" class="btn gold" id="wkGo">還是去夜市逛逛</button></div>`); wb.querySelector('#wkGo').addEventListener('click', () => { closeSheet(); setTimeout(() => showStall('ys'), 60); }); wb.querySelector('#wkSkip').addEventListener('click', () => closeSheet()); } },
+  ...(donateOn() ? [{ b: '香油錢箱', small: '隨喜添一點香油，幫忙付主機和畫神明的費用；不添也完全沒關係', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="2" fill="#C2372B" stroke="#7A1A10" stroke-width="1.2"/><rect x="3" y="6" width="18" height="4" rx="1.5" fill="#E0B050" stroke="#7A4A14"/><rect x="9" y="7.2" width="6" height="1.6" rx=".8" fill="#3A140C"/></svg>', go: () => donateMod?.open('today') }] : []),
 ];
 function journeyOpen() {
   const d = journey.ud();

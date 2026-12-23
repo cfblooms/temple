@@ -94,7 +94,7 @@ export function initComeback({ state, save, dayKey, openSheet, closeSheet, sheet
     addEventListener('pagehide', mark);
     document.addEventListener('visibilitychange', () => { if (document.hidden) mark(); else { if (tigerGift()) mark(); } });
     // 歡迎詞、香火補發等提示都在前 3 秒；補香券等它們過去、也不要蓋住別的面板
-    const tryOffer = (n = 0) => { if (sheetOpen()) { if (n < 6) setTimeout(() => tryOffer(n + 1), 4000); return; } if (!offer() && got) toast(`<b>本月補香券 +1</b><br>漏一天也不怕，連續參拜可以接上（現在 ${bx().n} 張）。`); };
+    const tryOffer = (n = 0) => { if (sheetOpen()) { if (n < 6) setTimeout(() => tryOffer(n + 1), 4000); return; } if (!offer() && got) toast(`<b>本月補香券 +1</b><br>下次漏 1～2 天，回來可以用它接上連續天數（現在 ${bx().n} 張）。`); };
     setTimeout(tryOffer, gift ? 5200 : 3200);
   }
 
