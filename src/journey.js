@@ -20,6 +20,7 @@ export const JOURNEY_DAYS = 30;
 export function createJourney({ state, save, dayKey, halls, toast, esc, decor, shard, onDay }) {
   if (!state.journey) state.journey = { on: !state.lastCheckin && !(state.affection > 0) && !(state.bestStreak > 0), days: [], skip: 0, gift: 0 };
   const j = state.journey;
+  if (!Array.isArray(j.days)) j.days = []; // 存檔缺欄位時不要整個遊戲卡在開廟門
   if (!j.inc) j.inc = (j.days || []).slice(); // 舊存檔：以前來過的天數都當作拜過，不讓人倒退
   const day = () => j.days.length;
   /** 開門天數：上香過的天數 +（今天還沒上香就再 +1） */
