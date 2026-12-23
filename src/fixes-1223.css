@@ -9,3 +9,9 @@
 @keyframes dn-sway { 0%, 82%, 100% { transform: rotate(0); } 88% { transform: rotate(-3deg); } 94% { transform: rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { .dn-prop { animation: none; } }
 @media (max-width: 380px) { .purse .fish .fish-lb { display: none; } .streak-pill { margin-left: 2px; } }
+/* 香油桶圖（src/assets/dn/box.webp） */
+.dn-prop img, .dn-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.dn-box img { width: 120px; height: auto; margin: 0 auto; }
+.dn-prop.knock img { animation: dn-knock .35s ease-out; }
+/* 晨鐘暮鼓按鈕原本跟正殿香油小木箱疊在同一個角落（兩個都在左下 10px/14px）：鐘鼓往右讓開 */
+#sceneWrap .bell-chip { left: 96px; }

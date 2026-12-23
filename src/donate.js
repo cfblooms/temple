@@ -22,7 +22,9 @@ export const donateOn = () => LINKS.length > 0;
 const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null; } catch { return null; } };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const BOX_SVG = `<svg viewBox="0 0 120 96" width="120" height="96" aria-hidden="true">
+// 12-23 Sheara 生的香油桶圖：src/assets/dn/box.webp 在的話，小木箱和面板都換成這張（沒有就用下面程式畫的）
+const BOX_IMG = Object.values(import.meta.glob('./assets/dn/box.webp', { eager: true, import: 'default' }))[0];
+const BOX_SVG_CODE = `<svg viewBox="0 0 120 96" width="120" height="96" aria-hidden="true">
   <rect x="14" y="30" width="92" height="58" rx="6" fill="#B8322A" stroke="#7A1A10" stroke-width="3"/>
   <rect x="8" y="22" width="104" height="14" rx="4" fill="#D9A04A" stroke="#7A4A14" stroke-width="2.5"/>
   <rect x="44" y="26" width="32" height="5" rx="2.5" fill="#3A140C"/>
@@ -30,6 +32,7 @@ const BOX_SVG = `<svg viewBox="0 0 120 96" width="120" height="96" aria-hidden="
   <text x="60" y="67" text-anchor="middle" font-family="Noto Serif TC, serif" font-weight="900" font-size="17" fill="#B8322A">香油</text>
   <g class="dn-coin"><circle cx="60" cy="10" r="8" fill="#F2C14E" stroke="#A8761E" stroke-width="2"/><rect x="57" y="7" width="6" height="6" fill="#A8761E"/></g>
 </svg>`;
+const BOX_SVG = BOX_IMG ? `<img src="${BOX_IMG}" alt="" width="120" height="94" draggable="false">` : BOX_SVG_CODE;
 
 // ---- 狀態：state.donate = { ask: { 要問的key: 日期 }, last: 上次主動請求日, pend: 等著問的里程碑, gave: 按「我添過了」的日期, book: [{d,name}] }
 const MILESTONES = {
