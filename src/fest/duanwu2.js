@@ -19,6 +19,8 @@ function riverBg() {
 }
 const tip = (t) => `<text id="tip" x="180" y="150" text-anchor="middle" class="fest-tip">${t}</text>`;
 const boatFb = '<path d="M-150 0Q0 40 150 0L130-20H-130Z" fill="#C8302A"/>';
+// 龍舟圖是從船尾斜上方看的（船頭朝河道遠方），不用旋轉；越遠越小就有透視感。
+const BOAT_W = 80, BOAT_H = 129;
 
 /* ---------- A：划龍舟（固定）：跟著鼓聲的圈圈點，越準船越快 ---------- */
 function boat(st, o, next) {
@@ -27,13 +29,13 @@ function boat(st, o, next) {
   st.progress(0, 7);
   st.set(`${riverBg()}
     <path d="M70 250H290" stroke="#FFE29A" stroke-width="4" stroke-dasharray="8 6"/><text x="180" y="240" text-anchor="middle" class="fest-small" fill="#fff" stroke="#3A1A08" stroke-width="3" paint-order="stroke">終點</text>
-    <g id="r0" style="filter:hue-rotate(120deg)">${art('dw-boat', 150, 38, boatFb)}</g><g id="r1" style="filter:hue-rotate(220deg)">${art('dw-boat', 150, 38, boatFb)}</g>
-    <g id="me">${art('dw-boat', 160, 40, boatFb)}</g>
+    <g id="r0" style="filter:hue-rotate(120deg)">${art('dw-boat-rear', BOAT_W, BOAT_H, boatFb)}</g><g id="r1" style="filter:hue-rotate(220deg)">${art('dw-boat-rear', BOAT_W, BOAT_H, boatFb)}</g>
+    <g id="me">${art('dw-boat-rear', BOAT_W * 1.12, BOAT_H * 1.12, boatFb)}</g>
     <g transform="translate(180 540)"><circle id="ring" r="50" fill="none" stroke="#FFE29A" stroke-width="5" opacity=".9"/><circle r="26" fill="#C8302A" stroke="#F3C64A" stroke-width="4"/><text y="7" text-anchor="middle" class="fest-small" fill="#FFF">咚</text></g>
     ${tip('圈圈縮到紅鼓時，點一下划槳')}`);
   const me = st.$('#me'), ring = st.$('#ring'), R = [st.$('#r0'), st.$('#r1')];
-  const LX = [110, 180, 250], Yp = (p) => 468 - clamp(p, 0, 1.1) * 218, Sc = (p) => 1 - clamp(p, 0, 1.1) * .45;
-  const draw = () => { place(me, LX[1], Yp(prog), Sc(prog), -90); R.forEach((e, i) => place(e, LX[i === 0 ? 0 : 2], Yp(rivals[i].p), Sc(rivals[i].p), -90)); };
+  const LX = [110, 180, 250], Yp = (p) => 435 - clamp(p, 0, 1.1) * 185, Sc = (p) => 1 - clamp(p, 0, 1.1) * .45;
+  const draw = () => { place(me, LX[1], Yp(prog), Sc(prog)); R.forEach((e, i) => place(e, LX[i === 0 ? 0 : 2], Yp(rivals[i].p), Sc(rivals[i].p))); };
   draw();
   st.say('端午<b>划龍舟</b>！鼓聲「咚」一響，船槳一起下水。<b>圈圈縮到紅鼓上時點一下</b>（或點畫面），越準船越快，要比兩艘對手先衝過終點線。', 'temple');
   const tapNow = () => {
