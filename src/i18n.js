@@ -51,6 +51,22 @@ const cache = new Map();
 const miss = new Set(); // 英文模式還沒翻到的中文，?i18n=debug 時可在 console 看 window.__i18nMiss
 export const missing = miss;
 
+// 中文數字（一、十二、二十三、廿五、一百）→ 阿拉伯數字；不是純數字就回傳 null。
+const DIG = { 零: 0, 〇: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+export function zhNum(s) {
+  if (!/^[零〇一二兩三四五六七八九十廿卅百]+$/.test(s)) return null;
+  if ([...s].every((c) => c in DIG)) return [...s].reduce((n, c) => n * 10 + DIG[c], 0); // 二〇二六
+  let total = 0, cur = 0;
+  for (const c of s) {
+    if (c in DIG) cur = DIG[c];
+    else if (c === '十') { total += (cur || 1) * 10; cur = 0; }
+    else if (c === '廿') { total += 20; cur = 0; }
+    else if (c === '卅') { total += 30; cur = 0; }
+    else if (c === '百') { total += (cur || 1) * 100; cur = 0; }
+  }
+  return total + cur;
+}
+
 // 字典：{ '中文': 'English' }，值裡可有 {0}{1} 對應原文 ${} 位置（字典鍵也用 {0}）。空值＝還沒翻。
 export function makeDictTranslator(dict, { fallback } = {}) {
   const exact = new Map(), pats = [];
@@ -76,7 +92,8 @@ export function makeDictTranslator(dict, { fallback } = {}) {
   };
   const one = (s) => {
     const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); // 前後空白保留
-    const out = m[2] ? run(m[2]) : null;
+    let out = m[2] ? run(m[2]) : null;
+    if (out == null && m[2]) { const n = zhNum(m[2]); if (n != null) out = String(n); }
     if (out == null) return fallback ? fallback(s) : s;
     return m[1] + out + m[3];
   };
@@ -115,12 +132,23 @@ function fixText(n) {
   if (!v || n.__tl === v || !CJK.test(v)) return;
   if (n.parentNode && (SKIP_TAG.has(n.parentNode.nodeName) || skipped(n.parentNode))) return;
   const o = translate(v, true);
-  if (o.includes(BI)) { // 中文留著，英文放下面一行（用元素換掉這個文字節點）
-    const m = o.match(/^(\s*)\u0001([\s\S]*?)(\s*)$/), zh = v.trim();
-    const w = document.createElement('span');
+  if (o.includes(BI)) { // 雙語句子：中文原文留著，英文另外放
+    const m = o.match(/^(\s*)\u0001([\s\S]*?)(\s*)$/), en = m ? m[2] : o.replace(BI, '');
+    const poem = n.parentNode && n.parentNode.closest && n.parentNode.closest('.poem');
+    if (poem) { // 籤詩是直排：四句英文整理成一塊，放在整首詩下面
+      let box = poem.nextElementSibling;
+      if (!box || !box.classList.contains('poem-en')) {
+        box = document.createElement('div'); box.className = 'poem-en'; box.setAttribute('data-no-i18n', '');
+        poem.after(box);
+      }
+      const li = document.createElement('span'); li.textContent = en; box.append(li);
+      n.__tl = v;
+      return;
+    }
+    const w = document.createElement('span'); // 其他地方（橫排）：中文下面一行英文
     w.className = 'bi'; w.setAttribute('data-no-i18n', '');
-    const a = document.createElement('span'); a.textContent = zh;
-    const b = document.createElement('em'); b.className = 'bi-en'; b.textContent = m ? m[2] : o.replace(BI, '');
+    const a = document.createElement('span'); a.textContent = v.trim();
+    const b = document.createElement('em'); b.className = 'bi-en'; b.textContent = en;
     w.append(a, b);
     n.parentNode?.replaceChild(w, n);
     return;
