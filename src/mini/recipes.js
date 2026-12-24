@@ -308,7 +308,7 @@ export function wobbleTap(st, o, cfg, done) {
   const obj = L.querySelector('#wbo'), band = L.querySelector('#wbb'); let px = 180, ph = rand(0, 6);
   const spd = (i) => (cfg.speed ?? 1) * (1 + i * .28) * rand(.92, 1.1);
   let sp = spd(0);
-  const loop = (t) => { if (!st.alive || fin) return; if (!stopped) { px = 180 + Math.sin(ph + (t - t0) / 1000 * 3 * sp) * amp; place(obj, px, 0, 1); } requestAnimationFrame(loop); };
+  const loop = (t) => { if (!st.alive || fin) return; if (!stopped) { px = 180 + Math.sin(ph + (t - t0) / 1000 * 3 * sp) * amp; if (cfg.grow) { const k = 1 - Math.min(1, Math.abs(px - 180) / amp); place(obj, px, (cfg.oy ?? 0) + k * (cfg.arc ?? 0), 1 + k * cfg.grow); } else place(obj, px, 0, 1); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   const off = st.touch({ up() {
     if (stopped) return; stopped = true;
