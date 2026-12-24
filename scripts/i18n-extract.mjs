@@ -28,6 +28,7 @@ function* files(dir) {
 }
 
 const found = new Map(); // key → Set(files)
+const poems = new Set(); // 籤詩的詩句：英文模式顯示「中文原詩＋英文意譯」
 const add = (raw, file) => {
   // 以 HTML 標籤切段；{0} 之類的佔位符保留
   for (let seg of raw.split(/<[^>]*>|&[a-z#0-9]+;/gi)) {
@@ -39,8 +40,20 @@ const add = (raw, file) => {
     found.get(seg).add(file);
   }
 };
+const lit = (n) => (n && n.type === 'Literal' && typeof n.value === 'string' ? n.value : null);
 function visit(node, file) {
   if (!node || typeof node.type !== 'string') return;
+  // 籤詩：`poem: [四句]`、或 qian-more.js 的 ['等級','題目','句／句／句／句','白話',…]
+  if (node.type === 'Property' && !node.computed && (node.key.name === 'poem' || node.key.value === 'poem') && node.value.type === 'ArrayExpression')
+    node.value.elements.forEach((e) => { const v = lit(e); if (v) poems.add(v.replace(/\s+/g, ' ').trim()); });
+  if (node.type === 'ArrayExpression' && /qian-more/.test(file) && node.elements.length >= 5) {
+    const v = lit(node.elements[2]);
+    if (v && v.includes('／') && /^[上中下平吉凶大]/.test(lit(node.elements[0]) || '')) {
+      for (const l of v.split('／')) { const t = l.trim(); if (t) { poems.add(t); add(t, file); } }
+      node.elements.forEach((e, i) => { if (i !== 2) visit(e, file); });
+      return;
+    }
+  }
   if (node.type === 'Literal' && typeof node.value === 'string') add(node.value, file);
   else if (node.type === 'TemplateLiteral') {
     // 整段（${} → {n}）＋其中每個 ${} 裡面再往下找
@@ -72,6 +85,7 @@ for (const f of files(join(ROOT, 'src'))) {
 }
 if (bad.length) console.warn('解析失敗的檔案（沒抽到）：\n  ' + bad.join('\n  '));
 
+if (!CHECK) writeFileSync(join(ROOT, 'src/i18n/poems.json'), JSON.stringify([...poems].sort(), null, 1) + '\n');
 const dict = existsSync(DICT) ? JSON.parse(readFileSync(DICT, 'utf8')) : {};
 const keys = [...found.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
 const fresh = keys.filter((k) => !(k in dict));

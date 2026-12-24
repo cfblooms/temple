@@ -9,10 +9,13 @@
 // 新增文案後跑 `node scripts/i18n-extract.mjs`，會把新句子補進字典等翻譯。
 import './i18n.css';
 const KEY = 'temple-lang';
+// 英文還在分批翻譯中：翻完前，非中文瀏覽器的玩家仍先看到繁體（不會一半英文一半中文）；想看英文要到設定手動選。
+// 英文全部翻完、抽查過後把 EN_AUTO 改成 true，英文瀏覽器就會自動用英文。
+export const EN_AUTO = false;
 export const LANGS = [
   { id: 'zh-Hant', label: '繁體中文' },
   { id: 'zh-Hans', label: '简体中文' },
-  { id: 'en', label: 'English' },
+  { id: 'en', label: 'English (beta)' },
 ];
 const IDS = LANGS.map((l) => l.id);
 const CJK = /[\u3400-\u9fff]/;
@@ -23,9 +26,9 @@ export function detectLang(langs = (typeof navigator !== 'undefined' && (navigat
     const l = String(raw || '').toLowerCase();
     if (!l) continue;
     if (l.startsWith('zh')) return /hant|-tw|-hk|-mo/.test(l) ? 'zh-Hant' : 'zh-Hans';
-    if (l.startsWith('en')) return 'en';
+    if (l.startsWith('en')) return EN_AUTO ? 'en' : 'zh-Hant';
   }
-  return langs.length ? 'en' : 'zh-Hant';
+  return langs.length && EN_AUTO ? 'en' : 'zh-Hant';
 }
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 export const savedLang = () => { const v = read(); return IDS.includes(v) ? v : null; };
@@ -37,6 +40,7 @@ export function setLang(id) {
   location.reload();
 }
 
+export const BI = '\u0001'; // 字典值開頭有這個符號＝雙語（中文原文留著，英文放下面一行）
 const LANG = getLang();
 export const lang = LANG;
 export const isZhHant = LANG === 'zh-Hant';
@@ -89,7 +93,7 @@ function tx(s, vals) {
   if (vals?.length) out = out.replace(/\{(\d+)\}/g, (_, i) => vals[+i] ?? '');
   return out;
 }
-export function translate(s) {
+export function translate(s, bi) {
   if (!tr || !s || !CJK.test(s)) return s;
   let o = cache.get(s);
   if (o === undefined) {
@@ -98,6 +102,7 @@ export function translate(s) {
     cache.set(s, o);
     if (o === s && LANG === 'en') miss.add(s.trim());
   }
+  if (o.includes(BI)) return bi ? o : s; // 雙語句子：只有畫面文字節點會用到英文，canvas / 屬性維持原文
   return o;
 }
 
@@ -109,7 +114,17 @@ function fixText(n) {
   const v = n.nodeValue;
   if (!v || n.__tl === v || !CJK.test(v)) return;
   if (n.parentNode && (SKIP_TAG.has(n.parentNode.nodeName) || skipped(n.parentNode))) return;
-  const o = translate(v);
+  const o = translate(v, true);
+  if (o.includes(BI)) { // 中文留著，英文放下面一行（用元素換掉這個文字節點）
+    const m = o.match(/^(\s*)\u0001([\s\S]*?)(\s*)$/), zh = v.trim();
+    const w = document.createElement('span');
+    w.className = 'bi'; w.setAttribute('data-no-i18n', '');
+    const a = document.createElement('span'); a.textContent = zh;
+    const b = document.createElement('em'); b.className = 'bi-en'; b.textContent = m ? m[2] : o.replace(BI, '');
+    w.append(a, b);
+    n.parentNode?.replaceChild(w, n);
+    return;
+  }
   n.__tl = o;
   if (o !== v) n.nodeValue = o;
 }
