@@ -122,7 +122,8 @@ export const seq = (c) => (st, o, next) => { if (c.say0) say2(st, c.say0, 'god')
 /** 拖到各自的虛線框 */
 export const put = (c) => (st, o, next) => {
   if (c.say0) say2(st, c.say0, 'god');
-  snap(st, o, { items: c.items.map(([ic, from, to, r]) => ({ svg: emo(ic, 40), from, to, r: r ?? 36 })), label: c.label }, () => next(c.ok));
+  const L = snap(st, o, { items: c.items.map(([ic, from, to, r]) => ({ svg: emo(ic, 40), from, to, r: r ?? 36 })), label: c.label }, () => next(c.ok));
+  if (c.deco && L) L.insertAdjacentHTML('afterbegin', c.deco); // 放在最底下的背景擺飾（例如桌上的法船）
 };
 /** 左右分類 */
 export const sort = (c) => (st, o, next) => {
