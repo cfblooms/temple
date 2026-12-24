@@ -4,7 +4,19 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const DICT = new URL('../src/i18n/en.json', import.meta.url).pathname;
 const dict = JSON.parse(readFileSync(DICT, 'utf8'));
-const batch = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+// 兩種輸入：batch.json（{中文: English}），或 --lines keys.txt trans.txt（keys 一行一句；trans 每行「行號<Tab或空白>英文」，省去重打中文）
+let batch;
+if (process.argv[2] === '--lines') {
+  const keys = readFileSync(process.argv[3], 'utf8').split('\n');
+  batch = {};
+  for (const line of readFileSync(process.argv[4], 'utf8').split('\n')) {
+    const m = line.match(/^(\d+)[\t ]+(.+)$/);
+    if (!m) continue;
+    const k = keys[+m[1] - 1];
+    if (k === undefined) { console.log('行號超出：' + line); continue; }
+    batch[k] = m[2].trim();
+  }
+} else batch = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const ph = (s) => (s.match(/\{\d+\}/g) || []).sort().join();
 let ok = 0; const bad = [];
 for (const [k, v] of Object.entries(batch)) {
