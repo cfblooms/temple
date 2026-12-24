@@ -8,6 +8,8 @@ const START = 100; // 新香客見面禮
 let st = null, persist = () => {}, fx = {};
 const subs = [];
 const tell = (d, why) => subs.forEach((f) => { try { f(st.fu, d, why); } catch {} });
+// 明細：最近 60 筆（時間、增減、原因），存在 state.fuLog，福氣幣怎麼變的隨時查得到
+const note = (d, why) => { if (!st || !d) return; (st.fuLog ||= []).push([Date.now(), d, why || '']); if (st.fuLog.length > 60) st.fuLog.splice(0, st.fuLog.length - 60); };
 
 export const wallet = {
   bind(state, save, opts = {}) {
@@ -16,15 +18,16 @@ export const wallet = {
     tell(0, 'bind');
   },
   balance: () => (st ? st.fu : 0),
+  history: () => (st?.fuLog || []).slice().reverse(),
   earn(n, why = '', x, y) {
     n = Math.round(n); if (!st || n <= 0) return;
-    st.fu += n; persist(); tell(n, why);
+    st.fu += n; note(n, why); persist(); tell(n, why);
     if (x != null && fx.emit) fx.emit('text', x, y, { text: `福氣 +${n}`, color: '#FFD86A' });
   },
   spend(n, why = '') {
     n = Math.round(n); if (!st || n < 0) return false;
     if (st.fu < n) { tell(0, 'short'); fx.short && fx.short(n - st.fu, why); return false; }
-    st.fu -= n; persist(); tell(-n, why);
+    st.fu -= n; note(-n, why); persist(); tell(-n, why);
     return true;
   },
   onChange(fn) { subs.push(fn); if (st) fn(st.fu, 0, 'bind'); return () => subs.splice(subs.indexOf(fn), 1); },

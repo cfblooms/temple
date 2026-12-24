@@ -201,7 +201,7 @@ export function initNightMarket(api) {
   }
   const freeLeft = (g) => { today(); return Math.max(0, FREE - (ys.plays[g] || 0)); };
   function paintHud() {
-    for (const g of Object.keys(GAMES)) { const f = freeLeft(g); S('nFree-' + g).textContent = f ? `今天免費 ${f} 輪` : `一輪 ${COST} 福氣幣`; S('nBest-' + g).textContent = dayBest(g) ? `今日最高 ${dayBest(g)} 張` : '今日還沒玩'; }
+    for (const g of Object.keys(GAMES)) { const f = freeLeft(g); S('nFree-' + g).textContent = f ? `今天免費 ${f} 輪` : `一輪 ${COST} 福氣幣`; S('nBest-' + g).textContent = dayBest(g) ? `今日最高 ${dayBest(g)} 張` : (ys.plays[g] ? `今日玩過 ${ys.plays[g]} 輪` : '今日還沒玩'); }
     S('nTixL').textContent = `彩券 ${ys.tix} 張`;
     S('nTix').textContent = game ? `彩券 ${ys.tix} 張` : '';
   }

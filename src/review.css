@@ -66,3 +66,14 @@
 .rg-item.sel { border-color: #C99A3A; background: #FFF8EC; }
 .qiyu-share { margin-top: 6px; padding: 4px 12px; border: 1.5px solid #C99A3A; border-radius: 99px; background: #FFF4D8; color: #8E2A1E; font: inherit; font-size: 13px; font-weight: 700; pointer-events: auto; }
 .quest-toast:has(.qiyu-share) { pointer-events: auto; }
+
+/* 審查 #8：被「…」切掉的泡泡放寬到 6 行，整句都看得到 */
+@media (max-width: 600px), (pointer: coarse) {
+  .app .say.long .say-text, .app:not(:has(#sceneWrap.festing)) .say.long .say-text { -webkit-line-clamp: 6 !important; }
+  .say.long { padding-top: 6px; padding-bottom: 6px; }
+}
+
+/* 審查 #9：面板很長時，最後的主按鈕釘在面板底部；另有「往下還有」提示 */
+.sheet-body > .btn:last-child:not(.ghost) { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -10px 10px -4px var(--paper); }
+.sheet-more { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 5; padding: 6px 16px; min-height: 32px; border-radius: 999px; border: 1.5px solid var(--gold, #C99A3A); background: rgb(255 248 236 / .96); color: #7A2A10; font: inherit; font-size: 13px; font-weight: 800; box-shadow: 0 4px 12px rgb(60 15 10 / .3); }
+.sheet-more[hidden] { display: none; }

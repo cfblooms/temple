@@ -115,7 +115,7 @@ export function initShop(ctx) {
       const rec = picks();
       // 這殿神明最愛的排最前面
       const rest = [...ITEMS].filter((x) => !rec.some((r) => r.it === x)).sort((a, b) => (b.fav.includes(here) ? 1 : 0) - (a.fav.includes(here) ? 1 : 0));
-      return `<div class="shop-head"><span class="shop-bal"><i class="fu-coin" aria-hidden="true">福</i><b>${wallet.balance()}</b> 福氣幣</span><span class="shop-bag">供品籃 ${pantry.total()} 樣</span></div>
+      return `<div class="shop-head"><span class="shop-bal"><i class="fu-coin" aria-hidden="true">福</i><b>${wallet.balance()}</b> 福氣幣<button type="button" class="shop-log-btn" id="shopLog">明細</button></span><span class="shop-bag">供品籃 ${pantry.total()} 樣</span></div>
         <p class="shop-tip"><b>供品圖鑑</b>・${offeringHint()}</p>
         <p class="shop-tip">買好的供品放在供品籃，進殿點<b>供品</b>擺上桌，擺給祂最愛的，神明會回禮。</p>
         <h4 class="shop-sec">今天推薦</h4>
@@ -127,6 +127,9 @@ export function initShop(ctx) {
     const body = openSheet('廟口供品店', `<div class="shop">${draw()}</div>`);
     const root = body.querySelector('.shop');
     root.addEventListener('click', (e) => {
+      if (e.target.closest('#shopLog')) { const h = wallet.history(), t = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+        root.innerHTML = `<p class="shop-tip"><b>福氣幣明細</b>（最近 ${h.length} 筆）</p>${h.length ? `<ul class="shop-log">${h.map(([ts, d, why]) => `<li><span>${t(ts)}　${String(why).replace(/[<>&]/g, '')}</span><b class="${d < 0 ? 'neg' : ''}">${d > 0 ? '+' : '−'}${Math.abs(d)}</b></li>`).join('')}</ul>` : '<p class="hint">還沒有紀錄，之後每一筆增減都會記在這裡。</p>'}<button type="button" class="btn" id="shopLogBack">回供品店</button>`; return; }
+      if (e.target.closest('#shopLogBack')) { root.innerHTML = draw(); return; }
       if (e.target.closest('#shopAll')) { showAll = !showAll; root.innerHTML = draw(); return; }
       if (e.target.closest('#shopBack')) { ctx.closeSheet(); opts.back(); return; }
       const b = e.target.closest('[data-buy]'); if (!b) return;
