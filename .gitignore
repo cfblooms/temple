@@ -3,3 +3,4 @@ dist/
 dist-single/
 .DS_Store
 .wrangler/
+i18n/strings-index.json

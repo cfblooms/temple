@@ -1,3 +1,4 @@
+import { LANGS, lang as curLang, setLang } from './i18n.js'; // 多語言（繁/簡/英）：畫面層翻譯，要很早載入
 import { TEST, testSaveKey, initTestPanel } from './testmode.js'; // 試玩模式（?test=1），要最先載入：日期平移
 import './style.css';
 import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按下回饋）
@@ -1868,6 +1869,8 @@ function openSound() {
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>
     <h3 class="set-h">提醒</h3><div class="set-list"><div class="set-row"><div><b>提醒我回來</b><small>${remind.set() ? `已設定：${remind.label()}` : '自己選時間、只在大日子，或加到手機行事曆'}</small></div><button type="button" class="btn" id="remindBtn">設定</button></div></div>
     ${donateOn() ? `<div class="set-list">${row(['dnAsk', '香油錢提醒', '好事發生時（例如抽到上上籤、願望成真），每天最多輕輕問一次要不要贊助營運。關掉後就不會再主動問，香油錢箱還是一直在。'])}</div>` : ''}
+    <h3 class="set-h">語言</h3>
+    <div class="set-list"><div class="set-lang" data-no-i18n>${LANGS.map((l) => `<button type="button" data-lang="${l.id}" aria-pressed="${l.id === curLang}">${l.label}</button>`).join('')}</div></div>
     <h3 class="set-h">關於</h3>
     <div class="set-list"><div class="set-row"><div><b>聯絡與贊助說明</b><small>聯絡方式、贊助說明、退款政策、服務條款、隱私說明</small></div><button type="button" class="btn" id="infoBtn">查看</button></div>
     <div class="set-row"><div><b>雲端備份</b><small id="cloudNow">檢查中……</small></div></div></div>
@@ -1876,6 +1879,7 @@ function openSound() {
   cloudNote($('#cloudNow', body));
   $('#remindBtn', body).addEventListener('click', () => { closeSheet(); setTimeout(() => remind.open(), 80); });
   $('#infoBtn', body).addEventListener('click', () => openInfo(openSheet));
+  body.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.lang !== curLang) setLang(b.dataset.lang); }));
   const ht = $('#hapTest', body);
   sfx.tapHaptic(ht);
   ht.addEventListener('click', () => {
