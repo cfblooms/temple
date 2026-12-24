@@ -1,0 +1,6 @@
+/* 多語言：翻譯載入期間先藏畫面，避免閃一下中文 */
+html.i18n-wait body { visibility: hidden; }
+/* 設定裡的語言選擇 */
+.set-lang { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0; }
+.set-lang button { flex: 1 1 0; min-width: 96px; min-height: 44px; padding: 8px 10px; border-radius: var(--r-md, 12px); border: 1.5px solid rgba(160, 110, 40, .45); background: rgba(255, 250, 238, .9); color: #4a2f10; font: inherit; font-weight: 600; cursor: pointer; }
+.set-lang button[aria-pressed="true"] { background: #c4372b; border-color: #c4372b; color: #fff; }
