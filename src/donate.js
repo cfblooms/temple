@@ -19,6 +19,9 @@ export const LINKS = [
   //   台灣：{ region: 'tw', name: '台灣（信用卡、ATM、超商）', url: 'https://…' }
   //   海外：{ region: 'intl', name: '海外（PayPal／信用卡）', url: 'https://ko-fi.com/…' }
   // 沒寫 region 的就當作不分地區，維持原本的樣子。
+  // 試玩預覽用的假連結（不是真的收款）
+  { region: 'tw', name: '台灣（預覽用假連結）', url: 'https://example.com/tw' },
+  { region: 'intl', name: '海外（預覽用假連結）', url: 'https://example.com/intl' },
   ...(ENV_URL ? [{ name: '添香油錢', url: ENV_URL }] : []),
 ];
 // 玩家大概在不在台灣：語言是繁中台灣、或時區是 Asia/Taipei 就算（只用來排順序，兩組連結都一直看得到）
