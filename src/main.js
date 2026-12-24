@@ -7,6 +7,7 @@ import './review.css'; // 1216 審查：泡泡縮小、小徽章、說明字底�
 import './hall-top.css';
 import './fixes-1220.css'; // 12/20 試玩修正 // 手機殿內上方：神明列收合、小按鈕排一列，不擋神像
 import './fixes-1222.css'; // 12/22 試玩修正
+import './donate-info.css'; // 贊助說明頁＋香油錢提醒的字色
 import './fixes-1223.css'; // 12/23 重玩檢查：連續天數膠囊、香油錢入口
 import './launch.css'; // 上線前整理：觸控範圍
 import './desktop.css'; // 電腦版版面
@@ -74,6 +75,7 @@ import { initShop, RESP, pantry, itemById, favOf, VEG_HALLS, notForHall, ITEMS a
 import { initComeback, BX_PRICE } from './comeback.js';
 import { createVows } from './vow.js'; // 心願簿＋還願＋年底心願回顧卡 // 補香券、虎爺離線禮物
 import { lazyHosts } from './lazyhost.js'; // 還沒打開的殿／攤位先不下載圖
+import { openInfo, infoFromUrl } from './donate-info.js'; // 聯絡／贊助說明／退款／條款／隱私
 import { openDonate, donateOn, createDonate } from './donate.js'; // 香油錢箱（真的錢，自願贊助作者）
 import mapUrl from './assets/temple-map.webp';
 import hallBg from './assets/hall-bg.webp';
@@ -1840,12 +1842,15 @@ function openSound() {
     <div class="set-row"><div><b>試震一下</b><small id="hapNote">${hapticNote()}</small></div><span class="btn hap-test" id="hapTest" role="button">試震</span></div></div></details>
     <p class="hint">手機開了靜音模式時，iPhone 不會出聲。手機設定了「減少動態效果」時，煙、熱氣、走動會自動省略。</p>
     <h3 class="set-h">提醒</h3><div class="set-list"><div class="set-row"><div><b>提醒我回來</b><small>${remind.set() ? `已設定：${remind.label()}` : '自己選時間、只在大日子，或加到手機行事曆'}</small></div><button type="button" class="btn" id="remindBtn">設定</button></div></div>
+    ${donateOn() ? `<div class="set-list">${row(['dnAsk', '香油錢提醒', '好事發生時（例如抽到上上籤、願望成真），每天最多輕輕問一次要不要贊助營運。關掉後就不會再主動問，香油錢箱還是一直在。'])}</div>` : ''}
     <h3 class="set-h">關於</h3>
-    <div class="set-list"><div class="set-row"><div><b>雲端備份</b><small id="cloudNow">檢查中……</small></div></div></div>
+    <div class="set-list"><div class="set-row"><div><b>聯絡與贊助說明</b><small>聯絡方式、贊助說明、退款政策、服務條款、隱私說明</small></div><button type="button" class="btn" id="infoBtn">查看</button></div>
+    <div class="set-row"><div><b>雲端備份</b><small id="cloudNow">檢查中……</small></div></div></div>
     <p class="hint">心靈大廟的籤詩、運勢和神明畫面僅供娛樂與心靈安定，不代表任何宗教機構，也不保證預測結果。真的有重要的事，請找家人、朋友或專業的人談。</p>`);
   SET_HOOKS.paint?.(body);
   cloudNote($('#cloudNow', body));
   $('#remindBtn', body).addEventListener('click', () => { closeSheet(); setTimeout(() => remind.open(), 80); });
+  $('#infoBtn', body).addEventListener('click', () => openInfo(openSheet));
   const ht = $('#hapTest', body);
   sfx.tapHaptic(ht);
   ht.addEventListener('click', () => {
@@ -2513,7 +2518,7 @@ weekend = createWeekend({ state, save, dayKey, toast: (h) => daily.showToast(h),
 if (!TEST) { setTimeout(() => { // H3：離開 3 天以上回來
     const gap = state.lastCheckin ? Math.round((new Date(dayKey()) - new Date(state.lastCheckin)) / 864e5) : 0;
     if (gap >= 3 && state.wbDay !== dayKey()) { state.wbDay = dayKey(); save(); const nu = nextUpLine(); daily.showToast(`<b>歡迎回來，${gap} 天不見了</b><br>虎爺一直在供桌下等你。漏的天數超過補香券能補的，這次連續天數從 1 重新算，今天上一炷香就開始。${nu ? `<br>接下來：${esc(nu)}` : ''}`); }
-  }, 1600); setTimeout(() => daily.collect(5200, '<b>今天的小消息</b>', '', true), 1200); setTimeout(() => donateMod?.flush(), 9000); journey.visit(); setTimeout(() => openRitual(journey.newlyOpened()), 5200); jieqi.boot(journey.active() ? 9000 : 4200); }
+  }, 1600); setTimeout(() => daily.collect(5200, '<b>今天的小消息</b>', '', true), 1200); setTimeout(() => donateMod?.flush(), 9000); { const w = infoFromUrl(); if (w !== null) setTimeout(() => openInfo(openSheet, w), 800); } journey.visit(); setTimeout(() => openRitual(journey.newlyOpened()), 5200); jieqi.boot(journey.active() ? 9000 : 4200); }
 paintGods();
 const ROW_SVG = {
   journey: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4-1 4-6 8-7s5-6 8-9" fill="none" stroke="#C2372B" stroke-width="1.8" stroke-dasharray="2 2.4" stroke-linecap="round"/><circle cx="4" cy="20" r="2" fill="#8A5A32"/><path d="M18 2l3 1-1 3z" fill="#FFB43A" stroke="#8A5A32"/></svg>',

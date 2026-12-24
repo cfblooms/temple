@@ -4,11 +4,14 @@
 //   D1 還願（心願簿標「成真了」）那一刻問一次；D2 連續 7 天、第 30 天兩張感謝卡；
 //   D3 正殿左下角一個實體小木箱（常駐、不閃）；D5 捐了可以領一張感謝卡、名字寫進香客簿（只有好看，不給玩法）；
 //   D6 金額三檔（豆漿 30／滷肉飯 60／平安宴 168），每檔一個收款連結。
-// 規則：同一個請求只問一次；除了「還願」之外，兩次主動請求至少隔 30 天。
+// 規則：同一個請求只問一次；除了「還願」之外，兩次主動請求至少隔 30 天；
+//   12-24：不管哪種請求，一天最多主動問 1 次；彈出時有「下次再說」和「不要再提醒我」，
+//   選了「不要再提醒我」就存 state.dnAsk = false（設定 › 提醒 可以再打開）。手動打開香油錢箱不受影響。
 //
 // 要開啟：把收款連結填進 LINKS（或在 Cloudflare Pages 設環境變數 VITE_DONATE_URL）。
 // LINKS 是空的時候，地圖上不會出現香油錢箱。
 const ENV_URL = import.meta.env.VITE_DONATE_URL;
+import { openInfo } from './donate-info.js';
 export const LINKS = [
   // 金額三檔：amt 是顯示用的數字，url 是那一檔的收款連結（沒有 amt 的就當作自訂金額）
   // { name: '請廟公喝杯豆漿', amt: 30, url: 'https://…' },
@@ -68,15 +71,18 @@ export function createDonate({ state, save, dayKey, openSheet, closeSheet, sfx, 
       <div class="dn">
         <div class="dn-box">${BOX_SVG}</div>
         <p>心靈大廟是一個人慢慢蓋起來的小廟，<b>免費、沒有廣告</b>。</p>
-        <p>如果這裡曾經讓你心安一點，可以隨喜添一點香油，幫忙付主機和畫神明的費用。</p>
-        <p class="hint">不添也完全沒關係。所有殿、所有籤、所有玩法都一樣開著，<b>添了也不會多一支籤或更快</b>。想謝謝你的話，會送你一張可以分享的感謝卡，名字也會寫進香客簿。</p>
+        <p>如果這裡曾經讓你心安一點，可以隨喜<b>贊助營運</b>（不是公益捐款）。</p>
+        <p class="hint"><b>用途：</b>燈油、供品、修繕與伺服器營運（主機，以及畫神明、道具的費用）。</p>
+        <p class="hint">不添也完全沒關係。所有殿、所有籤、所有玩法都一樣開著，<b>添了也不會多一支籤或更快</b>。這是真的錢，跟遊戲裡的福氣幣無關，也不能換福氣幣。想謝謝你的話，會送你一張可以分享的感謝卡，名字也會寫進香客簿。</p>
         <div class="dn-links">${linksBlock}</div>
         <p class="hint dn-small">會開到外部的付款頁面，金額你自己決定。</p>
+        <p class="dn-info"><button type="button" id="dnInfo">贊助說明、退款政策與聯絡方式</button></p>
         <div class="dn-thanks"><button type="button" class="btn ghost" id="dnDone">${gave ? '再看一次感謝卡' : '我添過了，領感謝卡'}</button>
           <p class="hint dn-small">這是你自己按的，遊戲不會去查帳；按了只會得到一張好看的卡，不會多任何玩法。</p></div>
         ${D.book.length ? `<p class="hint dn-small">香客簿：${D.book.slice(-5).map((b) => esc(b.name)).join('、')}</p>` : ''}
       </div>`);
     body.querySelector('#dnDone').addEventListener('click', () => thanks(body));
+    body.querySelector('#dnInfo').addEventListener('click', () => openInfo(openSheet, 'support'));
   }
 
   async function thanks(body) {
@@ -97,8 +103,13 @@ export function createDonate({ state, save, dayKey, openSheet, closeSheet, sfx, 
   }
 
   // ---- 請求（D1 還願、D2 里程碑）：一個 key 只問一次；說「下次再說」就不再問
-  const can = (key, major) => donateOn() && !D.ask[key] && (!major || daysAgo(D.last) >= 30);
-  const markAsked = (key, major) => { D.ask[key] = dayKey(); if (major) D.last = dayKey(); save(); };
+  const remindOn = () => state.dnAsk !== false; // 設定裡的「香油錢提醒」開關（預設開）
+  const askedToday = () => D.today === dayKey(); // 一天最多主動問 1 次
+  const can = (key, major) => donateOn() && remindOn() && !askedToday() && !D.ask[key] && (!major || daysAgo(D.last) >= 30);
+  const markAsked = (key, major) => { D.ask[key] = dayKey(); D.today = dayKey(); if (major) D.last = dayKey(); save(); };
+  const never = () => { state.dnAsk = false; D.pend = ''; save(); track?.('donate_ask_never'); };
+  const NEVER_BTN = '<button type="button" class="dn-never" data-a="never">不要再提醒我</button>';
+  const NEVER_DONE = '<p class="hint">好的，之後不會再主動提醒。想再打開，到「設定 › 提醒」。</p>';
 
   /** D1：還願畫面底下加一段（不跳新視窗）。回傳 true 表示有加。 */
   function vowAsk(vowId, body) {
@@ -106,9 +117,9 @@ export function createDonate({ state, save, dayKey, openSheet, closeSheet, sfx, 
     if (!can(key, false)) return false;
     markAsked(key, false); track?.('donate_ask', { k: 'vow' });
     const box = document.createElement('div'); box.className = 'dn-ask';
-    box.innerHTML = `<p><b>願望成真，想還個願、添點香油嗎？</b></p><div class="row"><button type="button" class="btn gold" data-a="go">隨喜添香油</button><button type="button" class="btn ghost" data-a="no">下次再說</button></div>`;
+    box.innerHTML = `<p><b>願望成真，想還個願、隨喜贊助營運嗎？</b></p><p class="hint">用於燈油、供品、修繕與伺服器營運。</p><div class="row"><button type="button" class="btn gold" data-a="go">隨喜添香油</button><button type="button" class="btn ghost" data-a="no">下次再說</button>${NEVER_BTN}</div>`;
     body.appendChild(box);
-    box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'go') { track?.('donate_ask_go', { k: 'vow' }); open('vow'); } else { track?.('donate_ask_no', { k: 'vow' }); box.remove(); } });
+    box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'go') { track?.('donate_ask_go', { k: 'vow' }); open('vow'); } else if (b.dataset.a === 'never') { never(); box.innerHTML = NEVER_DONE; setTimeout(() => box.remove(), 2600); } else { track?.('donate_ask_no', { k: 'vow' }); box.remove(); } });
     return true;
   }
 
@@ -119,11 +130,12 @@ export function createDonate({ state, save, dayKey, openSheet, closeSheet, sfx, 
   }
   function flush() {
     const id = D.pend; if (!id) return;
-    if (!donateOn()) { D.pend = ''; return; }
+    if (!donateOn() || !remindOn()) { D.pend = ''; save(); return; }
+    if (askedToday()) return; // 今天已經問過了，留著明天以後再說
     if (busy?.()) return; // 等一下下次回到殿裡再問
     const m = MILESTONES[id]; D.pend = ''; markAsked('ms:' + id, true); track?.('donate_ask', { k: id });
-    const body = openSheet('謝謝你', `<div class="dn-ask"><p class="vow-god"><b>${m.title}</b></p><p>${m.say}</p><p class="hint">如果你想，可以添一點香油。不添也一樣，神明照樣保佑你。</p><div class="row"><button type="button" class="btn gold" data-a="go">隨喜添香油</button><button type="button" class="btn ghost" data-a="no">下次再說</button></div></div>`);
-    body.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'go') { track?.('donate_ask_go', { k: id }); open(id); } else { track?.('donate_ask_no', { k: id }); closeSheet(); } });
+    const body = openSheet('謝謝你', `<div class="dn-ask"><p class="vow-god"><b>${m.title}</b></p><p>${m.say}</p><p class="hint">如果你想，可以隨喜贊助營運：用於燈油、供品、修繕與伺服器。不贊助也一樣，神明照樣保佑你。</p><div class="row"><button type="button" class="btn gold" data-a="go">隨喜添香油</button><button type="button" class="btn ghost" data-a="no">下次再說</button>${NEVER_BTN}</div></div>`);
+    body.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'go') { track?.('donate_ask_go', { k: id }); open(id); } else if (b.dataset.a === 'never') { never(); closeSheet(); } else { track?.('donate_ask_no', { k: id }); closeSheet(); } });
   }
 
   // ---- D3：正殿左下角的實體小木箱
@@ -136,7 +148,7 @@ export function createDonate({ state, save, dayKey, openSheet, closeSheet, sfx, 
     boxBtn.addEventListener('click', () => { boxBtn.classList.remove('knock'); void boxBtn.offsetWidth; boxBtn.classList.add('knock'); open('prop'); });
   }
   const showBox = (on) => { mountBox(); if (boxBtn) boxBtn.hidden = !on; };
-  return { open, vowAsk, milestone, flush, showBox, thanks };
+  return { open, vowAsk, milestone, flush, showBox, thanks, remindOn };
 }
 
 // 舊的入口（地圖上的香油錢箱）：面板內容跟上面一樣，不需要 createDonate 也能開
