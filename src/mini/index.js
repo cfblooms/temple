@@ -131,7 +131,7 @@ export function runMini(id, o = {}, done) {
   gotLog = [];
   const title = TITLES[id] || '小加碼', back = o.doneLabel === '好了' || !o.doneLabel ? '回殿裡繼續' : o.doneLabel;
   stage = makeStage(host, { sfx: ctx.sfx, say: ctx.say, title, goal: '玩完有福氣幣', // ✕ = 不玩了：同一張結果卡，說清楚沒有獎勵
-    onClose: () => { ctx.track?.('mini', { id, r: 'skip' }); stage?.result({ status: 'skip', title: `先不玩「${title}」`, say: '原本的參拜照常進行。', got: [], next: '這次沒有獎勵，之後還會再遇到。', buttons: [{ label: back, primary: true, on: () => { close(); done?.(''); } }] }); } });
+    onClose: () => { ctx.track?.('mini', { id, r: 'skip' }); stage?.result({ status: 'skip', title: `先不玩「${title}」`, say: '原本的參拜照常進行。', got: [], next: '這次沒有獎勵，之後還會再遇到。', buttons: [{ label: back, primary: true, on: () => { close(); done?.(''); } }, { label: '再玩一次', on: () => { close(); runMini(id, o, done); } }] }); } });
   const full = { chars: ctx.chars, me: ctx.chars.me(), esc: ctx.esc, state: ctx.state, save: ctx.save, ...o };
   const st = stage; st.inMini = true;
   if (o.__pro) st.goal(`進階挑戰：${o.__pro} 秒內完成`);
@@ -141,6 +141,7 @@ export function runMini(id, o = {}, done) {
       const g = st.grade, k = st.gkey, pro = !assisted && !o.__pro && !o.only && k && canPro(ctx.state, k);
       st.result({ status: assisted ? 'assist' : 'done', title, say: `${text || '完成了！'}${starsHtml(g) ? `<br>${starsHtml(g)}` : ''}${!assisted && st.surprise ? st.surprise.html : ''}`, got: assisted ? [] : [...gotLog], next: assisted ? '用了「直接過關」，這次沒有獎勵，原本的流程照走。' : (gotLog.length ? '' : '今天的獎勵已經領滿了，照樣玩得開心。'),
         buttons: [{ label: back, primary: true, on: () => { close(); done?.(text); } },
+          ...(assisted ? [{ label: '再玩一次', on: () => { close(); runMini(id, o, done); } }] : []), // 用了「直接過關」＝沒玩完：給重玩，不重複發獎勵（審查 #5）
           ...(pro ? [{ label: `進階挑戰：${proLimit(ctx.state, k)} 秒內完成`, on: () => { const lim = proLimit(ctx.state, k), v = st.lastV; close(); runMini(id, { ...o, __v: v, __pro: lim }, done); } }] : [])] });
     }, o.only);
   } catch (e) { console.error('mini', id, e); close(); done?.(''); }

@@ -269,6 +269,8 @@ function say(text, who = 'temple') {
   // 同一個畫面第 2 次起縮成一行（只留第一句），不重複蓋住神像上方
   if (!same) sayCount++;
   el.classList.toggle('short', sayCount > 1 && !$('#sceneWrap').classList.contains('festing'));
+  // 字被「…」切掉的話，放寬到 6 行讓整句看得到（手機泡泡會自己收，不會一直擋著）——審查 #8
+  { const tx = $('#sayText'); el.classList.remove('long'); if (SAY_FLOAT.matches && tx.scrollHeight > tx.clientHeight + 2) el.classList.add('long'); }
   clearTimeout(sayTimer);
   // 左邊有「參拜 n/4」教學面板時，進殿招呼語不再重複一次（只留一層提示）
   const riteOn = (() => { const r = $('.rite'); return !!(r && !r.hidden && r.offsetParent); })();
@@ -296,7 +298,7 @@ $('#say').addEventListener('click', (e) => {
 document.addEventListener('pointerdown', (e) => { if (SAY_FLOAT.matches && !e.target.closest?.('.say-know')) sayHide(); }, true);
 // 桌機：碰遊戲畫面就把展開的長說明收回兩行
 $('.stage').addEventListener('pointerdown', () => { if (!SAY_FLOAT.matches) $('#say').classList.remove('open'); }, true);
-$('#sceneWrap').addEventListener('pointerdown', () => $('#sceneWrap').classList.add('touching'), true);
+$('#sceneWrap').addEventListener('pointerdown', (e) => { if (e.target.closest?.('.today-chip, .basket-chip, .gods, .fest-chip, .quest-chip, .say-know, .tap-easy')) return; $('#sceneWrap').classList.add('touching'); }, true); // 按在「今日／供品／換神明」這些浮動按鈕上不算在操作場景：否則按鈕在放開前就被藏起來，滑鼠點了沒反應（審查 #4）
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => {
   $('#sceneWrap').classList.remove('touching');
   if (sayPending) { sayPending = false; const t2 = $('#sayText').innerHTML, w = $('#sayWho').className.split(' ')[1] || ''; setTimeout(() => say(t2, Object.keys(WHO).find((k) => WHO[k][1] === w) || 'temple'), 120); }
@@ -412,7 +414,19 @@ wallet.bind(state, save, {
   emit,
   short: (need) => { sfx.knock(); say(`福氣幣還差 <b>${need}</b> 枚。每天上香、到各殿上香、摸財神元寶都會得到福氣幣。`); },
 });
-wallet.onChange((n, d) => {
+// 每次福氣幣增減都跳一行「+X 福氣幣（原因）」，同一瞬間的多筆合併成一行（審查 #7）
+let fuToastEl = null, fuToastT = 0, fuToastSum = 0, fuToastWhy = [];
+function fuToast(d, why) {
+  if (!d || why === 'bind' || why === 'short') return;
+  why = why || '獎勵'; fuToastSum += d; if (!fuToastWhy.includes(why)) fuToastWhy.push(why);
+  if (!fuToastEl) { fuToastEl = document.createElement('div'); fuToastEl.className = 'fu-toast'; fuToastEl.setAttribute('role', 'status'); document.body.appendChild(fuToastEl); }
+  fuToastEl.textContent = `${fuToastSum > 0 ? '+' : '−'}${Math.abs(fuToastSum)} 福氣幣（${fuToastWhy.slice(0, 2).join('、')}${fuToastWhy.length > 2 ? '…' : ''}）`;
+  fuToastEl.classList.add('on');
+  clearTimeout(fuToastT);
+  fuToastT = setTimeout(() => { fuToastEl.classList.remove('on'); fuToastSum = 0; fuToastWhy = []; }, 2200);
+}
+wallet.onChange((n, d, why) => {
+  fuToast(d, why);
   $('#fuCount').textContent = n;
   if (d) { const el = $('#btnFu'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   if (d > 0 && !REDUCED_MOTION && el0()) flyCoin(d);
@@ -1006,6 +1020,17 @@ function openSheet(title, html, onClose) {
   const slip = $('#sheetBody .slip'); // 籤詩：像捲軸攤開，配紙張聲
   if (slip) { slip.classList.add('unroll'); sfx.paper(); }
   return $('#sheetBody');
+}
+// 面板內容比畫面高、主按鈕在下面時，底部浮一個「往下還有」小提示，捲到底就消失（審查 #9）
+{
+  const body = $('#sheetBody'), hint = document.createElement('button');
+  hint.type = 'button'; hint.className = 'sheet-more'; hint.hidden = true; hint.textContent = '往下還有 ▾';
+  hint.addEventListener('click', () => body.scrollBy({ top: Math.max(160, body.clientHeight * .7), behavior: 'smooth' }));
+  $('#sheet').appendChild(hint);
+  const upd = () => { hint.hidden = $('#sheet').hidden || body.scrollHeight - body.clientHeight - body.scrollTop < 24; };
+  body.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd);
+  new MutationObserver(() => requestAnimationFrame(upd)).observe(body, { childList: true, subtree: true });
+  new MutationObserver(upd).observe($('#sheet'), { attributes: true, attributeFilter: ['hidden'] });
 }
 function closeSheet() {
   $('#sheet').hidden = true; $('#sheetBack').hidden = true;
