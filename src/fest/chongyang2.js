@@ -22,14 +22,15 @@ function climb(st, o, next) {
   const at = (dist) => { let r = dist; for (let i = 0; i < segLen.length; i++) { if (r <= segLen[i]) { const k = r / segLen[i]; return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } r -= segLen[i]; } return P[P.length - 1]; };
   st.progress(0, 6);
   st.set(`${bg()}<rect id="dusk" width="360" height="645" fill="#FF8A3A" opacity="0" pointer-events="none"/>
-    <g id="am"><ellipse cy="2" rx="22" ry="5" fill="#000" opacity=".3"/>${hasArt('cy-ama-walk') ? `<g transform="translate(0 -56)">${['walk', 'rest', 'cheer'].filter((k) => hasArt('cy-ama-' + k)).map((k) => `<g class="amp" data-p="${k}" style="display:${k === 'walk' ? 'inline' : 'none'}">${art('cy-ama-' + k, 80, 112, '')}</g>`).join('')}</g>` : `<path d="M-6 -62 L-13 -6 L13 -6 L6 -62Z" fill="#8A9CC8" stroke="#5A6A98" stroke-width="2"/><path d="M-8 -6v-8M8 -6v-8" stroke="#5A3A20" stroke-width="5" stroke-linecap="round"/><path d="M22 -48 V2" stroke="#7A4A22" stroke-width="3.5" stroke-linecap="round"/><path d="M22 -48 q5 -6 10 0" fill="none" stroke="#7A4A22" stroke-width="3.5" stroke-linecap="round"/>${face ? `<image href="${face}" x="-28" y="-122" width="56" height="66" preserveAspectRatio="xMidYMax meet"/>` : '<circle cy="-78" r="22" fill="#FFE0B8"/>'}`}</g>
+    <g id="am"><ellipse cy="2" rx="22" ry="5" fill="#000" opacity=".3"/>${hasArt('cy-ama-walk') ? `<g transform="translate(0 -56)">${['back', 'walk', 'rest', 'cheer'].filter((k) => hasArt('cy-ama-' + k)).map((k, _, all) => `<g class="amp" data-p="${k}" style="display:${k === (all.includes('back') ? 'back' : 'walk') ? 'inline' : 'none'}">${art('cy-ama-' + k, 80, 112, '')}</g>`).join('')}</g>` : `<path d="M-6 -62 L-13 -6 L13 -6 L6 -62Z" fill="#8A9CC8" stroke="#5A6A98" stroke-width="2"/><path d="M-8 -6v-8M8 -6v-8" stroke="#5A3A20" stroke-width="5" stroke-linecap="round"/><path d="M22 -48 V2" stroke="#7A4A22" stroke-width="3.5" stroke-linecap="round"/><path d="M22 -48 q5 -6 10 0" fill="none" stroke="#7A4A22" stroke-width="3.5" stroke-linecap="round"/>${face ? `<image href="${face}" x="-28" y="-122" width="56" height="66" preserveAspectRatio="xMidYMax meet"/>` : '<circle cy="-78" r="22" fill="#FFE0B8"/>'}`}</g>
     <g transform="translate(180 130)"><rect x="-100" y="-14" width="200" height="12" rx="6" fill="#3A2A1A" opacity=".7"/><rect id="sb" x="-98" y="-12" width="196" height="8" rx="4" fill="#9AE06A"/><text y="-22" text-anchor="middle" class="fest-small" fill="#FFF" stroke="#3A1A08" stroke-width="3" paint-order="stroke">阿嬤的體力</text></g>
     <g transform="translate(180 175)"><rect x="-100" y="-10" width="200" height="8" rx="4" fill="#3A2A1A" opacity=".7"/><circle id="sun" cx="-96" cy="-6" r="9" fill="#FFD84A"/><text x="104" y="2" class="fest-small" fill="#FFF" stroke="#3A1A08" stroke-width="3" paint-order="stroke">日落</text></g>
     ${tip('按住畫面陪阿嬤往上走，放開就休息')}`);
   st.say('九月初九<b>重陽登高</b>，也是敬老節，今天陪<b>阿嬤</b>爬山。<b>按住畫面</b>牽阿嬤往上走，<b>放開</b>讓她喘口氣；體力用完她會走不動。要在<b>日落前</b>到山頂的涼亭！', 'temple');
   const am = st.$('#am'), sb = st.$('#sb'), dusk = st.$('#dusk'), sun = st.$('#sun');
   // 阿嬤的姿勢：走路 / 喘氣歇腳（體力用完、停下來看風景）/ 到涼亭歡呼；沒有那張圖就維持走路
-  let pose = 'walk';
+  const WALK = hasArt('cy-ama-back') ? 'back' : 'walk'; // 山路往深處延伸：往上走時用背影
+  let pose = WALK;
   const setPose = (p) => { if (p === pose || !am.querySelector(`.amp[data-p="${p}"]`)) return; pose = p; am.querySelectorAll('.amp').forEach((el) => { el.style.display = el.dataset.p === p ? 'inline' : 'none'; }); };
   st.touch({ down() { walking = true; }, up() { walking = false; } });
   st.buttons([{ label: '按住牽阿嬤（點一下走一步）', on: () => { d = Math.min(TOT, d + TOT * .06); stamina = Math.max(0, stamina - 5); } }]);
@@ -49,7 +50,7 @@ function climb(st, o, next) {
     if (stopT > 0) { stopT -= dt; walking = false; if (stopT <= 0) st.say('看夠了，繼續走吧。', 'temple'); } else if (stopped < 2 && d >= stops[stopped]) { stopped++; stopT = 1.6; st.floatText('阿嬤：「風景真好～」', 180, 230, '#FFE29A'); st.say('阿嬤停下來看風景，<b>先等她一下</b>，不要硬拉。', 'temple'); }
     if (leafN < 3 && d >= leafAt[leafN]) { leafN++; leaf(); }
     if (walking && !winded && stopT <= 0) { d = Math.min(TOT, d + TOT / 16 * dt); stamina = Math.max(0, stamina - 15 * dt); if (stamina <= 0) { winded = true; st.floatText('阿嬤：「喘…喘一下」', 180, 230, '#FFB0A0'); } } else { stamina = Math.min(100, stamina + (walking ? (winded ? 10 : 0) : 24) * dt); if (winded && stamina > 35) winded = false; }
-    setPose(winded || stopT > 0 ? 'rest' : 'walk');
+    setPose(winded || stopT > 0 ? 'rest' : WALK);
     const [x, y] = at(d); place(am, x, y, .8 + (1 - y / 645) * -.2); sb.setAttribute('width', (stamina * 1.96).toFixed(1)); sb.setAttribute('fill', stamina > 40 ? '#9AE06A' : stamina > 15 ? '#F3C64A' : '#E0443E');
     sun.setAttribute('cx', (-96 + clamp(t / SUN, 0, 1) * 192).toFixed(1)); dusk.setAttribute('opacity', (clamp(t / SUN, 0, 1) * .45).toFixed(2));
     st.progress(Math.floor(d / TOT * 5), 6);
