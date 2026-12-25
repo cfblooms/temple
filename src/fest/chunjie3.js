@@ -156,7 +156,8 @@ function queue(st, o, c) {
 
 // A：搶頭香衝刺——左右滑鑽過人群，跳過阿嬤的拐杖
 function rush(st, o, c) {
-  const CROWD = ['agong', 'ama', 'pilgrim', 'miaokou', 'worker', 'bajiu'].filter((id) => head(o, id));
+  const RUNNERS = ['pilgrim', 'farmer', 'pilgrim2'].filter((id) => hasArt('cj-run-' + id)); // 有全身跑步圖的香客，優先當人群（衣帽有字的大叔不翻）
+  const CROWD = ['agong', 'ama', 'miaokou', 'worker', 'bajiu'].filter((id) => head(o, id));
   const me = o.chars.me?.()?.id || 'shades';
   dodge(st, o, c, {
     bgSvg: `${bg('chunjie', '#F2C9A0', '#D8986A', .05)}<g transform="translate(180 120)"><image href="${burnerUrl}" x="-80" y="-60" width="160" height="117"/></g>`,
@@ -164,7 +165,11 @@ function rush(st, o, c) {
     pillText: (p) => `衝向香爐 ${Math.round(p * 100)}%`, win: (h) => (h ? `搶到位置！撞到 ${h} 次` : '一次都沒撞到！'), hitText: ['借過借過！', '阿嬤的拐杖！', '被擠到了'],
     say: '廟門一開，人潮全衝進來！<b>左右滑</b>鑽過人縫，別被阿嬤的拐杖攔到。每次的人群都不一樣。', line: ['少年欸，借過！', '拐杖橫掃！'],
     player: () => `<ellipse cy="26" rx="26" ry="8" fill="#2A0E04" opacity=".3"/>${headImg(o, me, 64)}`,
-    make: () => (Math.random() < .25 ? { w: 100, h: 24, svg: '<rect x="-50" y="-5" width="100" height="10" rx="5" fill="#8A5A2A" stroke="#4A2A10" stroke-width="2"/><text y="-9" text-anchor="middle" class="fest-small" style="font-size:12px;font-weight:900" fill="#FFF4E0" stroke="#4A2A10" stroke-width="3" paint-order="stroke">拐杖</text>' } : { w: 56, h: 64, svg: headImg(o, pick(CROWD), 60) }),
+    make: () => (Math.random() < .25 ? { w: 100, h: 24, svg: '<rect x="-50" y="-5" width="100" height="10" rx="5" fill="#8A5A2A" stroke="#4A2A10" stroke-width="2"/><text y="-9" text-anchor="middle" class="fest-small" style="font-size:12px;font-weight:900" fill="#FFF4E0" stroke="#4A2A10" stroke-width="3" paint-order="stroke">拐杖</text>' } : (() => {
+      const id = pick([...CROWD, ...RUNNERS, ...RUNNERS]);
+      if (RUNNERS.includes(id)) return { w: 56, h: 76, svg: `<g transform="scale(${id !== 'pilgrim' && Math.random() < .5 ? -1 : 1} 1)"><image href="${artUrl('cj-run-' + id)}" x="-28" y="-40" width="56" height="80"/></g>` };
+      return { w: 56, h: 64, svg: headImg(o, id, 60) };
+    })()),
   });
 }
 
@@ -433,38 +438,42 @@ function trash(st, o, c) {
 }
 
 // C：冰箱塞不下（拖拉剩菜塞進去）
-const DISH = ['全魚', '佛跳牆', '半隻雞', '年糕', '湯圓', '菜頭粿', '紅燒肉', '炒米粉', '蘿蔔糕', '水餃', '紅蟳', '燉湯'];
+// 年菜圖（cj-food-*）：每張圖配兩個菜名，最多 9 盤剛好不重名
+const DISH = [['fish', '全魚'], ['fish', '清蒸魚'], ['soup', '佛跳牆'], ['soup', '燉湯'], ['cake', '年糕'], ['cake', '紅糖年糕'], ['radish', '菜頭粿'], ['radish', '蘿蔔糕'], ['crab', '紅蟳'], ['crab', '蟹米糕']];
+const FOOD_AR = { fish: 178 / 260, soup: 223 / 260, cake: 183 / 260, radish: 181 / 260, crab: 185 / 260 };
+// 冰箱圖（cj-fridge）：視窗裁出中間冰箱內部，三層擺放面的 y（遊戲座標）
+const FR = { x: 210, y: 60, w: 580, h: 480, sc: 360 / 580, top: 150 };
+const ROWB = [270, 353, 430];
 function fridge(st, o, c) {
-  const CW = 60, CH = 64, FX = 60, FY = 160, COLS = 4, ROWS = 3;
+  const CW = 70, CH = 64, FX = 40, COLS = 4, ROWS = 3, RY = (r) => ROWB[r] - 30;
   const parts = [[3, 1], [2, 2], [2, 1, 1], [4], [3], [2, 1], [1, 1, 2], [1, 3], [1, 2]];
   const names = shuffle(DISH), cols = ['#E8B05A', '#E07A5A', '#8AB86A', '#6AA8D8', '#C89AD8', '#E8D05A'];
   const pcs = []; for (let r = 0; r < ROWS; r++) pick(parts).forEach((w) => pcs.push({ w })); // 保證塞得下：每一排的和 ≤ 4
-  shuffle(pcs).forEach((p, i) => { p.n = names[i % names.length]; p.col = cols[i % cols.length]; p.cell = null; p.tx = 0; p.ty = 0; });
+  shuffle(pcs).forEach((p, i) => { [p.k, p.n] = names[i % names.length]; p.col = cols[i % cols.length]; p.cell = null; p.tx = 0; p.ty = 0; });
   const nag = pick(pcs); let nagged = 0; // 媽媽指定：這盤不要放最下面
   const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-  { let cx = 16, cy = 450; pcs.forEach((p) => { const pw = p.w * CW; if (cx + pw > 348) { cx = 16; cy += 56; } p.tx = cx + pw / 2; p.ty = cy; cx += pw + 8; }); }
+  { let cx = 16, cy = 472; pcs.forEach((p) => { const pw = p.w * CW; if (cx + pw > 348) { cx = 16; cy += 66; } p.tx = cx + pw / 2; p.ty = cy; cx += pw + 8; }); }
   st.set(`${bg('chunjie-home')}${pill('fp', 180, 134, 250, `塞好 0 / ${pcs.length}`)}
-    ${hasArt('cj-fridge') ? [[95, 228], [228, 357], [357, 590]].map(([y0, y1], r) => `<svg x="${FX}" y="${FY + r * CH}" width="${COLS * CW}" height="${CH}" viewBox="248 ${y0} 412 ${y1 - y0}" preserveAspectRatio="none" overflow="hidden"><image href="${artUrl('cj-fridge')}" width="900" height="770"/></svg>`).join('') + `<rect x="${FX - 2}" y="${FY - 2}" width="${COLS * CW + 4}" height="${ROWS * CH + 4}" rx="4" fill="none" stroke="#9CB4C8" stroke-width="3"/>` : `    <rect x="${FX - 8}" y="${FY - 8}" width="${COLS * CW + 16}" height="${ROWS * CH + 16}" rx="14" fill="#E8EEF2" stroke="#8A9AA8" stroke-width="5"/>
-    ${[...Array(ROWS)].map((_, r) => `<rect x="${FX}" y="${FY + r * CH + CH - 6}" width="${COLS * CW}" height="6" fill="#AAB8C4"/>`).join('')}`}
-    ${pcs.map((p, i) => `<g id="pc${i}"><rect x="${-p.w * CW / 2 + 3}" y="${-CH / 2 + 8}" width="${p.w * CW - 6}" height="${CH - 18}" rx="9" fill="${p.col}" stroke="#4A2A10" stroke-width="2.5"/>${T(0, 6, p.n, 14, '#3A1A08', 'none')}</g>`).join('')}`);
+    <svg x="0" y="${FR.top}" width="360" height="${FR.h * FR.sc}" viewBox="${FR.x} ${FR.y} ${FR.w} ${FR.h}" overflow="hidden"><image href="${artUrl('cj-fridge')}" width="1000" height="901"/></svg>
+    ${pcs.map((p, i) => { const mw = p.w * CW - 8, ar = FOOD_AR[p.k], w = Math.min(mw, 62 / ar), h = w * ar; return `<g id="pc${i}"><rect x="${-p.w * CW / 2 + 3}" y="-34" width="${p.w * CW - 6}" height="66" rx="10" fill="rgba(255,255,255,.14)" stroke="rgba(70,40,20,.4)" stroke-width="1.5" stroke-dasharray="4 3"/><image href="${artUrl('cj-food-' + p.k)}" x="${-w / 2}" y="${30 - h}" width="${w}" height="${h}"/>${T(0, -38, p.n, 11, '#FFF6DC', '#3A1A08')}</g>`; }).join('')}`);
   pcs.forEach((p, i) => place(st.$('#pc' + i), p.tx, p.ty));
   st.say(`除夕剩一堆菜，<b>冰箱塞不下</b>！把剩菜一盤一盤<b>拖進冰箱</b>，關上門。媽媽喊：「那盤<b>${nag.n}</b>不要放最下面！」`, 'temple');
   let cur = null;
   const free = (r, c0, w, self) => c0 >= 0 && c0 + w <= COLS && r >= 0 && r < ROWS && [...Array(w)].every((_, k) => !grid[r][c0 + k] || grid[r][c0 + k] === self);
   const cnt = () => pcs.filter((p) => p.cell).length;
   c.touch({
-    down: (p) => { cur = null; pcs.forEach((q, i) => { const cx = q.cell ? FX + (q.cell[1] + q.w / 2) * CW : q.tx, cy = q.cell ? FY + q.cell[0] * CH + CH / 2 : q.ty; if (Math.abs(p.x - cx) < q.w * CW / 2 && Math.abs(p.y - cy) < 34) { cur = { q, i }; } });
+    down: (p) => { cur = null; pcs.forEach((q, i) => { const cx = q.cell ? FX + (q.cell[1] + q.w / 2) * CW : q.tx, cy = q.cell ? RY(q.cell[0]) : q.ty; if (Math.abs(p.x - cx) < q.w * CW / 2 && Math.abs(p.y - cy) < 34) { cur = { q, i }; } });
       if (cur && cur.q.cell) { const [r, c0] = cur.q.cell; for (let k = 0; k < cur.q.w; k++) grid[r][c0 + k] = null; cur.q.cell = null; setPill(st, 'fp', `塞好 ${cnt()} / ${pcs.length}`); } },
     move: (p) => { if (cur) place(st.$('#pc' + cur.i), p.x, p.y - st.lift() * .6); },
     up: (p) => {
       if (!cur) return; const { q, i } = cur; cur = null;
-      const x = p.x, y = p.y - st.lift() * .6, c0 = Math.round((x - FX) / CW - q.w / 2), r = Math.floor((y - FY) / CH);
-      if (free(r, c0, q.w, q)) { if (q === nag && r === ROWS - 1) { nagged++; st.floatText('媽媽：不是說不要放最下面！', 180, 120, '#FFB0A0'); } for (let k = 0; k < q.w; k++) grid[r][c0 + k] = q; q.cell = [r, c0]; place(st.$('#pc' + i), FX + (c0 + q.w / 2) * CW, FY + r * CH + CH / 2); st.sfx.pop(); setPill(st, 'fp', `塞好 ${cnt()} / ${pcs.length}`); st.progress(cnt(), pcs.length);
+      const x = p.x, y = p.y - st.lift() * .6, c0 = Math.round((x - FX) / CW - q.w / 2), r = [0, 1, 2].reduce((a, b) => (Math.abs(y - RY(b)) < Math.abs(y - RY(a)) ? b : a), 0);
+      if (free(r, c0, q.w, q)) { if (q === nag && r === ROWS - 1) { nagged++; st.floatText('媽媽：不是說不要放最下面！', 180, 120, '#FFB0A0'); } for (let k = 0; k < q.w; k++) grid[r][c0 + k] = q; q.cell = [r, c0]; place(st.$('#pc' + i), FX + (c0 + q.w / 2) * CW, RY(r)); st.sfx.pop(); setPill(st, 'fp', `塞好 ${cnt()} / ${pcs.length}`); st.progress(cnt(), pcs.length);
         if (cnt() === pcs.length) { st.buttons([]); st.sfx.chime(); st.floatText(nagged ? '關上冰箱門（被唸了）' : '關上冰箱門！', 180, 380, '#FFE08A'); st.burst('star', 180, 300, 14); st.later(1500, () => playItem('fridge', st, o, () => c.go())); } }
-      else { place(st.$('#pc' + i), q.tx, q.ty); if (y < FY + ROWS * CH + 10) { st.sfx.knock(); st.floatText('放不下，換個位置', x, y - 20, '#FFB0A0'); } }
+      else { place(st.$('#pc' + i), q.tx, q.ty); if (y < ROWB[2] + 20) { st.sfx.knock(); st.floatText('放不下，換個位置', x, y - 20, '#FFB0A0'); } }
     },
   });
-  st.buttons([{ label: '自動整理', on: () => { const rows = [...Array(ROWS)].map(() => 0); pcs.forEach((q, i) => { if (q.cell) return; const r = rows.findIndex((u) => u + q.w <= COLS); if (r < 0) return; const c0 = rows[r]; rows[r] += q.w; for (let k = 0; k < q.w; k++) grid[r][c0 + k] = q; q.cell = [r, c0]; place(st.$('#pc' + i), FX + (c0 + q.w / 2) * CW, FY + r * CH + CH / 2); }); st.progress(cnt(), pcs.length); if (cnt() === pcs.length) { st.buttons([]); st.sfx.chime(); st.floatText('關上冰箱門！', 180, 380, '#FFE08A'); st.later(1500, c.go); } } }]);
+  st.buttons([{ label: '自動整理', on: () => { const rows = [...Array(ROWS)].map(() => 0); pcs.forEach((q, i) => { if (q.cell) return; const r = rows.findIndex((u) => u + q.w <= COLS); if (r < 0) return; const c0 = rows[r]; rows[r] += q.w; for (let k = 0; k < q.w; k++) grid[r][c0 + k] = q; q.cell = [r, c0]; place(st.$('#pc' + i), FX + (c0 + q.w / 2) * CW, RY(r)); }); st.progress(cnt(), pcs.length); if (cnt() === pcs.length) { st.buttons([]); st.sfx.chime(); st.floatText('關上冰箱門！', 180, 380, '#FFE08A'); st.later(1500, c.go); } } }]);
 }
 
 export const POOL4 = () => [['trash', trash], ['fridge', fridge]];

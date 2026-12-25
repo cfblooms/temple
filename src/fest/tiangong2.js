@@ -3,12 +3,7 @@ import { art, hasArt, artUrl, sitArt, rand, pick, place } from './core.js';
 import { playItem, withExtras } from '../mini/index.js';
 import { draggable as mDrag, mi as mMi, blob as mBlob } from '../mini/kit.js';
 import { backdrop } from './games-1.js';
-import agongHead from '../assets/chars/agong-head.webp';
 import amaHead from '../assets/chars/ama-head.webp';
-import kidHead from '../assets/chars/kid-head.webp';
-import dadHead from '../assets/chars/dad-head.webp';
-import momHead from '../assets/chars/mom-head.webp';
-import mamaHead from '../assets/chars/mama-head.webp';
 import shadesKneel from '../assets/chars/shades-kneel.webp';
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -99,7 +94,8 @@ export function tgTower(st, o, next) {
 export function tgKowtow(st, o, next) { playItem('kowtow', st, o, next); }
 
 /* ---------- C：甘蔗園躲海盜（隨機） ---------- */
-const FAM = [['阿公', agongHead], ['阿嬤', amaHead], ['小孫', kidHead], ['爸爸', dadHead], ['媽媽', momHead], ['阿姨', mamaHead]];
+// 蹲在甘蔗園裡的背影（tg-sq-*）：只有這四位有新圖。圖的底邊對齊蹲下的地面，所以用 xMidYMax
+const FAM = [['阿公', 'agong'], ['阿嬤', 'ama'], ['爸爸', 'dad'], ['媽媽', 'mom']];
 export function tgHide(st, o, next) {
   const HB = hasArt('tg-hide-bg');
   const who = shuffle(FAM).slice(0, 3), XS = shuffle([70, 180, 290]);
@@ -110,10 +106,10 @@ export function tgHide(st, o, next) {
   st.set(`<defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150E2E"/><stop offset="1" stop-color="#3A2448"/></linearGradient><linearGradient id="hbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".8"/><stop offset="1" stop-color="#FFE9A0" stop-opacity=".12"/></linearGradient></defs>
     ${HB ? `<image href="${artUrl('tg-hide-bg')}" width="360" height="645" preserveAspectRatio="xMidYMid slice"/>` : '<rect width="360" height="645" fill="url(#hsky)"/>'}<rect id="dawn" width="360" height="645" fill="#FFB86A" opacity="0"/>
     ${HB ? '' : `<ellipse cx="180" cy="610" rx="260" ry="90" fill="#1E2A18"/>${stalks(350, .5, 6)}`}
-    <g id="fam">${who.map(([n, u], k) => `<g id="hf${k}" class="fest-hit" transform="translate(${XS[k]} 480)"><circle cy="-14" r="46" fill="#000" opacity="0"/><image href="${u}" x="-30" y="-60" width="60" height="60" style="border-radius:50%"/><text y="14" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#3A1A10" stroke-width="3" paint-order="stroke">${n}</text></g>`).join('')}</g>
+    <g id="fam">${who.map(([n, u], k) => `<g id="hf${k}" class="fest-hit" transform="translate(${XS[k]} 480)"><circle cy="-34" r="50" fill="#000" opacity="0"/><image href="${artUrl('tg-sq-' + u)}" x="-42" y="-84" width="84" height="84" preserveAspectRatio="xMidYMax meet"/><text y="14" text-anchor="middle" class="fest-small" fill="#FFF4D8" stroke="#3A1A10" stroke-width="3" paint-order="stroke">${n}</text></g>`).join('')}</g>
     ${HB ? '' : stalks(645, .78, 5)}
     <polygon id="bm" points="0,0 0,0 0,0" fill="url(#hbeam)"/>
-    <g id="lamp" transform="translate(${side > 0 ? 330 : 30} 118)">${hasArt('tg-pirate') ? `<g transform="scale(${side > 0 ? 1 : -1} 1)"><image href="${artUrl('tg-pirate')}" x="-48" y="-6" width="96" height="146"/></g>` : `<circle cx="${side > 0 ? -24 : 24}" cy="40" r="14" fill="#FFB84A"/><path d="M-24 90 q0 -34 24 -34 q24 0 24 34z" fill="#0E0A18"/><circle cy="40" r="15" fill="#1A1220"/><path d="M-26 34 q26 -34 52 0z" fill="#0E0A18"/><circle cx="0" cy="24" r="3.5" fill="#E8E0D0"/>`}</g>
+    <g id="lamp" transform="translate(${side > 0 ? 306 : 54} 118)">${hasArt('tg-pirate') ? `<g transform="scale(${side > 0 ? 1 : -1} 1)"><image href="${artUrl('tg-pirate')}" x="-48" y="-6" width="96" height="146"/></g>` : `<circle cx="${side > 0 ? -24 : 24}" cy="40" r="14" fill="#FFB84A"/><path d="M-24 90 q0 -34 24 -34 q24 0 24 34z" fill="#0E0A18"/><circle cy="40" r="15" fill="#1A1220"/><path d="M-26 34 q26 -34 52 0z" fill="#0E0A18"/><circle cx="0" cy="24" r="3.5" fill="#E8E0D0"/>`}</g>
     <rect x="30" y="20" width="300" height="16" rx="8" fill="#2A1A3A" stroke="#FFE0A0" stroke-width="2"/><rect id="bar" x="32" y="22" width="0" height="12" rx="6" fill="#FFB84A"/>
     <text x="180" y="52" text-anchor="middle" class="fest-small" fill="#FFE29A">天亮倒數（正月初九）</text>
     <text id="tip" x="180" y="590" text-anchor="middle" class="fest-tip">燈照過來時，點家人把他藏起來</text>`);
@@ -123,13 +119,13 @@ export function tgHide(st, o, next) {
   who.forEach((_, k) => { const el = st.$('#hf' + k); el.addEventListener('pointerdown', (e) => { e.preventDefault(); hide(k); }); });
   st.buttons([{ label: '全家蹲下', on: () => { who.forEach((_, k) => hide(k)); } }]);
   const bm = st.$('#bm'), bar = st.$('#bar'), dawn = st.$('#dawn');
-  const lampX = side > 0 ? 330 : 30; let last = performance.now(), el0 = last;
+  const lampX = side > 0 ? 306 : 54; let last = performance.now(), el0 = last;
   const loop = (now) => {
     if (done || !st.alive) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     const k = Math.max(0, Math.min(1, (now - el0) / DAWN));
     const bx = 180 + 175 * Math.sin(ph + t * spd * 1.1 + Math.sin(t * .7) * .8);
-    bm.setAttribute('points', `${hasArt('tg-pirate') ? lampX + (side < 0 ? 38 : -38) : lampX},${hasArt('tg-pirate') ? 168 : 130} ${bx - 52},640 ${bx + 52},640`);
+    bm.setAttribute('points', `${hasArt('tg-pirate') ? lampX + (side < 0 ? 32 : -32) : lampX},${hasArt('tg-pirate') ? 189 : 130} ${bx - 52},640 ${bx + 52},640`);
     who.forEach((_, i) => {
       if (crouch[i] > 0) crouch[i] -= dt; if (cool[i] > 0) cool[i] -= dt;
       const g = st.$('#hf' + i), low = crouch[i] > 0;
