@@ -98,7 +98,7 @@ export function playItem(id, st, o, next, only) {
     if (ended || !st.alive) return;
     const host = st.svg.parentElement; if (!host) return;
     const b = document.createElement('button'); b.type = 'button'; b.textContent = '這關有點難？直接過關';
-    b.style.cssText = 'position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);z-index:9;padding:9px 16px;border-radius:99px;border:1.5px solid #C99A3A;background:rgb(255 246 232 / .96);color:#5A2A0A;font-size:14px;font-weight:700;box-shadow:0 2px 8px rgb(0 0 0 / .3)';
+    b.style.cssText = 'position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:translateX(-50%);z-index:9;padding:6px 12px;border-radius:99px;border:1.5px solid #C99A3A;background:rgb(255 246 232 / .96);color:#5A2A0A;font-size:12px;font-weight:700;box-shadow:0 2px 8px rgb(0 0 0 / .3)';
     b.addEventListener('click', () => { ctx?.track?.('mini', { id, v: cur, r: 'assist' }); skipped = true; st.assisted = true; b.remove(); end('先過關，下次再來挑戰！'); });
     host.appendChild(b); st.onCleanup(() => b.remove());
   });

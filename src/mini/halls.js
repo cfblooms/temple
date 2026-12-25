@@ -1,6 +1,8 @@
 // 殿裡的 15 個玩法（A 固定、B/C 隨機）。每項：scene 畫底、A/B/C = (st, o, next)。
 import { BRUSH_SVG, clamp, rand, pick, place, sample, shuffle, book, mi, ai, head, faceOf, blob, bubble, lines, esc, scene, sign, setText, draggable, D, STAR, miniUrl, assetUrl, sayShort } from './kit.js';
 import { lunarYear, clash } from '../taisui.js';
+import { lang as curLang, t as tr } from '../i18n.js';
+const wrapEn = (str, n = 34) => { const o = []; let cur = ''; for (const w of String(str).split(' ')) { if (cur && (cur + ' ' + w).length > n) { o.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } o.push(cur); return o.join('\n'); };
 import { order, pour, circle, holdMeter, trace, catcher, tapRush, choose, sorter, matchPairs, snap, tapSeq, shake, wobbleTap, shells, claw, guard, chain } from './recipes.js';
 
 const god = (file, w = 120, x = 180, y = 150) => `<g transform="translate(${x} ${y})"><ellipse cy="${w * .3}" rx="${w * .5}" ry="${w * .5}" fill="#FFE29A" opacity=".25"/>${ai(`gods/${file}`, w, w)}</g>`;
@@ -224,7 +226,7 @@ export const mupeach = {
     const pos = [[100, 230], [180, 190], [260, 235], [120, 300], [220, 290], [160, 250], [90, 360], [270, 340], [190, 345]];
     const PC = { ripe: '#F7A2B4', green: '#9ACD6B', bitten: '#E8A0A8' };
     st.add(`${sign('mp', `0 / ${need}`, 120)}<g transform="translate(180 540)"><path d="M-50 -10 h100 l-12 40 h-76z" fill="#B58A5A" stroke="#6B3A18" stroke-width="3"/></g>${lines(`只摘熟的，湊滿 ${need} 顆（粉紅熟、青的沒熟、有咬痕不要）`, 180, 612)}`);
-    say2(st, `母娘要 <b>${need} 顆</b>蟠桃。只摘<b>粉紅色的熟桃</b>，青的還沒熟，有鳥啄痕的不要。仙鶴偶爾會飛來偷一顆。`, 'temple');
+    say2(st, curLang === 'en' ? `Mother wants <b>${need}</b> immortal peaches. Pick only <b>ripe pink peaches</b>; green ones are not ripe yet, and ones with bird pecks are no good. A crane may fly by and steal one.` : `母娘要 <b>${need} 顆</b>蟠桃。只摘<b>粉紅色的熟桃</b>，青的還沒熟，有鳥啄痕的不要。仙鶴偶爾會飛來偷一顆。`, 'temple');
     states.forEach((s, i) => {
       const el = st.add(`<g class="fest-hit" data-nograb transform="translate(${pos[i][0]} ${pos[i][1]})"><circle r="30" fill="#fff" opacity=".001"/>${(s === 'ripe' ? ai('mu/peach', 44, 44, blob(PC[s], '')) : mi(s === 'green' ? 'peach-green' : 'peach-bitten', 40, 40, blob(PC[s], s === 'bitten' ? '咬' : '')))}</g>`);
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (el.dataset.d) return;
@@ -321,8 +323,8 @@ export const chunqiu = {
   scene: (st) => st.set(`${scene('gg', { table: 645, dim: .5 })}<rect x="26" y="130" width="308" height="380" rx="10" fill="#E8D5A8" opacity=".25" stroke="#8A6A3A" stroke-width="3"/>`),
   A(st, o, next) {
     const c = pick(CQ); const disp = c.t.replace(c.b, '＿＿'), ls = []; for (let i = 0; i < disp.length; i += 9) ls.push(disp.slice(i, i + 9));
-    st.add(`${ls.map((l, i) => `<text id="cq${i}" x="180" y="${230 + i * 56}" text-anchor="middle" font-size="26" font-family="serif" font-weight="900" fill="#FFE29A" opacity="0">${esc(l)}</text>`).join('')}${lines('把燭台拿到書頁上，照到的字才會出現', 180, 612)}`);
-    say2(st, '書頁是暗的。<b>把燭台拖過去照亮</b>，照到哪裡字才浮出來。句子裡有個空格，三選一填對就蓋一個「守諾」印。', 'temple');
+    st.add(`<g${curLang === 'en' ? ' data-no-i18n' : ''}>${ls.map((l, i) => `<text id="cq${i}" x="180" y="${230 + i * 56}" text-anchor="middle" font-size="26" font-family="serif" font-weight="900" fill="#FFE29A" opacity="0">${esc(l)}</text>`).join('')}</g>${curLang === 'en' ? lines(wrapEn(tr(c.t), 38), 180, 480 + (ls.length - 2) * 0, { fill: '#FFE29A' }) : ''}${lines('把燭台拿到書頁上，照到的字才會出現', 180, 612)}`);
+    say2(st, curLang === 'en' ? '<b>Drag the candle over the dark page</b> to reveal the words, then pick the missing word.' : '書頁是暗的。<b>把燭台拖過去照亮</b>，照到哪裡字才浮出來。句子裡有個空格，三選一填對就蓋一個「守諾」印。', 'temple');
     const seen = new Set(); let done = false;
     const g = draggable(st, { id: 'cd', x: 270, y: 540, svg: `<rect x="-8" y="0" width="16" height="50" rx="4" fill="#E8C070" stroke="#8A5A2B" stroke-width="3"/><ellipse cy="-14" rx="7" ry="13" fill="#FFB43A"/><circle cy="-10" r="46" fill="#FFE08A" opacity=".18"/>`, hit: 50 }, {
       onMove(_, x, y) { place(g, x, y, 1.05); ls.forEach((_, i) => { const e = st.$(`#cq${i}`); const d = Math.hypot(x - 180, (y - 14) - (222 + i * 56)); const op = clamp(1.25 - d / 120, 0, 1); const cur = +e.getAttribute('opacity'); if (op > cur) e.setAttribute('opacity', op.toFixed(2)); if (op > .85) seen.add(i); }); if (!done && seen.size >= ls.length) { done = true; st.later(500, () => { g.remove(); choose(st, o, { q: `空格填什麼？\n${disp}`, qy: 120, y: 500, opts: shuffle(c.o).map((w) => ({ k: w, label: w, ok: w === c.b, hint: '不太通順，再讀一次' })) }, () => { const n = book(o, 'chunqiu', c.b); st.burst('star', 180, 330, 20); next(`蓋上「守諾」印！你已經收集 ${n} 枚。這句話的意思：${c.mean}。`); }); }); } },
@@ -331,7 +333,7 @@ export const chunqiu = {
     st.add(`<g transform="translate(0 0)"></g>`);
   },
   B(st, o, next) { say2(st, '像抄經一樣，<b>用毛筆描一遍「守」字</b>。', 'god'); const pts = [[180, 250], [180, 290], [120, 300], [120, 340], [240, 340], [240, 300], [180, 300], [120, 380], [240, 380], [180, 380], [180, 470], [160, 460]]; trace(st, o, { pts, brushSvg: BRUSH_SVG, color: '#FFE29A', guide: '#8A6A3A', width: 7, tol: 24 }, () => next('一個「守」字描好了，關公說：「守住承諾，就是守住自己。」')); },
-  C(st, o, next) { const c = pick(CQ); say2(st, '關公考你一題。', 'god'); choose(st, o, { q: `「${c.t}」\n${c.q}`, qy: 150, y: 500, opts: shuffle([c.a, ...c.w]).map((w) => ({ k: w, label: w, ok: w === c.a, hint: '想一想，再選一次' })) }, () => next('答對了，關公捻鬚點頭。')); },
+  C(st, o, next) { const c = pick(CQ); say2(st, '關公考你一題。', 'god'); choose(st, o, { q: curLang === 'en' ? `${wrapEn(tr(c.t))}\n${tr(c.q)}` : `「${c.t}」\n${c.q}`, qy: 150, y: 500, opts: shuffle([c.a, ...c.w]).map((w) => ({ k: w, label: w, ok: w === c.a, hint: '想一想，再選一次' })) }, () => next('答對了，關公捻鬚點頭。')); },
 };
 
 /* ====== 太歲・犯太歲：轉生肖盤 ====== */
