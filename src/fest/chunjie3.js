@@ -37,7 +37,7 @@ export function pickX(key, pool) {
   return ch;
 }
 // 舊的整支遊戲（games-1 的 touxiang / sleepIn / kaigong）包成一關：結束時改成呼叫 c.go()，說明文字存起來
-const legacy = (fn, extra) => (st, o, c) => { const sub = Object.create(o); sub.done = (m) => { o.legacyMsg = m; c.go(); }; fn(st, sub, c, extra); };
+const legacy = (fn, extra) => (st, o, c) => { const sub = { ...o, done: (m) => { o.legacyMsg = m; c.go(); } }; fn(st, sub, c, extra); };
 
 /* ====================== 共用：左右閃躲衝刺（初一搶頭香、初二國道） ====================== */
 function dodge(st, o, c, cfg) {

@@ -1,4 +1,4 @@
-import { LANGS, lang as curLang, setLang } from './i18n.js'; // 多語言（繁/簡/英）：畫面層翻譯，要很早載入
+import { LANGS, lang as curLang, setLang, t as tr } from './i18n.js'; // 多語言（繁/簡/英）：畫面層翻譯，要很早載入
 import { TEST, testSaveKey, initTestPanel } from './testmode.js'; // 試玩模式（?test=1），要最先載入：日期平移
 import './style.css';
 import './polish.css'; // 介面質感統一（圓角、陰影、描金線、按下回饋）
@@ -423,7 +423,8 @@ function fuToast(d, why) {
   if (!d || why === 'bind' || why === 'short') return;
   why = why || '獎勵'; fuToastSum += d; if (!fuToastWhy.includes(why)) fuToastWhy.push(why);
   if (!fuToastEl) { fuToastEl = document.createElement('div'); fuToastEl.className = 'fu-toast'; fuToastEl.setAttribute('role', 'status'); document.body.appendChild(fuToastEl); }
-  fuToastEl.textContent = `${fuToastSum > 0 ? '+' : '−'}${Math.abs(fuToastSum)} 福氣幣（${fuToastWhy.slice(0, 2).join('、')}${fuToastWhy.length > 2 ? '…' : ''}）`;
+  const dots = fuToastWhy.length > 2 ? '…' : '', sg = fuToastSum > 0 ? '+' : '−', nn = Math.abs(fuToastSum);
+  fuToastEl.textContent = curLang === 'en' ? `${sg}${nn} fortune coins (${fuToastWhy.slice(0, 2).map((w) => tr(w)).join(', ')}${dots})` : `${sg}${nn} 福氣幣（${fuToastWhy.slice(0, 2).join('、')}${dots}）`;
   fuToastEl.classList.add('on');
   clearTimeout(fuToastT);
   fuToastT = setTimeout(() => { fuToastEl.classList.remove('on'); fuToastSum = 0; fuToastWhy = []; }, 2200);
