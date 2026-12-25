@@ -32,7 +32,9 @@ export function detectLang(langs = (typeof navigator !== 'undefined' && (navigat
 }
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 export const savedLang = () => { const v = read(); return IDS.includes(v) ? v : null; };
-export const getLang = () => savedLang() || detectLang();
+// 英文分享連結 /?lang=en：沒手動選過語言時，照連結的語言開（只認支援的語言）
+const urlLang = () => { try { const v = new URLSearchParams(location.search).get('lang'); return IDS.includes(v) ? v : null; } catch { return null; } };
+export const getLang = () => savedLang() || urlLang() || detectLang();
 // 手動切換：記起來並重新載入（整個畫面一次換乾淨，比一個一個改穩）
 export function setLang(id) {
   if (!IDS.includes(id)) return;

@@ -1,6 +1,7 @@
 // 分享圖：籤詩、平安符畫成 1080×1350 圖片（IG 貼文 4:5，限動也放得下），一鍵用手機分享或存下來。
 // 不支援 Web Share 檔案分享的瀏覽器（大部分桌機）改成直接下載 PNG。
 import { cn } from './fortunes.js';
+import { lang as curLang } from './i18n.js';
 
 const SERIF = '"Noto Serif TC", "Songti TC", "PMingLiU", serif';
 const UI = '"Huninn", "PingFang TC", "Microsoft JhengHei", sans-serif';
@@ -17,6 +18,8 @@ export function siteHost() {
   } catch { return FALLBACK_HOST; }
 }
 export const siteUrl = () => `https://${siteHost()}/`;
+// 分享給朋友的連結：英文玩家帶 ?lang=en，朋友點開是英文版、分享預覽圖也是英文（見 functions/index.js）
+export const shareLink = (q = '') => siteUrl() + (curLang === 'en' ? (q ? `${q}&lang=en` : '?lang=en') : q);
 
 const W = 1080, H = 1350;
 const PAPER = '#FBF4E6', INK = '#3B1F17', RED = '#B8322A', GOLD = '#F2C14E', SOFT = '#7A5A4C';

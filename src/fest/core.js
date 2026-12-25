@@ -3,12 +3,15 @@
 // 手勢規則：拿起來的東西浮在手指上方（手指不會擋住），做動作時鏡頭拉近那一塊。
 import { installFit } from './fit.js';
 import { focus } from '../focus.js';
+import { lang as LANG } from '../i18n.js';
 const ART = import.meta.glob('../assets/fest/*.webp', { eager: true, import: 'default' });
+// 英文版圖（<key>.en.webp）：英文模式優先
+const artLk = (key) => (LANG === 'en' && ART[`../assets/fest/${key}.en.webp`]) || ART[`../assets/fest/${key}.webp`];
 
 /* ---------- 美術：有 Gemini 圖就用圖，沒有先用手繪 SVG 代替 ---------- */
 // 道具一律以中心為原點；w、h 是畫面上的大小
 export function art(key, w, h, fallback) {
-  const url = ART[`../assets/fest/${key}.webp`];
+  const url = artLk(key);
   if (url) return `<image href="${url}" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
   return typeof fallback === 'function' ? fallback(w, h) : fallback;
 }
@@ -28,9 +31,9 @@ export function backdrop(id, { wall = ['#F8E1C4', '#EFC9A2'], table = 420, table
 // 放在桌面上的東西：圖片「底部」對齊原點（y=0 就是桌面），再加一圈貼地陰影，才不會浮在桌上。
 // 圖片比例和框不同時，xMidYMax 讓圖靠底，不會因為置中而懸空。
 export const sitImg = (url, w, h, sh = .36) => `${sh ? `<ellipse cy="-1.5" rx="${(w * sh).toFixed(1)}" ry="${Math.max(2.5, w * .07).toFixed(1)}" fill="#2A0E04" opacity=".32"/>` : ''}<image href="${url}" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`;
-export const sitArt = (key, w, h, fallback, sh) => { const u = ART[`../assets/fest/${key}.webp`]; return u ? sitImg(u, w, h, sh) : `<g transform="translate(0 ${-h / 2})">${typeof fallback === 'function' ? fallback(w, h) : fallback}</g>`; };
-export const hasArt = (key) => !!ART[`../assets/fest/${key}.webp`];
-export const artUrl = (key) => ART[`../assets/fest/${key}.webp`];
+export const sitArt = (key, w, h, fallback, sh) => { const u = artLk(key); return u ? sitImg(u, w, h, sh) : `<g transform="translate(0 ${-h / 2})">${typeof fallback === 'function' ? fallback(w, h) : fallback}</g>`; };
+export const hasArt = (key) => !!artLk(key);
+export const artUrl = (key) => artLk(key);
 
 /* ---------- 日曆 ---------- */
 let fmt = null;

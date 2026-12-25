@@ -34,7 +34,7 @@ import { initNpc } from './npc.js'; // 殿裡的其他香客
 import { initFx, emit, burst, onTick, setFxView, REDUCED_MOTION } from './fx.js';
 import * as sfx from './audio.js';
 import { renderCard } from './card.js';
-import { renderQianImage, renderAmuletImage, renderThanksImage, shareCanvas, canShareFiles, GAME, siteUrl } from './share.js';
+import { renderQianImage, renderAmuletImage, renderThanksImage, shareCanvas, canShareFiles, GAME, siteUrl, shareLink } from './share.js';
 import { furnaceSvg, bindJoss } from './joss.js';
 import { initCaishen } from './caishen.js';
 import { initYuelao } from './yuelao.js';
@@ -1313,7 +1313,7 @@ function showShareImage(body, c, { alt, filename, title, text, extra = '', back 
   $('#shShare', body)?.addEventListener('click', run('share'));
   $('#shSave', body).addEventListener('click', run('save'));
   $('#shCopy', body).addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(`${text}\n${siteUrl()}`); e.target.textContent = '已複製'; }
+    try { await navigator.clipboard.writeText(`${text}\n${shareLink()}`); e.target.textContent = '已複製'; }
     catch { e.target.textContent = '無法複製，請長按圖片分享'; }
   });
   $('#shBack', body)?.addEventListener('click', back);
@@ -2508,7 +2508,7 @@ if (!TEST) vows.boot();
 rhythm = createRhythm({ state, save, dayKey, toast: (h) => daily.showToast(h), sfx, burst, wrap: $('#sceneWrap'), say });
 { const hit0 = daily.hit; daily.hit = (k, ...a) => { rhythm.hit(k); return hit0(k, ...a); }; }
 if (!TEST) rhythm.boot();
-social = initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), sfx, track: (n, d) => stats.track(n, d), dayKey, shareUrl: (q) => siteUrl() + q, fest: () => bigFestName() });
+social = initSocial({ state, save, cloud, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), sfx, track: (n, d) => stats.track(n, d), dayKey, shareUrl: (q) => shareLink(q), fest: () => bigFestName() });
 if (!TEST) setTimeout(() => social.boot(), 6000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !TEST) setTimeout(() => social.inbox(), 2000); });
 const atlas = createAtlas({ state, save, openSheet, closeSheet, esc, toast: (h) => daily.showToast(h), decor: () => decor, cats: [
