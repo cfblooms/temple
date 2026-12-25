@@ -327,17 +327,19 @@ function loadBoat(st, o, names, next) {
     ${TREASURES.map((t, i) => `<g id="tr-${t.id}" class="fest-hit" data-t="${t.id}" transform="translate(${SHELF[i][0]} ${SHELF[i][1] + 16})">${hit(70, 70)}${treasure(t, 52, 48)}<text y="16" text-anchor="middle" class="fest-small" fill="#FFE29A">${t.name}</text></g>`).join('')}`);
   st.progress(0, 2);
   st.say('燒法船前，先裝<b>紙紮財寶</b>：<b>點一下</b>就搬上船，至少裝 4 樣，讓祖先和好兄弟在那邊也過好日子。', 'temple');
-  const go = () => { st.buttons([]); next(loaded); };
+  let sailed = false;
+  const go = () => { if (sailed) return; sailed = true; st.buttons([]); next(loaded); };
   const load = (id) => {
-    if (loaded.includes(id) || loaded.length >= 8) return;
+    if (sailed || loaded.includes(id) || loaded.length >= 8) return;
     const el = st.$('#tr-' + id), i = loaded.length, [dx, dy, w] = DECK()[i];
     loaded.push(id); st.sfx.pop();
     const from = [+el.getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)/)[1], +el.getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)/)[2]];
     const to = [BC[0] + dx * BS, BC[1] + dy * BS];
     el.classList.remove('fest-hit');
     st.tween(420, (k, e) => place(el, from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e - Math.sin(k * Math.PI) * 60, 1 - .1 * e), () => {
+      if (sailed) return;
       el.style.display = 'none';
-      st.$('#lDeck').innerHTML = loadedHtml(loaded);
+      const dk = st.$('#lDeck'); if (dk) dk.innerHTML = loadedHtml(loaded);
       st.burst('star', to[0], to[1] - 20, 8, { color: '#FFE29A' });
     });
     if (loaded.length === 4) st.say('法船越來越氣派了！還可以再裝，裝好了按「<b>法船啟航</b>」。', 'temple');

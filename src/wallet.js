@@ -7,6 +7,9 @@
 const START = 100; // 新香客見面禮
 let st = null, persist = () => {}, fx = {};
 const subs = [];
+// 原因代碼 → 中文（避免畫面顯示 mini、dailyq 這種英文代碼）
+const WHY = { mini: '小玩法加碼', dailyq: '每日一問', 'dailyq-week': '每日一問連續七天', 'mini-week': '連續七天加碼', 'quiz-new': '題庫新收集' };
+const whyText = (w) => WHY[w] || (String(w).startsWith('surprise-') ? '小驚喜' : w);
 const tell = (d, why) => subs.forEach((f) => { try { f(st.fu, d, why); } catch {} });
 // 明細：最近 60 筆（時間、增減、原因），存在 state.fuLog，福氣幣怎麼變的隨時查得到
 const note = (d, why) => { if (!st || !d) return; (st.fuLog ||= []).push([Date.now(), d, why || '']); if (st.fuLog.length > 60) st.fuLog.splice(0, st.fuLog.length - 60); };
@@ -20,12 +23,12 @@ export const wallet = {
   balance: () => (st ? st.fu : 0),
   history: () => (st?.fuLog || []).slice().reverse(),
   earn(n, why = '', x, y) {
-    n = Math.round(n); if (!st || n <= 0) return;
+    why = whyText(why); n = Math.round(n); if (!st || n <= 0) return;
     st.fu += n; note(n, why); persist(); tell(n, why);
     if (x != null && fx.emit) fx.emit('text', x, y, { text: `福氣 +${n}`, color: '#FFD86A' });
   },
   spend(n, why = '') {
-    n = Math.round(n); if (!st || n < 0) return false;
+    why = whyText(why); n = Math.round(n); if (!st || n < 0) return false;
     if (st.fu < n) { tell(0, 'short'); fx.short && fx.short(n - st.fu, why); return false; }
     st.fu -= n; note(-n, why); persist(); tell(-n, why);
     return true;

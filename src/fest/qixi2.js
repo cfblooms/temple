@@ -39,8 +39,9 @@ function yanzhi(st, o, next) {
       st.tween(600, (k, e) => place(el, pos[0] + (to[0] - pos[0]) * e, pos[1] + (to[1] - pos[1]) * e - Math.sin(k * Math.PI) * 70, 1, k * 300), () => {
         if (ok) { hit++; st.sfx.chime?.(); st.burst('heart', to[0], to[1], 12, { color: '#F7A2B4' }); st.floatText('上屋頂了！', 180, 300, '#FFE29A'); } else { st.sfx.pop(); st.floatText('掉下來了', 180, 300, '#FFB0A0'); }
         st.$('#cnt').textContent = `丟上屋頂 ${hit} / 3`; st.progress(hit, 7);
-        place(el, ...START); busy = false;
-        if (tries >= 3 || hit >= 3) { st.buttons([]); st.later(800, () => next(hit >= 2 ? '胭脂丟上屋頂，織女收下了，明年氣色一定很好。' : '胭脂沒丟幾個上去，織女說：心意到了就好。')); }
+        place(el, ...START);
+        if (tries < 3 && hit < 3) busy = false; // 最後一次丟完就保持鎖住，等下一關時不能再丟
+        else { st.buttons([]); st.later(800, () => next(hit >= 2 ? '胭脂丟上屋頂，織女收下了，明年氣色一定很好。' : '胭脂沒丟幾個上去，織女說：心意到了就好。')); }
       });
   }
   st.buttons([{ label: '幫我丟', on: () => { if (!busy) { pos = [180, 280]; toss(); } } }]);

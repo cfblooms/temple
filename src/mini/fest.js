@@ -19,7 +19,7 @@ export const touxiang = {
   B(st, o, next) { // 子時鐘聲
     say2(st, '<b>等第一聲鐘響</b>那一瞬間才插！太早會被廟公擋下來。', 'god'); let t0 = 0, fin = false, early = 0;
     st.add(`<g id="bell" transform="translate(180 300)">${mi('bell', 130, 150, `<path d="M-40 20 q0 -60 40 -60 q40 0 40 60z" fill="#E8B84A" stroke="#7A5418" stroke-width="4"/><circle cy="30" r="9" fill="#7A5418"/>`)}</g>${tip('聽到「噹」（鐘擺動）才點一下畫面')}`);
-    const go = () => { if (fin) return; t0 = 0; st.later(rand(1400, 3200), () => { t0 = performance.now(); st.sfx.bowl?.(); st.$('#bell').setAttribute('transform', 'translate(180 300) rotate(12)'); st.floatText('噹——', 180, 220, STAR); st.later(900, () => { if (!fin && t0) { st.$('#bell').setAttribute('transform', 'translate(180 300)'); st.floatText('慢了一拍', 180, 250, '#FFD0B0'); go(); } }); }); };
+    const go = () => { if (fin) return; t0 = 0; st.later(rand(1400, 3200), () => { if (fin || !st.$('#bell')) return; t0 = performance.now(); st.sfx.bowl?.(); st.$('#bell').setAttribute('transform', 'translate(180 300) rotate(12)'); st.floatText('噹——', 180, 220, STAR); st.later(900, () => { if (!fin && t0 && st.$('#bell')) { st.$('#bell').setAttribute('transform', 'translate(180 300)'); st.floatText('慢了一拍', 180, 250, '#FFD0B0'); go(); } }); }); };
     go();
     const off = st.touch({ down() { if (fin) return; if (!t0) { early++; st.floatText('太早了，廟公把你拉住', 180, 250, '#FFD0B0'); st.sfx.pop(); return; } fin = true; off(); st.burst('star', 180, 300, 20); st.later(500, () => next(`鐘一響就插上香了${early ? `（太早被擋 ${early} 次）` : ''}，廟公：「好時辰！」`)); } });
   },
