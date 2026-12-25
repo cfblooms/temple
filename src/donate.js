@@ -12,6 +12,7 @@
 // LINKS 是空的時候，地圖上不會出現香油錢箱。
 const ENV_URL = import.meta.env.VITE_DONATE_URL;
 import { openInfo } from './donate-info.js';
+import { enArt } from './enart.js';
 export const LINKS = [
   // 金額三檔：amt 是顯示用的數字，url 是那一檔的收款連結（沒有 amt 的就當作自訂金額）
   // { name: '請廟公喝杯豆漿', amt: 30, url: 'https://…' },
@@ -32,7 +33,7 @@ const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === 'http
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // 12-23 Sheara 生的香油桶圖：src/assets/dn/box.webp 在的話，小木箱和面板都換成這張（沒有就用下面程式畫的）
-const BOX_IMG = Object.values(import.meta.glob('./assets/dn/box.webp', { eager: true, import: 'default' }))[0];
+const BOX_IMG = enArt('dn/box', Object.values(import.meta.glob('./assets/dn/box.webp', { eager: true, import: 'default' }))[0]);
 const BOX_SVG_CODE = `<svg viewBox="0 0 120 96" width="120" height="96" aria-hidden="true">
   <rect x="14" y="30" width="92" height="58" rx="6" fill="#B8322A" stroke="#7A1A10" stroke-width="3"/>
   <rect x="8" y="22" width="104" height="14" rx="4" fill="#D9A04A" stroke="#7A4A14" stroke-width="2.5"/>

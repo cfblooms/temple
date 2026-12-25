@@ -12,7 +12,9 @@ import burnerUrl from '../assets/burner.webp';
 import flowersUrl from '../assets/offer/flowers.webp';
 import fruitUrl from '../assets/offer/fruit.webp';
 import teaUrl from '../assets/offer/tea.webp';
-import hongbaoUrl from '../assets/cai/hongbao.webp';
+import hongbaoUrl0 from '../assets/cai/hongbao.webp';
+import { enArt } from '../enart.js';
+const hongbaoUrl = enArt('cai/hongbao', hongbaoUrl0);
 // 福氣幣（供品店那條分支的 src/wallet.js）；還沒合進來時就不給錢
 const wallet = Object.values(import.meta.glob('../wallet.js', { eager: true }))[0]?.wallet;
 const FU_REWARD = 30, GOLD_BONUS = 10;
