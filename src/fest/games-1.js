@@ -455,13 +455,14 @@ const songshen = {
     const ZJ_DY = hasArt('ss-zaojun') ? -14 : 4; // Gemini 灶君圖的嘴巴比畫面中心高一點
     const PRINT = [180, 200], MOUTH = [180, 200 + ZJ_DY], JAR = [72, 430], JAR_MOUTH = [72, 378];
     const BR_REST = hasArt('ss-brush') ? [300, 280] : [300, 306], DU_REST = [296, 478];
+    const DUST_W = [56, 50, 40, 54], DUST_H = [225 / 300 * 56, 227 / 300 * 50, 245 / 300 * 40, 217 / 300 * 54]; // ss-dust-1~4：大、中、小、帶蜘蛛網
     const DUST = [[44, 440], [128, 434], [204, 440], [268, 436], [326, 442], [116, 300], [246, 120]];
     let phase = 'paint', honey = 0, cov = 0, tip = [...BR_REST], dust = DUST.map(() => 1), last = null;
     st.set(`${backdrop('songshen', { wall: ['#EFD8B8', '#D9B48A'], table: 420, extra: `<rect x="0" y="380" width="360" height="44" fill="#A56A3E"/>` })}
       <path d="M112 92 L180 50 L248 92" stroke="#8A5A2E" stroke-width="1.6" fill="none"/><circle cx="180" cy="50" r="3.6" fill="#5A3A1E"/><g id="print" filter="url(#fToy)" transform="translate(${PRINT[0]} ${PRINT[1]})">${art('ss-zaojun', 170, 230, zaojun)}<ellipse id="zjSweet" cx="0" cy="${ZJ_DY}" rx="11" ry="5.5" fill="#E8A030" opacity="0"/></g>
       <g transform="translate(${JAR[0]} ${JAR[1]})">${sitArt('ss-jar', 70, 70, jar, .42)}</g>
       <g id="stove" transform="translate(180 530)"${hasArt('bg-songshen') ? ' style="display:none"' : ''}><rect x="-170" y="-90" width="340" height="200" fill="#B5643C"/><path d="M-170 -50h340M-170 -10h340M-170 30h340M-90 -90v40M40 -90v40M-20 -50v40M110 -50v40M-120 -10v40M60 -10v40" stroke="#8E4A2A" stroke-width="2"/><path d="M-50 110 v-70 a50 50 0 0 1 100 0 v70z" fill="#3A1E12"/><path d="M-26 108c-6-22 8-30 10-42 8 10 4 18 10 24 4-6 2-14 8-18 6 14 10 22 4 36z" fill="#FF8A3A"/></g>
-      ${DUST.map(([x, y], i) => `<g id="dust${i}" transform="translate(${x} ${y})">${hasArt('ss-dust') ? `<image href="${artUrl('ss-dust')}" x="-22" y="-16" width="44" height="32" transform="rotate(${(i * 37) % 30 - 15}) scale(${i % 2 ? -1 : 1} 1)"/>` : '<ellipse rx="20" ry="9" fill="#9A8C80" opacity=".75"/><circle cx="-8" cy="-3" r="5" fill="#B5A79A" opacity=".8"/><circle cx="7" cy="2" r="4" fill="#857668" opacity=".7"/>'}</g>`).join('')}
+      ${DUST.map(([x, y], i) => `<g id="dust${i}" transform="translate(${x} ${y})">${hasArt('ss-dust-1') ? `<image href="${artUrl('ss-dust-' + (i % 4 + 1))}" x="${-DUST_W[i % 4] / 2}" y="${-DUST_H[i % 4] / 2}" width="${DUST_W[i % 4]}" height="${DUST_H[i % 4]}" transform="rotate(${(i * 37) % 30 - 15}) scale(${i % 2 ? -1 : 1} 1)"/>` : '<ellipse rx="20" ry="9" fill="#9A8C80" opacity=".75"/><circle cx="-8" cy="-3" r="5" fill="#B5A79A" opacity=".8"/><circle cx="7" cy="2" r="4" fill="#857668" opacity=".7"/>'}</g>`).join('')}
       <g id="brush" class="fest-hit" transform="translate(${BR_REST[0]} ${BR_REST[1]})" filter="url(#fToy)">${brush()}</g>
       <g id="duster" class="fest-hit" transform="translate(${DU_REST[0]} ${DU_REST[1]})" filter="url(#fToy)" style="display:none">${duster()}</g>`);
     const brushEl = st.$('#brush'), dusterEl = st.$('#duster');
@@ -909,9 +910,21 @@ function touxiang(st, o) {
     <text id="count" x="180" y="300" text-anchor="middle" class="fest-count"></text>`);
   const stk = st.$('#sticks');
   // 一起搶頭香的香客：門一開就從兩邊衝過來，誰先插上香誰是頭香
-  const RIV = ['pilgrim', 'ama', 'bajiu', 'miaokou', 'driver', 'agong', 'councilor', 'mama'].filter((id) => id !== o.chars.me?.()?.id).sort(() => Math.random() - .5).slice(0, 3)
-    .map((id, i) => ({ c: o.chars.byId(id), from: [[-40, 560], [400, 590], [-40, 470]][i], to: [MOUTH[0] + [-22, 22, -8][i], MOUTH[1] + 4], t: [rand(1.2, 1.7), rand(1.9, 2.6), rand(2.7, 3.6)][i], in: false }));
-  st.$('#rivals').innerHTML = RIV.map((r, i) => `<g id="rv${i}" style="display:none"><g class="rv-run"><path d="M10 -6 L14 -66" stroke="#9A4A2E" stroke-width="2.4" stroke-linecap="round"/><circle cx="14" cy="-66" r="2.4" fill="#FF6A3A"/><circle r="22" fill="#FFF4E0" stroke="#E0A440" stroke-width="2.4"/><clipPath id="rvc${i}"><circle r="20"/></clipPath><image href="${r.c.face}" x="-20" y="-20" width="40" height="40" clip-path="url(#rvc${i})" preserveAspectRatio="xMidYMid slice"/></g></g>`).join('');
+  // 有全身跑步圖（cj-run-<角色>）的三位香客優先上場；圖裡都朝左跑，所以從左邊進場的要翻轉。
+  // 進香團大叔的帽子和背心有字，不能翻 → 固定從右邊（第 2 個位置）進場。
+  const RUN_AR = { pilgrim: 420 / 300, farmer: 420 / 293, pilgrim2: 420 / 294 }, meId = o.chars.me?.()?.id;
+  const shuf = (a) => [...a].sort(() => Math.random() - .5);
+  const runIds = shuf(Object.keys(RUN_AR).filter((id) => id !== meId && hasArt('cj-run-' + id)));
+  const ids = [...runIds, ...shuf(['ama', 'bajiu', 'miaokou', 'driver', 'agong', 'councilor', 'mama'].filter((id) => id !== meId))].slice(0, 3);
+  { const pi = ids.indexOf('pilgrim'); if (pi >= 0 && pi !== 1) [ids[pi], ids[1]] = [ids[1], ids[pi]]; }
+  const RIV = ids.map((id, i) => ({ id, c: o.chars.byId(id), from: [[-40, 560], [400, 590], [-40, 470]][i], to: [MOUTH[0] + [-22, 22, -8][i], MOUTH[1] + 4], t: [rand(1.2, 1.7), rand(1.9, 2.6), rand(2.7, 3.6)][i], in: false }));
+  st.$('#rivals').innerHTML = RIV.map((r, i) => {
+    if (RUN_AR[r.id] && hasArt('cj-run-' + r.id)) {
+      const h = 100, w = h / RUN_AR[r.id], flip = r.from[0] < 180 && r.id !== 'pilgrim';
+      return `<g id="rv${i}" style="display:none"><g class="rv-run"><ellipse cy="30" rx="${w * .42}" ry="5" fill="#2A0E04" opacity=".28"/><g${flip ? ' transform="scale(-1 1)"' : ''}><image href="${artUrl('cj-run-' + r.id)}" x="${-w / 2}" y="${30 - h}" width="${w}" height="${h}"/></g></g></g>`;
+    }
+    return `<g id="rv${i}" style="display:none"><g class="rv-run"><path d="M10 -6 L14 -66" stroke="#9A4A2E" stroke-width="2.4" stroke-linecap="round"/><circle cx="14" cy="-66" r="2.4" fill="#FF6A3A"/><circle r="22" fill="#FFF4E0" stroke="#E0A440" stroke-width="2.4"/><clipPath id="rvc${i}"><circle r="20"/></clipPath><image href="${r.c.face}" x="-20" y="-20" width="40" height="40" clip-path="url(#rvc${i})" preserveAspectRatio="xMidYMid slice"/></g></g>`;
+  }).join('');
   const rivalsIn = () => RIV.filter((r) => r.in).length;
   function runRivals() {
     RIV.forEach((r, i) => {
