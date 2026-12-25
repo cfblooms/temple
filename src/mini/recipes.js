@@ -17,7 +17,7 @@ export function order(st, o, cfg, done) {
   const n = cfg.pool.length, gap = Math.min(80, 330 / n), x0 = 180 - gap * (n - 1) / 2, ty = cfg.trayY ?? 570;
   E(`<rect x="${x0 - gap / 2 - 6}" y="${ty - 40}" width="${gap * n + 12}" height="80" rx="16" fill="#5A3318" opacity=".55"/>`);
   const left = new Set();
-  cfg.pool.forEach((it, i) => {
+  const spawn = (it, i) => {
     const item = { ...it, id: it.k, x: x0 + gap * i, y: ty, hit: gap * .55 }; left.add(item.k + i);
     item.svg = `<g transform="scale(${(it.w || 64) / 64})">${it.svg}</g>`;
     const g = draggable(st, item, {
@@ -30,6 +30,8 @@ export function order(st, o, cfg, done) {
           if (a.ok.has(it2.k)) {
             a.done = true; el.remove(); bub[a.i].innerHTML = bubble(a.bx, a.by, '✔ ' + (a.thanks || '謝謝！'), { w: 110, tail: a.tail ?? 0 });
             st.burst('star', t.x, t.y - 20, 12); st.sfx.pop(); cfg.onOk?.(it2, a, t);
+            // 還有別人要同一樣東西（例如兩匹馬都要草料）：托盤補一份新的，不然需求比道具多就永遠過不了
+            if (open.some((q) => !q.done && q.ok.has(it2.k))) spawn(it, i);
             if (open.every((q) => q.done)) { st.later(500, () => { L.remove(); done({ misses }); }); }
             return true;
           }
@@ -40,7 +42,8 @@ export function order(st, o, cfg, done) {
       },
     });
     L.appendChild(g);
-  });
+  };
+  cfg.pool.forEach(spawn);
   return L;
 }
 
