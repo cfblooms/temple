@@ -75,10 +75,10 @@ export function makeDictTranslator(dict, { fallback } = {}) {
     if (/\{\d+\}/.test(k)) {
       const order = [];
       const src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\d+)\}/g, (_, n) => { order.push(+n); return '(.*?)'; });
-      pats.push({ re: new RegExp('^' + src + '$'), order, v, len: k.length });
+      pats.push({ re: new RegExp('^' + src + '$'), order, v, len: k.replace(/\{\d+\}/g, '').length * 1000 + k.length }); // 固定字多的先比：{0}月{1} 這種短樣式不能搶走「向{0}稟報」
     } else exact.set(k, v);
   }
-  pats.sort((a, b) => b.len - a.len); // 長的先比，避免短樣式搶走
+  pats.sort((a, b) => b.len - a.len); // 固定字多的先比，避免短樣式搶走
   const run = (core) => {
     const e = exact.get(core);
     if (e !== undefined) return e;

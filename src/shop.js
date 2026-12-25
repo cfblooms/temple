@@ -21,6 +21,7 @@ import veggiesUrl from './assets/wen/veggies.webp';
 import bunsUrl from './assets/wen/buns.webp';
 import mochiUrl from './assets/tudi/mochi.webp';
 import lotusUrl from './assets/gy/lotus.webp';
+import { lang as curLang, t as tr } from './i18n.js';
 
 // fav = 哪幾殿的神明最愛（殿的 id，main = 媽祖正殿）
 // tags：pudu = 適合中元普渡；veg = 素供（天公、觀音、彌勒）；w = 擺上桌的寬度（場景單位）
@@ -106,7 +107,7 @@ export function initShop(ctx) {
       const own = pantry.count(it.id), poor = wallet.balance() < it.price;
       return `<div class="shop-item${it.fav.includes(here) ? ' here' : ''}">
         ${why ? `<span class="shop-fav">${why}</span>` : favs.length ? `<span class="shop-fav">${favs.join('・')}最愛</span>` : ''}
-        <img src="${it.img}" alt="" loading="lazy"><b>${it.name}</b><small>${favs.length ? `送給${favs.join('、')}・` : ''}${it.mean}</small>
+        <img src="${it.img}" alt="" loading="lazy"><b>${it.name}</b><small>${favs.length ? (curLang === 'en' ? `Give to ${favs.map((g) => tr(g)).join(', ')} · ` : `送給${favs.join('、')}・`) : ''}<span>${it.mean}</span></small>
         ${RESP[it.id] && favs.length ? `<small class="shop-resp">回應：「${RESP[it.id]}」</small>` : ''}
         <button type="button" class="shop-buy" data-buy="${it.id}" ${poor ? 'disabled' : ''} aria-label="用 ${it.price} 福氣幣買${it.name}"><i class="fu-coin" aria-hidden="true">福</i>${it.price}</button>
         ${own ? `<span class="shop-own">有 ${own}</span>` : ''}</div>`;
@@ -116,7 +117,7 @@ export function initShop(ctx) {
       // 這殿神明最愛的排最前面
       const rest = [...ITEMS].filter((x) => !rec.some((r) => r.it === x)).sort((a, b) => (b.fav.includes(here) ? 1 : 0) - (a.fav.includes(here) ? 1 : 0));
       return `<div class="shop-head"><span class="shop-bal"><i class="fu-coin" aria-hidden="true">福</i><b>${wallet.balance()}</b> 福氣幣<button type="button" class="shop-log-btn" id="shopLog">明細</button></span><span class="shop-bag">供品籃 ${pantry.total()} 樣</span></div>
-        <p class="shop-tip"><b>供品圖鑑</b>・${offeringHint()}</p>
+        <p class="shop-tip"><b>供品圖鑑</b><span>・</span><span>${offeringHint()}</span></p>
         <p class="shop-tip">買好的供品放在供品籃，進殿點<b>供品</b>擺上桌，擺給祂最愛的，神明會回禮。</p>
         <h4 class="shop-sec">今天推薦</h4>
         <div class="shop-grid">${rec.map((r) => card(r.it, r.why)).join('')}</div>

@@ -125,7 +125,7 @@ export const wenveg = {
   scene: (st) => set(st, 'wen', `${table(430)}${god('guangong', 0)}`),
   A(st, o, next) {
     const good = sample(['veg-garlic', 'veg-celery', 'veg-scallion', 'veg-radish'], 3, 'wenveg'), pool = shuffle(Object.keys(VEG)).map((k) => ({ k, name: VEG[k][0], svg: mi(k, 52, 52, blob(VEG[k][1], VEG[k][0][0])), w: 52 }));
-    say2(st, '文昌帝君出了三張<b>考題卡</b>：挑「諧音」對的菜，拖給祂。陷阱菜小心！', 'temple');
+    say2(st, '文昌帝君出了三張<b>考題卡</b><span>：</span><span>挑「諧音」對的菜，拖給祂。</span><span>陷阱菜小心！</span>', 'temple');
     order(st, o, { targets: [{ id: 0, x: 180, y: 300, r: 130, svg: `<g transform="translate(0 -20)">${ai('wen/ticket', 80, 80, '')}</g>` }], asks: good.map((k, i) => ({ t: 0, text: `考題：${VEG[k][2]}`, ok: [k], bx: 180, by: 110 + i * 48, w: 190, thanks: '答對！' })), pool, trayY: 560, wrong: (it) => it.k === 'veg-kongxin' ? '空心菜？考試就「空」白了！' : it.k === 'veg-bitter' ? '苦瓜？書讀得太「苦」了！' : '這個諧音不是這題的答案' }, () => { const n = book(o, 'wenveg', good.join('+')); next(`文昌帝君滿意地捻鬍子：「蒜會算、芹菜勤、蔥聰明，三題全對！」`); });
   },
   B(st, o, next) { say2(st, '菜要綁成一束，在菜旁邊<b>畫圈，用紅繩繞三圈</b>。', 'god'); circle(st, o, { cx: 180, cy: 400, turns: 3, hint: 76, svg: ai('wen/veggies', 130, 110, blob('#7BBF6A', '菜')), grow: .05 }, () => next('紅繩綁好了，一束聰明菜，帶回家煮來吃。')); },

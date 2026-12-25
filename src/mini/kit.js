@@ -2,6 +2,7 @@
 // next(text) 表示玩完。殿裡的玩法由 mini/index.js 開一個舞台來跑，節慶的玩法直接用節慶舞台。
 // 新圖放 src/assets/mini/<key>.webp（一張一樣、透明背景），有圖自動換掉程式畫的替身。
 import { clamp, rand, pick, place, art } from '../fest/core.js';
+import { lang as curLang, t as tr } from '../i18n.js';
 export { clamp, rand, pick, place };
 
 const MINI = import.meta.glob('../assets/mini/*.webp', { eager: true, import: 'default' });
@@ -59,7 +60,10 @@ export const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<
 export const lines = (t, x, y, { cls = 'fest-tip', fill, anchor = 'middle', lh = 18 } = {}) => String(t).split('\n').map((l, i) => `<text x="${x}" y="${y + i * lh}" text-anchor="${anchor}" class="${cls}"${fill ? ` fill="${fill}"` : ''}>${esc(l)}</text>`).join('');
 /** 對話泡泡（SVG）：中心 x，頂 y；回傳字串 */
 export function bubble(x, y, text, { w = 200, tail = 0, id = '' } = {}) {
-  const cap = Math.max(4, Math.floor((w - 18) / 14.5)); const ls = String(text).split('\n').flatMap((l) => { const o = []; for (let i = 0; i < l.length; i += cap) o.push(l.slice(i, i + cap)); return o.length ? o : ['']; }), h = 14 + ls.length * 18;
+  // 英文：先翻整句再依單字換行（中文是每 cap 個字硬切，切在句子中間就翻不到）
+  const en = curLang === 'en', cap = Math.max(4, Math.floor((w - 18) / (en ? 7.6 : 14.5)));
+  const wrapEn = (l) => { const o = []; let cur = ''; for (const wd of l.split(' ')) { if (cur && (cur + ' ' + wd).length > cap) { o.push(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd; } o.push(cur); return o; };
+  const ls = (en ? tr(String(text)) : String(text)).split('\n').flatMap((l) => { if (en) return wrapEn(l); const o = []; for (let i = 0; i < l.length; i += cap) o.push(l.slice(i, i + cap)); return o.length ? o : ['']; }), h = 14 + ls.length * 18;
   return `<g${id ? ` id="${id}"` : ''} pointer-events="none"><rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="14" fill="#FFF8E8" stroke="#8A5A2B" stroke-width="2.5"/>${tail ? `<path d="M${x + tail - 8} ${y + h - 1} l8 11 l8 -11z" fill="#FFF8E8" stroke="#8A5A2B" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x + tail - 6} ${y + h - 2.5} h12" stroke="#FFF8E8" stroke-width="4"/>` : ''}${ls.map((l, i) => `<text x="${x}" y="${y + 24 + i * 18}" text-anchor="middle" font-size="14" font-weight="700" fill="#4A2A14">${esc(l)}</text>`).join('')}</g>`;
 }
 // 背景圖裡有空白的紅菱形／紅牌（原遊戲會自己疊字或招牌），小玩法這裡補上，不然一塊空紅色很怪

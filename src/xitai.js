@@ -6,6 +6,7 @@
 // 場景 360 × 645；SVG 裡的 id 都加 xi 前綴。有 Gemini 圖（src/assets/xi/<key>.webp）就自動換上。
 import { makeCarrier } from './carry.js';
 import { wallet } from './wallet.js';
+import { lang as curLang, t as tr } from './i18n.js';
 import { reduce, sleep, tween, shake, pick } from './stall.js';
 
 const ART = import.meta.glob('./assets/xi/*.webp', { eager: true, import: 'default' });
@@ -400,7 +401,7 @@ export function initXitai(api) {
     const body = openSheet(real ? '酬神點戲' : '戲台排練', `
       ${real ? `<p>今天是<b>${gods.map((g) => g[3]).join('、')}</b>！廟埕搭起了布袋戲台。出香油錢請一齣戲給${gods.length > 1 ? '神明' : godName(god)}看，演完戲台會掛上你的名字。</p>
         ${gods.length > 1 ? `<div class="chips" id="xiGods">${gods.map((g, i) => `<button type="button" class="chip" data-g="${g[2]}" aria-pressed="${i === 0}">敬${godName(g[2])}</button>`).join('')}</div>` : ''}`
-        : `<p>今天沒有神明生日，戲班在<b>排練</b>：可以免費試演，不掛名、沒有好運加成。${nxt ? `<br>下一場是<b>${nxt.b[3]}</b>（${nxt.text}，${nxt.days ? `還有 ${nxt.days} 天` : '就是今天'}）。` : ''}</p>`}
+        : `<p>今天沒有神明生日，戲班在<b>排練</b>：可以免費試演，不掛名、沒有好運加成。${nxt ? (curLang === 'en' ? `<br>Next show: <b>${tr(nxt.b[3])}</b> (lunar ${nxt.b[0]}/${nxt.b[1]}, ${nxt.days ? `in ${nxt.days} days` : 'today'}).` : `<br>下一場是<b>${nxt.b[3]}</b>（${nxt.text}，${nxt.days ? `還有 ${nxt.days} 天` : '就是今天'}）。`) : ''}</p>`}
       <p class="hint" style="margin:6px 0 4px">選一齣戲：</p>
       <div class="chips" id="xiPlays">${chips()}</div>
       <p class="hint" id="xiSub">${PLAYS.find((p) => p.id === play).sub}</p>
@@ -746,7 +747,7 @@ export function initXitai(api) {
       run++; phase = 'idle'; show = null; reset();
       const g = today(), nxt = g.length ? null : upcoming(1)[0];
       say(g.length ? `今天是<b>${g.map((x) => x[3]).join('、')}</b>！廟埕搭起布袋戲台，鑼鼓已經響了。<br>按「<b>點戲</b>」出香油錢請一齣戲。`
-        : `戲台空著，戲班在後台排練。神明生日那天才正式開演${nxt ? `，下一場是<b>${nxt.b[3]}</b>（還有 ${nxt.days} 天）` : ''}。<br>想先試試看？按「<b>點戲</b>」免費試演。`);
+        : (curLang === 'en' ? `The stage is empty; the troupe is rehearsing backstage. Shows only start on a deity's birthday${nxt ? `. Next up: <b>${tr(nxt.b[3])}</b> (in ${nxt.days} days)` : ''}.<br>Want to try? Tap <b>Request a play</b> for a free trial show.` : `戲台空著，戲班在後台排練。神明生日那天才正式開演${nxt ? `，下一場是<b>${nxt.b[3]}</b>（還有 ${nxt.days} 天）` : ''}。<br>想先試試看？按「<b>點戲</b>」免費試演。`));
     },
     leave() { run++; phase = 'idle'; want = null; drag = null; },
     // 給擲筊用：今天在這位神明殿裡的聖筊加成

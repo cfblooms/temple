@@ -11,6 +11,7 @@ import tree3 from './assets/tudi/tree-3.webp';
 import tree4 from './assets/tudi/tree-4.webp';
 import { makePourer } from './pour.js';
 import { wallet } from './wallet.js';
+import { lang as curLang, t as tr } from './i18n.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TREES = [tree1, tree2, tree3, tree4];
@@ -148,7 +149,7 @@ export function initTudigong(api) {
     }
     const st = stageOf(tu.days); return st < 3 ? [STAGE_AT[st + 1] - tu.days, STAGE_NAME[st + 1]] : null;
   };
-  const matureWait = (nx) => (nx[2] ? `這週再澆 ${nx[2]} 天水` : '') + (nx[2] && nx[3] ? '，而且' : '') + (nx[3] ? `再等 ${nx[3]} 天` : '') + '，大樹就會再結金果';
+  const matureWait = (nx) => curLang === 'en' ? `${nx[2] ? `water it ${nx[2]} more day${nx[2] > 1 ? 's' : ''} this week` : ''}${nx[2] && nx[3] ? ' and ' : ''}${nx[3] ? `wait ${nx[3]} more day${nx[3] > 1 ? 's' : ''}` : ''}, and the big tree will bear golden fruit again` : (nx[2] ? `這週再澆 ${nx[2]} 天水` : '') + (nx[2] && nx[3] ? '，而且' : '') + (nx[3] ? `再等 ${nx[3]} 天` : '') + '，大樹就會再結金果';
 
   function grow() {
     const before = stageNow();
@@ -163,9 +164,10 @@ export function initTudigong(api) {
     }
     const nx = left();
     if (tu.mature) {
-      say(after === 3 && before !== 3 ? '大樹這週又結出<b>金果</b>了！點一下樹，把金果摘下來。' : nx ? `澆好水了，大樹喝得好開心。${matureWait(nx)}。` : '澆好水了，金果亮晶晶的。點一下樹就能摘。', 'god');
+      say(after === 3 && before !== 3 ? '大樹這週又結出<b>金果</b>了！點一下樹，把金果摘下來。' : nx ? (curLang === 'en' ? `Watered! The big tree is happy; ${matureWait(nx)}.` : `澆好水了，大樹喝得好開心。${matureWait(nx)}。`) : '澆好水了，金果亮晶晶的。點一下樹就能摘。', 'god');
       return;
     }
+    if (curLang === 'en' && !(after === 3 && before !== 3) && nx) { const nm = tr(nx[1]); say(after !== before ? `The Fortune Tree grew into <b>${tr(STAGE_NAME[after])}</b>! Water it ${nx[0]} more day${nx[0] > 1 ? 's' : ''} and it becomes ${nm}.` : `Watered! Water it ${nx[0]} more day${nx[0] > 1 ? 's' : ''} and the tree becomes <b>${nm}</b>. Come back tomorrow.`, 'god'); return; }
     say(after === 3 && before !== 3 ? '哇！福德樹<b>結出金果</b>了！點一下樹，把金果摘下來。'
       : after !== before ? `福德樹長成<b>${STAGE_NAME[after]}</b>了！${nx ? `再澆 ${nx[0]} 天會變成${nx[1]}。` : ''}`
       : nx ? `澆好水了。再澆 ${nx[0]} 天，福德樹會變成<b>${nx[1]}</b>。明天記得再來喔。` : '澆好水了，金果亮晶晶的。點一下樹就能摘。', 'god');
@@ -185,7 +187,7 @@ export function initTudigong(api) {
     if (ripe()) { harvest(); return; }
     const nx = left();
     sfx.knock();
-    if (tu.mature) { say(`這是你的福德大樹（${seasonNow().name}：${seasonNow().note}）。${watered() ? '今天澆過了。' : '今天還沒澆水。'}${matureWait(nx)}。`); return; }
+    if (tu.mature) { if (curLang === 'en') { say(`This is your Fortune Tree (${tr(seasonNow().name)}: ${tr(seasonNow().note)}). ${watered() ? 'Watered today.' : 'Not watered yet today.'} ${nx ? matureWait(nx).replace(/^./, (c) => c.toUpperCase()) + '.' : ''}`); return; } say(`這是你的福德大樹（${seasonNow().name}：${seasonNow().note}）。${watered() ? '今天澆過了。' : '今天還沒澆水。'}${matureWait(nx)}。`); return; }
     say(`這是你的福德樹（${STAGE_NAME[stageOf(tu.days)]}），已經澆水 ${tu.days} 天。${watered() ? '今天澆過了，明天再來。' : '今天還沒澆水：拿起左下角的澆水壺，移到樹上面就會澆水。'}${nx ? `再澆 ${nx[0]} 天會變成${nx[1]}。` : ''}`);
   }
 
@@ -209,9 +211,9 @@ export function initTudigong(api) {
       <div class="tudi-tree-card"><img src="${TREES[st]}" alt="福德樹：${STAGE_NAME[st]}"></div>
       ${tu.mature ? `<p class="tudi-steps">${SEASONS.map((x) => `<span class="${x === se ? 'on' : ''}"><b>${x.name[0]}</b>${x.name}</span>`).join('')}</p>
       <p>福德樹已經長成大樹了。現在是<b>${se.name}</b>：${se.note}。</p>
-      <p>${nx ? `這週澆了 <b>${tu.days}</b> 天水，${matureWait(nx)}。` : '這週的金果熟了，快摘下來！'}</p>`
+      <p>${nx ? (curLang === 'en' ? `Watered <b>${tu.days}</b> days this week; ${matureWait(nx)}.` : `這週澆了 <b>${tu.days}</b> 天水，${matureWait(nx)}。`) : '這週的金果熟了，快摘下來！'}</p>`
       : `<p class="tudi-steps">${STAGE_NAME.map((n, i) => `<span class="${i <= st ? 'on' : ''}"><b>${STAGE_AT[i] || 1}</b>${n}</span>`).join('')}</p>
-      <p>已經澆水 <b>${tu.days}</b> 天${nx ? `，再澆 ${nx[0]} 天會變成<b>${nx[1]}</b>` : '，金果已經熟了'}。漏掉一天不會枯，只是長得慢一點。長大以後每週都會結金果，還會跟著季節換樣子。</p>`}
+      ${curLang === 'en' ? `<p>Watered for <b>${tu.days}</b> days${nx ? `; water it ${nx[0]} more day${nx[0] > 1 ? 's' : ''} and it becomes <b>${tr(nx[1])}</b>` : '; the golden fruit is ripe'}. Missing a day will not kill it, it just grows slower. Once grown, it bears golden fruit every week and changes with the seasons.</p>` : `<p>已經澆水 <b>${tu.days}</b> 天${nx ? `，再澆 ${nx[0]} 天會變成<b>${nx[1]}</b>` : '，金果已經熟了'}。漏掉一天不會枯，只是長得慢一點。長大以後每週都會結金果，還會跟著季節換樣子。</p>`}`}
       <p class="hint">摘過的土地公金：${tu.gold} 份。${watered() ? '今天已經澆過水了。' : '今天還沒澆水。'}</p>
       <div class="row">${st === 3 ? '<button class="btn gold" id="tPick">摘金果</button>' : watered() ? '<button class="btn ghost" id="tOk">好</button>' : '<button class="btn" id="tWater">去澆水</button>'}</div>`);
     body.querySelector('#tOk')?.addEventListener('click', closeSheet);

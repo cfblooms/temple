@@ -11,6 +11,7 @@ import oilUrl from './assets/ts/oilpot.webp'; // 黃銅油壺（壺嘴朝左、�
 import { makePourer } from './pour.js';
 import { wallet } from './wallet.js';
 import { makeCarrier } from './carry.js';
+import { lang as curLang, t as tr } from './i18n.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -142,7 +143,7 @@ export function initTaisui(api) {
   const ts = state.ts || (state.ts = { year: 0, z: -1, name: '', thanked: false, qian: null });
   const Y = () => lunarYear();
   const lit = () => ts.year === Y();
-  const yearName = () => `${ganzhi(Y())}${ZOD[brOf(Y())]}年`;
+  const yearName = () => curLang === 'en' ? `Year of the ${tr(ZOD[brOf(Y())])}` : `${ganzhi(Y())}${ZOD[brOf(Y())]}年`;
   const isLaYue = () => { try { const m = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { month: 'numeric' }).formatToParts(new Date()).find((p) => p.type === 'month').value; return parseInt(m.replace(/\D/g, ''), 10) === 12; } catch { return false; } };
 
   function greetGod() {

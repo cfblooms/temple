@@ -5,6 +5,7 @@
 //   sm 朱紅牌樓山門：摸石獅、撕農民曆、嚇鴿子，走龍門、跨門檻不踩門檻，再進正殿
 //   wa 淨身石槽：楊柳枝沾抹草水，把身上的灰點點拍掉
 // 每個地方都是 360 × 645 的一整張 SVG（跟攤位一樣），圖都是程式畫的，之後有 Gemini 圖再換。
+import { lang as curLang, t as tr } from './i18n.js';
 import { reduce, tween, pick, daily, yesterdayKey } from './stall.js';
 import { runMini, maybeMini } from './mini/index.js';
 import { miniUrl } from './mini/kit.js';
@@ -607,6 +608,13 @@ export function initGate(api) {
     S('smFoot').style.display = 'none'; tipDoor(); paintToday();
     svg.querySelector('.sm-door[data-door="dragon"]').classList.toggle('sm-door-go', learned());
     const lt = lionDay(), route = todayRoute(), todo = [!lt.m || !lt.f ? '<b>摸摸門口的石獅</b>' : '', !calToday() ? '<b>撕一頁農民曆</b>' : ''].filter(Boolean);
+    if (curLang === 'en') { // 英文：標籤夾在句子中間時整句翻不到，這裡直接組英文
+      const r = route.map((x) => tr(x)), td = [!lt.m || !lt.f ? '<b>pet the stone lions at the door</b>' : '', !calToday() ? '<b>tear off a page of the almanac</b>' : ''].filter(Boolean);
+      say(td.length ? `You've reached the Mountain Gate. Today's route is <b>${r[0]}</b>: ${r[1]}. Before entering, ${td.join(' and ')}, then tap the <b>Dragon Gate</b> to go in.`
+        : learned() ? `You've reached the Mountain Gate. Today's route is <b>${r[0]}</b>: ${r[2]} The lions are petted and the almanac is torn, so tap the glowing <b>Dragon Gate</b> to enter.`
+          : `You've reached the Mountain Gate. Today's route is <b>${r[0]}</b>: ${r[2]} The lions are petted and the almanac is torn. <b>Which gate leads into the temple?</b> Tap a gate.`, 'temple');
+      return;
+    }
     say(todo.length
       ? `來到山門了。今日是<b>${route[0]}</b>：${route[1]}。進廟前先${todo.join('、')}，再點<b>龍門</b>進廟。`
       : learned() ? `來到山門了。今日是<b>${route[0]}</b>：${route[2]} 石獅摸過、農民曆也撕了，點亮著的<b>龍門</b>進廟吧。` : `來到山門了。今日是<b>${route[0]}</b>：${route[2]} 石獅摸過、農民曆也撕了，<b>進廟要走哪一個門？</b>點一下門。`, 'temple');
@@ -883,7 +891,7 @@ export function initGate(api) {
     const b = e.target.closest('button[data-sm]'); if (!b) return;
     if (b.dataset.sm === 'again') reset();
     else if (b.dataset.sm === 'hall') goHall();
-    else openSheet('山門小知識與足跡', `<p><b>今日入門籤：${todayRoute()[0]}</b><br>${todayRoute()[1]}。${todayRoute()[2]}</p>
+    else openSheet('山門小知識與足跡', `<p><b>今日入門籤：${todayRoute()[0]}</b><br><span>${todayRoute()[1]}</span>${curLang === 'en' ? ' ' : '。'}<span>${todayRoute()[2]}</span></p>
       <p><b>山門足跡</b>：已完成 ${Object.values(sm.routes || {}).reduce((n, v) => n + v, 0)} 次；迎福 ${sm.routes?.['迎福路線'] || 0}、安家 ${sm.routes?.['安家路線'] || 0}、清心 ${sm.routes?.['清心路線'] || 0}。每天的路線會隨日期輪替，慢慢把三種足跡走齊。</p>
       <p><b>石獅</b>：面對廟，右邊（龍邊）是公獅，腳踩繡球；左邊（虎邊）是母獅，腳邊護著小獅。很多人進廟前會摸一摸，討個好兆頭。</p>
       <p><b>龍進虎出</b>：面對廟，右手邊是龍門（進），左手邊是虎門（出）。中門是神明走的。</p>

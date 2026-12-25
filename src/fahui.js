@@ -10,6 +10,7 @@ import { reduce, sleep, tween, pick } from './stall.js';
 import { makeCarrier } from './carry.js';
 import { muyuSVG, strikeMuyu, makeChant, MUYU_TOP } from './muyu.js';
 import { lunarOf } from './fest/core.js';
+import { lang as curLang } from './i18n.js';
 import lighterUrl from './assets/lighter.webp';
 import burnerUrl from './assets/burner.webp';
 
@@ -90,7 +91,9 @@ export function nextWindow(F, from = new Date()) {
   for (let i = 1; i < 420; i++) { const d = addDays(from, i), w = windowAt(F, d); if (w && w.dayIdx === 0) return { start: d, dayIdx: 0, active: false, inDays: i }; }
   return null;
 }
-const rangeText = (F, w) => { const end = addDays(w.start, F.days - 1), L = lun(w.start), L2 = lun(end); return `國曆 ${md(w.start)}～${md(end)}（農曆${L ? `${LM[L.mon - 1]}月${LD(L.day)}` : ''}～${L2 ? LD(L2.day) : ''}）`; };
+const rangeText = (F, w) => { const end = addDays(w.start, F.days - 1), L = lun(w.start), L2 = lun(end);
+  if (curLang === 'en') return `Solar ${md(w.start)}–${md(end)} (lunar ${L ? `month ${L.mon}, day ${L.day}` : ''}–${L2 ? L2.day : ''})`; // 英文：直接組英文，不要中英混
+  return `國曆 ${md(w.start)}～${md(end)}（農曆${L ? `${LM[L.mon - 1]}月${LD(L.day)}` : ''}～${L2 ? LD(L2.day) : ''}）`; };
 
 /* ---------- 每天的頁面：一頁最多 32 字（經本左右兩頁，各 4 行 × 4 字直書） ---------- */
 const PUNCT = /[，。、；：！？]/;
@@ -376,7 +379,7 @@ export function initFahui(api) {
   }
   function intro() {
     const f = F(), r = reg();
-    if (!r) { say(`<b>${f.full}</b>：${f.about.slice(0, 46)}……<br>${statusLine(f)}按「<b>報名</b>」寫上要祈福的名字。`); return; }
+    if (!r) { say(`<b>${f.full}</b>：<span>${curLang === 'en' ? f.about : f.about.slice(0, 46) + '……'}</span><br>${statusLine(f)}按「<b>報名</b>」寫上要祈福的名字。`); return; }
     if (r.mode === 'wait') {
       const w = nextWindow(f);
       if (w?.active) { r.mode = 'gx'; save(); } else { say(`你已經報名了${f.name}，名字都寫上牌位了。${statusLine(f)}到時候每天來拜一段；等不及的話也可以按「<b>今日功課</b>」先自己開始。`); return; }

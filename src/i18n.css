@@ -22,3 +22,4 @@ html.lang-en .qb-card.hid b::after { content: 'hidden'; }
 html.lang-en .say.more::after { content: 'Read more ▾'; }
 html.lang-en .say.open::after { content: 'Less ▴'; }
 html.lang-en .bar-pop button[data-act="offer"]::after, html.lang-en .bar-pop button[data-act="joss"]::after { content: 'Ritual'; }
+html.lang-en .lunar .lp { margin-right: .3em; }
