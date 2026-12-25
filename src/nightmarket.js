@@ -6,6 +6,7 @@
 import { wallet } from './wallet.js';
 import { registerItems, pantry } from './shop.js';
 import { reduce, sleep, tween, shake, pick, svgPt } from './stall.js';
+import { lang as curLang, t as tr } from './i18n.js';
 
 const ART = import.meta.glob('./assets/ys/*.webp', { eager: true, import: 'default' });
 const art = (k) => ART[`./assets/ys/${k}.webp`];
@@ -529,7 +530,7 @@ export function initNightMarket(api) {
       <p class="hint">換來的點心放進<b>供品籃</b>，進殿點「供品」就能擺上供桌，拜拜完再「吃平安」。</p>
       <div class="ys-snacks">${SNACKS.map((s) => {
         const favs = s.fav.map((h) => api.godName?.(h)).filter(Boolean);
-        return `<div class="ys-snack"><img src="${s.img}" alt=""><b>${s.name}</b><small>${s.mean}${favs.length ? `・${favs.join('、')}最愛` : ''}</small>
+        return `<div class="ys-snack"><img src="${s.img}" alt=""><b>${s.name}</b><small>${curLang === 'en' ? `${tr(s.mean)}${favs.length ? ` · ${favs.map((g) => tr(g)).join(', ')}'s favorite` : ''}` : `<span>${s.mean}</span>${favs.length ? `・${favs.join('、')}最愛` : ''}`}</small>
           <button type="button" class="btn" data-sn="${s.id}" ${ys.tix < s.tix ? 'disabled' : ''}>${s.tix} 張</button>${ys.snacks[s.id] ? `<i>換過 ${ys.snacks[s.id]}</i>` : ''}</div>`;
       }).join('')}</div>
       <div class="row"><button type="button" class="btn ghost" data-sn="fu" ${ys.tix < 10 || fuLeft() < 1 ? 'disabled' : ''}>10 張換 30 福氣幣（今天還能換 ${fuLeft()} 次）</button></div>
@@ -592,6 +593,7 @@ export function initNightMarket(api) {
       api.onEnter?.();
       backToLobby(); today(); paintHud();
       const fresh = Object.keys(GAMES).every((g) => freeLeft(g) === FREE);
+      if (curLang === 'en') { const hr = new Date().getHours(); say(`You step out of the gate. ${hr >= 17 || hr < 2 ? 'The temple-front night market is all lit up!' : "The night market isn't at its liveliest yet, but the game stalls are open."} Ring toss, goldfish scooping, balloon shooting${fresh ? ': <b>every stall gives three free rounds today</b>' : ' — take your pick'}. Tickets you win can be traded at the snack stall for candied hawthorn, egg cakes or bubble tea, and you can offer them to the gods too.`, 'temple'); return; }
       say(`走出山門，${new Date().getHours() >= 17 || new Date().getHours() < 2 ? '廟口夜市燈都亮了！' : '夜市還沒到最熱鬧的時候，遊戲攤先開了。'}套圈圈、撈金魚、射氣球${fresh ? '<b>每攤今天都送三輪免費</b>' : '隨你挑'}。贏來的彩券可以到點心攤換糖葫蘆、雞蛋糕、珍奶，拿去拜拜也可以。`);
     },
     leave() { run++; busy = false; game = null; poi = null; aim = null; rDrag = null; },

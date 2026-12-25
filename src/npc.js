@@ -2,6 +2,8 @@
 // 點一下會冒一句話；進殿後也會自己說一句。每天、每殿固定是同樣的人（用日期當種子）。
 // 畫在正殿 SVG 的人偶前面一層（#npcG），各殿的道具圖層蓋在上面，所以不會擋到道具。
 
+import { lang as curLang, t as tr } from './i18n.js';
+
 const NS = 'http://www.w3.org/2000/svg';
 // 站著拿香的圖（之後生了放 assets/chars/<id>-stand.webp 就會自動用在「走進來／離開」那段；沒有就用跪姿圖淡入淡出）
 const STANDS = import.meta.glob('./assets/chars/*-stand.webp', { eager: true, import: 'default' });
@@ -93,10 +95,16 @@ export function initNpc({ svg, chars, me, halls, dayKey, sfx, hit, emit, onTalk,
     p.el.querySelector('.npc-say')?.remove();
     const b = document.createElementNS(NS, 'g');
     b.setAttribute('class', 'npc-say');
-    const w = Math.min(150, 14 + text.length * 10.5), x = Math.max(4, Math.min(356 - w, p.x - w / 2)), y = p.top - 30;
-    b.innerHTML = `<rect x="${x}" y="${y}" width="${w}" height="22" rx="11" fill="#FFF8EC" stroke="#C89A5A" stroke-width="1"/>
-      <path d="M${p.x - 5} ${y + 21} l5 7 l5 -7z" fill="#FFF8EC"/>
-      <text x="${x + w / 2}" y="${y + 15}" text-anchor="middle" font-size="10.5" fill="#5A3A1A">${text}</text>`;
+    let rows = [text], fs = 10.5, cw = 10.5, maxW = 150;
+    if (curLang === 'en') { // 英文：先翻、再依單字換成多行，寬度依字數算（不然泡泡太長，左右被切掉）
+      fs = 9.5; cw = 5.3; maxW = 176; rows = []; let cur = '';
+      for (const wd of tr(text).split(' ')) { if (cur && (cur + ' ' + wd).length > 30) { rows.push(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd; }
+      rows.push(cur);
+    }
+    const mx = Math.max(...rows.map((r) => r.length)), w = Math.min(maxW, 14 + mx * cw), x = Math.max(4, Math.min(356 - w, p.x - w / 2)), hh = 10 + rows.length * 12, y = p.top - 8 - hh;
+    b.innerHTML = `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="11" fill="#FFF8EC" stroke="#C89A5A" stroke-width="1"/>
+      <path d="M${p.x - 5} ${y + hh - 1} l5 7 l5 -7z" fill="#FFF8EC"/>
+      ${rows.map((r, k) => `<text x="${x + w / 2}" y="${y + 14 + k * 12}" text-anchor="middle" font-size="${fs}" fill="#5A3A1A">${r}</text>`).join('')}`;
     p.el.appendChild(b);
     clearTimeout(p.t); p.t = setTimeout(() => b.remove(), 2400);
   }

@@ -254,6 +254,14 @@ const greetSeen = (t) => {
   saySeen.h = [...saySeen.h.slice(-80), h]; try { localStorage.setItem(SEEN_KEY, JSON.stringify(saySeen)); } catch {}
   return false;
 };
+// 英文：整段含標籤的字串逐個文字節點翻（跟畫面層一樣的切法），不會翻成半英半中
+function trHtml(h) {
+  if (!/</.test(h)) return tr(h);
+  const d = document.createElement('template'); d.innerHTML = h;
+  const w = document.createTreeWalker(d.content, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (/[\u3400-\u9fff]/.test(n.nodeValue)) n.nodeValue = tr(n.nodeValue);
+  return d.innerHTML;
+}
 function say(text, who = 'temple') {
   const el = $('#say'), w = $('#sayWho');
   // 知識層：<small class="know"> 裡的習俗補充不跟操作指令擠在一起，收進「了解習俗」按鈕，點了才用面板展開
@@ -261,9 +269,11 @@ function say(text, who = 'temple') {
   text = String(text).replace(/<br>\s*<small class="know">([\s\S]*?)<\/small>|<small class="know">([\s\S]*?)<\/small>/g, (_, a, b) => { lastKnow += (lastKnow ? '<br>' : '') + (a || b); return ''; });
   // 手機上神明指引只留第一句（約 24 字內），其餘收進「看更多」，不再三四行蓋住神明列
   let knowLabel = '了解習俗';
+  const en = curLang === 'en';
+  if (en) { text = trHtml(text); knowLabel = tr(knowLabel); } // 英文：先翻整句再切第一句（切成半句中文就翻不到了）
   if (who === 'god' && SAY_FLOAT.matches && !$('#sceneWrap').classList.contains('festing')) {
-    const plain = text.replace(/<[^>]+>/g, ''), m = plain.match(/^[^。！？]{4,40}[。！？]/);
-    if (m && plain.length > m[0].length + 6 && !/<[a-z]/i.test(text)) { lastKnow = (plain.slice(m[0].length) + (lastKnow ? '<br>' + lastKnow : '')); text = m[0]; knowLabel = '看更多'; }
+    const plain = text.replace(/<[^>]+>/g, ''), m = en ? plain.match(/^[^.!?]{4,90}[.!?](?=\s|$)/) : plain.match(/^[^。！？]{4,40}[。！？]/);
+    if (m && plain.length > m[0].length + (en ? 12 : 6) && !/<[a-z]/i.test(text)) { lastKnow = (plain.slice(m[0].length) + (lastKnow ? '<br>' + lastKnow : '')); text = m[0]; knowLabel = en ? tr('看更多') : '看更多'; }
   }
   const full = text + (lastKnow ? ` <button type="button" class="say-know">${knowLabel}</button>` : '');
   const same = $('#sayText').innerHTML === full && !el.classList.contains('gone') && performance.now() - sayAt < 8000;
@@ -2142,7 +2152,7 @@ function paintBadges() {
   const rec = AREAS.find((a) => areaState(a) === 'fest') || AREAS.find((a) => areaState(a) === 'todo') || AREAS.find((a) => areaState(a) === 'new');
   const box = $('#mapRec'); if (!box) return;
   box.hidden = !rec;
-  if (rec) { box.dataset.area = rec.id; box.innerHTML = `<b>今天推薦</b><span>${areaState(rec) === 'new' ? '還沒去過：' : '去'}${esc(rec.name.replace('・進入參拜', ''))}</span>`; }
+  if (rec) { box.dataset.area = rec.id; box.innerHTML = `<b>今天推薦</b><span>${curLang === 'en' ? `${areaState(rec) === 'new' ? 'Not visited yet: ' : 'Go to '}${esc(tr(rec.name.replace('・進入參拜', '')))}` : `${areaState(rec) === 'new' ? '還沒去過：' : '去'}${esc(rec.name.replace('・進入參拜', ''))}`}</span>`; }
 }
 function paintRoute() {
   const r = route(), next = ROUTE.find((x) => !r.done.includes(x.id));

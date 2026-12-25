@@ -12,6 +12,7 @@ import jiaoRound from './assets/jiao-round.webp';
 import { tossJiao } from './jiaotoss.js';
 import { wallet } from './wallet.js';
 import { AV_W, AV_H } from './chars.js';
+import { lang as curLang, t as tr } from './i18n.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -308,7 +309,7 @@ export function initYuelao(api) {
     }
     const body = openSheet('幫香客牽線', `
       <p>月老忙不過來，請你幫忙！今天有四位香客來求姻緣，找出<b>興趣一樣</b>的兩個人，點他們把紅線牽起來。</p>
-      <div class="match-grid">${out.map((o, i) => `<button type="button" class="match-card" data-i="${i}"><img src="${o.c.face}" alt=""><b>${esc(o.c.name)}</b><small>喜歡${o.likes.map(esc).join('、')}</small></button>`).join('')}</div>
+      <div class="match-grid">${out.map((o, i) => `<button type="button" class="match-card" data-i="${i}"><img src="${o.c.face}" alt=""><b>${esc(o.c.name)}</b><small>${curLang === 'en' ? `Likes ${o.likes.map((x) => esc(tr(x))).join(', ')}` : `喜歡${o.likes.map(esc).join('、')}`}</small></button>`).join('')}</div>
       <p class="hint" id="yMatchHint">已經牽成 ${m.total} 對。猜錯也沒關係，今天可以試 3 次。</p>`);
     let pick = [];
     const hint = body.querySelector('#yMatchHint');

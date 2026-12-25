@@ -208,6 +208,7 @@ export function initJingxin(api) {
   }
   function paintLine() {
     const n = chars.length, gap = Math.min(24, 260 / n), x0 = 180 - (gap * (n - 1)) / 2;
+    S('jxLine').setAttribute('data-no-i18n', ''); // 經文保留原文，不要被翻成「is」
     S('jxLine').innerHTML = chars.map((c, i) => `<text x="${(x0 + i * gap).toFixed(1)}" y="${i === ci ? 186 : 184}" text-anchor="middle" class="jx-small${i < ci ? ' done' : i === ci ? ' cur' : ''}" style="font-size:${Math.min(19, gap - 2)}px">${c}</text>`).join('')
       + `<rect x="${(x0 + ci * gap - gap / 2 + 1).toFixed(1)}" y="192" width="${(gap - 2).toFixed(1)}" height="2.4" rx="1.2" fill="#C8302A"/>`;
   }
@@ -455,7 +456,7 @@ export function initJingxin(api) {
       <p>抄經 <b>${jx.copy.total || 0}</b> 天${jx.copy.streak > 1 ? `（連續 ${jx.copy.streak} 天）` : ''}・敲木魚 <b>${jx.muyu.total || 0}</b> 天${jx.muyu.streak > 1 ? `（連續 ${jx.muyu.streak} 天）` : ''}・累計念 ${jx.sheng} 聲</p>
       <p><b>靜心簿</b>：完成 ${jx.calm?.sessions || 0} 次，平均心定 ${jx.calm?.sessions ? Math.round(jx.calm.total / jx.calm.sessions) : 0}%・最高 ${jx.calm?.best || 0}%${jx.lastCalm ? `<br>最近一次：「${esc(jx.lastCalm.text)}」${jx.lastCalm.count} 聲・${jx.lastCalm.calm}%` : ''}</p>
       <h3 class="jx-h">《${su.name}》 ${pos} / ${su.segs.length} 段${jx.copies[k] ? `・已抄滿 ${jx.copies[k]} 部` : ''}</h3>
-      <div class="jx-book">${book}</div>
+      <div class="jx-book" data-no-i18n>${book}</div>
       <div class="row"><button class="btn ghost" id="jxSwap">換一部經</button></div>
       ${jx.dedic.length ? `<h3 class="jx-h">迴向</h3><ul class="jx-dedic">${jx.dedic.slice(0, 8).map((d) => `<li><b>${esc(d.name)}</b>：${esc(d.wish)}<small>${d.date}・${d.sutra}</small></li>`).join('')}</ul>` : ''}
       ${jx.pending ? `<p class="hint">還有 ${jx.pending} 部經的功德還沒迴向，按「迴向」。</p>` : ''}`);

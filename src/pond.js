@@ -382,7 +382,7 @@ export function initPond(api) {
     paint(); sfx.chime(); sfx.buzz([20, 60, 20, 60, 40]);
     burst('spark', POND.cx, POND.cy, reduce ? 6 : 30);
     emit('text', POND.cx, POND.cy - 60, { text: STAGES[st].name, color: '#FFE08A', life: 2.2 });
-    say(`池子變熱鬧了！升級成「<b>${STAGES[st].name}</b>」。${STAGES[st].tip}`);
+    say(`池子變熱鬧了！升級成「<b>${STAGES[st].name}</b>」。<span>${STAGES[st].tip}</span>`);
   }
 
   /* ----- 2. 放小烏龜：每天一隻，取名字、許個願，抱到池邊放下去 ----- */
@@ -488,7 +488,7 @@ export function initPond(api) {
     fs.observe[dayKey()] = observation;
     save();
     openSheet('池子日記', `
-      <p>現在是「<b>${STAGES[st].name}</b>」。${STAGES[st].tip}</p>
+      <p>現在是「<b>${STAGES[st].name}</b>」。<span>${STAGES[st].tip}</span></p>
       <p><b>今日池邊觀察</b><br>${observation}</p>
       <div class="fs-meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <p class="hint">${next ? `來餵魚 ${fs.total} 天，再 ${next.at - fs.total} 天變成「${next.name}」。` : '池子已經是最熱鬧的樣子了！'}${fs.streak > 1 ? ` 連續 ${fs.streak} 天。` : ''}</p>
