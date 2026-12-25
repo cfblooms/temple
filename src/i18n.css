@@ -14,3 +14,11 @@ html.lang-en .bar button { font-size: 10.5px; padding: 4px 1px 3px; }
 html.lang-en .bar button span { white-space: normal; text-align: center; line-height: 1.05; overflow-wrap: anywhere; }
 /* 直排籤詩下方的英文意譯（橫排、小字、一句一行） */
 .poem-en { writing-mode: horizontal-tb; display: flex; flex-direction: column; gap: 2px; margin: 8px auto 4px; max-width: 28em; text-align: center; font-style: italic; font-size: 13px; line-height: 1.3; letter-spacing: 0; opacity: .88; font-family: var(--font-ui, sans-serif); }
+
+/* CSS ::after 的中文徽章（螢幕翻譯碰不到偽元素）*/
+html.lang-en .bar button.next::after, html.lang-en .bar .more-btn.next::after { content: 'Next'; }
+html.lang-en .god.daygod::after { content: 'Today'; }
+html.lang-en .qb-card.hid b::after { content: 'hidden'; }
+html.lang-en .say.more::after { content: 'Read more ▾'; }
+html.lang-en .say.open::after { content: 'Less ▴'; }
+html.lang-en .bar-pop button[data-act="offer"]::after, html.lang-en .bar-pop button[data-act="joss"]::after { content: 'Ritual'; }

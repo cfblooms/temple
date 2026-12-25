@@ -93,7 +93,7 @@ const todo = keys.filter((k) => !dict[k]);
 
 if (TODO >= 0) {
   const kw = args[TODO + 1];
-  for (const k of keys) if (!dict[k] && (!kw || [...found.get(k)].some((f) => f.includes(kw)))) console.log(`${[...found.get(k)][0]}\t${k}`);
+  for (const k of found.keys()) if (!dict[k] && (!kw || [...found.get(k)].some((f) => f.includes(kw)))) console.log(`${[...found.get(k)][0]}\t${k}`);
   process.exit(0);
 }
 

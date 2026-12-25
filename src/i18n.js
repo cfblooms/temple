@@ -74,7 +74,7 @@ export function makeDictTranslator(dict, { fallback } = {}) {
     if (!v) continue;
     if (/\{\d+\}/.test(k)) {
       const order = [];
-      const src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\d+)\}/g, (_, n) => { order.push(+n); return '(.+?)'; });
+      const src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\d+)\}/g, (_, n) => { order.push(+n); return '(.*?)'; });
       pats.push({ re: new RegExp('^' + src + '$'), order, v, len: k.length });
     } else exact.set(k, v);
   }
